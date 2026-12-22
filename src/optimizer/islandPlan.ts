@@ -52,6 +52,10 @@ export interface IslandPlanRequest {
   exploitSlots?: boolean;
   /** Réglage de la partie : ouvriers donnés par le comptoir. Défaut `medium`. */
   ouvriersComptoir?: Difficulty;
+  /** Réglage de la partie : multiplie les biens des maisons. Défaut 1. */
+  consommation?: number;
+  /** Réglage de la partie : multiplie l'argent d'entretien et la main-d'œuvre des bâtiments. Défaut 1. */
+  facteurEntretien?: number;
   /** Produire une partie des biens SUR L'ÎLE au lieu de tout importer. Les ateliers sont
    *  posés tant que le bilan d'attributs de l'île reste positif — le surplus de Santé et
    *  d'Argent est exactement le budget qu'ils dépensent. Défaut false. */
@@ -1220,7 +1224,7 @@ export function planIslandImport(
     const aliveUids = new Set(buildings.map((b) => b.uid));
     const grants = workforceGrant(kontorDef?.id, req.ouvriersComptoir);
     const ledger = new WorkforceLedger(
-      (dist.plots ?? []).filter((p) => aliveUids.has(p.uid)), grants, islandRegion,
+      (dist.plots ?? []).filter((p) => aliveUids.has(p.uid)), grants, islandRegion, req.facteurEntretien,
     );
     ledger.charge(buildings.filter((b) => !residenceIds.has(b.defId)).map((b) => b.defId));
 
@@ -1407,7 +1411,7 @@ export function planIslandImport(
     // que la recette restreint, ce sont les SERVICES, qui ne consomment rien.
     const sol = solve(
       popTargets.length ? popTargets : [{ tier: req.tierGuid, pop: 0 }],
-      { includeProduction: false, includeServices: true, includeWorkforce: false, optimizeNeeds: false, capacities },
+      { includeProduction: false, includeServices: true, includeWorkforce: false, optimizeNeeds: false, capacities, consommation: req.consommation },
     );
     const importGoods: ImportGood[] = Object.entries(sol.goodsPerMin)
       .filter(([, v]) => v > 0)
@@ -1444,6 +1448,7 @@ export function planIslandImport(
         (dist.plots ?? []).filter((p) => alive.has(p.uid) && !razed.has(p.uid)),
         grants,
         islandRegion,
+        req.facteurEntretien,
       );
       l.charge(baseCharge);
       l.charge(kept.flatMap((w) => w.placed.map((b) => b.defId)));
@@ -1584,7 +1589,7 @@ export function planIslandImport(
     // est calculé sur les bâtiments RÉELLEMENT POSÉS — auparavant il venait aussi de solve(),
     // qui estime le nombre de services avec la constante DEFAULT_HOUSES_PER_SERVICE = 30
     // (« un service couvre 30 maisons »), alors que le plan spatial connaît le compte exact.
-    const upkeep = Math.round(buildings.reduce((s, b) => s + upkeepOf(b.defId), 0));
+    const upkeep = Math.round(buildings.reduce((s, b) => s + upkeepOf(b.defId), 0) * (req.facteurEntretien ?? 1));
     const money = { gross: sol.money.gross, upkeep, net: sol.money.gross - upkeep };
 
     // TROUS. Ordre délibéré : d'abord ce qui BLOQUE (l'UI n'affiche que les premiers),

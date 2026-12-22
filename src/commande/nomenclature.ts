@@ -97,11 +97,13 @@ export interface Commande {
    */
   productivite?: { globale?: number; parAtelier?: Record<string, number> };
   /**
-   * Réglage d'entretien de la partie : multiplie la MAIN-D'ŒUVRE de chaque bâtiment (assets :
+   * Réglage d'entretien de la partie : multiplie l'argent d'entretien et la MAIN-D'ŒUVRE de chaque bâtiment (assets :
    * `DifficultySettings/Maintenance`, `MaintenancePercentage` 100 / 122 / 140 sur chaque bien de
    * main-d'œuvre). Les données extraites sont au cran Faible (100 %). Défaut 1.
    */
   facteurEntretien?: number;
+  /** Réglage de consommation de la partie : multiplie les biens des maisons. Défaut 1. */
+  consommation?: number;
   /** Réglage de la partie : ouvriers donnés par le comptoir. Défaut `medium`. */
   ouvriersComptoir?: Difficulty;
   /** Biens que ces maisons ne reçoivent pas, tant que leurs seuils de palier tiennent sans eux. */
@@ -415,6 +417,7 @@ export function nomenclature(commande: Commande, catalog: BuildingDef[], lookup:
         region: commande.region, strictWorld: true,
         productivity: productiviteDe(m),
         plafonds: plafondsFertilite,
+        consommation: commande.consommation,
         ...(commande.privations?.length ? { prives: (g: string) => evalDe(g).prives } : {}),
       },
     );

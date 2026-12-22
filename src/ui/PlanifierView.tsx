@@ -1,6 +1,7 @@
 import { lazy, Suspense } from "react";
 import { useStore } from "../state/store";
 import { IslandPlanner } from "./IslandPlanner";
+import { ReglagesPartieSelects } from "./components/ReglagesPartieSelects";
 
 // L'onglet Commande embarque la nomenclature, les îlots et les blueprints : chargé à la demande,
 // il garde le paquet principal sous la limite du build (700 kB) au lieu de la porter à 784.
@@ -23,6 +24,8 @@ export function PlanifierView() {
   const planMode = useStore((s) => s.planMode);
   const setPlanMode = useStore((s) => s.setPlanMode);
   const setUiMode = useStore((s) => s.setUiMode);
+  const reglages = useStore((s) => s.reglagesPartie);
+  const setReglages = useStore((s) => s.setReglagesPartie);
   return (
     <div className="plan-view">
       <div className="plan-switch" role="tablist">
@@ -33,6 +36,9 @@ export function PlanifierView() {
             <span className="sub">{m.sous}</span>
           </button>
         ))}
+      </div>
+      <div className="monde-reglages plan-reglages">
+        <ReglagesPartieSelects value={reglages} onChange={setReglages} />
       </div>
       {planMode === "commande" && (
         <Suspense fallback={<p className="muted" style={{ padding: 16 }}>Chargement…</p>}>

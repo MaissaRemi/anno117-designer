@@ -52,12 +52,12 @@ export function workforceGrant(
   return out;
 }
 
-/** Main-d'œuvre réclamée par un ensemble de bâtiments posés, par palier. */
-export function workforceDemand(defIds: Iterable<string>): Record<string, number> {
+/** Main-d'œuvre réclamée par un ensemble de bâtiments posés, par palier, au réglage d'entretien. */
+export function workforceDemand(defIds: Iterable<string>, facteurEntretien = 1): Record<string, number> {
   const out: Record<string, number> = {};
   for (const id of defIds) {
     for (const w of economy.buildingWorkforce[id] ?? []) {
-      out[w.tier] = (out[w.tier] ?? 0) + w.amount;
+      out[w.tier] = (out[w.tier] ?? 0) + w.amount * facteurEntretien;
     }
   }
   return out;

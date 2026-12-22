@@ -72,6 +72,7 @@ export class WorkforceLedger {
   private cur: Int32Array;
   private readonly grants: Record<string, number>;
   private readonly world: string;
+  private readonly facteurEntretien: number;
   private demand: Record<string, number> = {};
   private nowAttrs: Record<string, number> | null = null;
   private nowPop = 0;
@@ -87,10 +88,11 @@ export class WorkforceLedger {
    */
   private readonly optIdx = new Map<string, Int32Array>();
 
-  constructor(plots: HousePlot[], grants: Record<string, number>, world: string) {
+  constructor(plots: HousePlot[], grants: Record<string, number>, world: string, facteurEntretien = 1) {
     this.plots = plots;
     this.grants = grants;
     this.world = world;
+    this.facteurEntretien = facteurEntretien;
     this.cur = new Int32Array(plots.length);
     for (let i = 0; i < plots.length; i++) {
       const k = plots[i].opts.findIndex((o) => o.guid === plots[i].guid);
@@ -112,7 +114,7 @@ export class WorkforceLedger {
    * glouton ne refait donc que le travail marginal.
    */
   charge(defIds: Iterable<string>): void {
-    const d = workforceDemand(defIds);
+    const d = workforceDemand(defIds, this.facteurEntretien);
     if (!Object.keys(d).length) return;
     for (const [k, v] of Object.entries(d)) this.demand[k] = (this.demand[k] ?? 0) + v;
     const r = this.run(this.cur, this.demand);
@@ -140,7 +142,7 @@ export class WorkforceLedger {
    * rétrograder pour le faire tourner.
    */
   quote(defIds: Iterable<string>): Record<string, number> | null {
-    const extra = workforceDemand(defIds);
+    const extra = workforceDemand(defIds, this.facteurEntretien);
     if (!Object.keys(extra).length) return {};
     const merged: Record<string, number> = { ...this.demand };
     for (const [k, v] of Object.entries(extra)) merged[k] = (merged[k] ?? 0) + v;

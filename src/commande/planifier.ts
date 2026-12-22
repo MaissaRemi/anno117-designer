@@ -12,8 +12,8 @@ import { economy, tierByGuid, upkeepOf } from "../economy/economy";
 import { workforceGrant, type Difficulty } from "../economy/workforce";
 
 /** L'entretien se compte sur les bâtiments réellement posés, comme pour une île principale. */
-function argentDe(impots: number, buildings: Layout["buildings"]): Argent {
-  const entretien = Math.round(buildings.reduce((s, b) => s + upkeepOf(b.defId), 0));
+function argentDe(impots: number, buildings: Layout["buildings"], facteurEntretien = 1): Argent {
+  const entretien = Math.round(buildings.reduce((s, b) => s + upkeepOf(b.defId), 0) * facteurEntretien);
   return { impots, entretien, net: impots - entretien };
 }
 
@@ -179,7 +179,7 @@ export function planifierCommande(
     production: p,
     objectif,
     imports: q.nomenclature.imports,
-    argent: argentDe(q.impots ?? 0, layout.buildings),
+    argent: argentDe(q.impots ?? 0, layout.buildings, commande.facteurEntretien),
     mainOeuvre,
     lignes: [...q.lignes, ...p.lignes],
     qualite: planQuality(layout, grid, lookup),

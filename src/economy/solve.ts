@@ -22,6 +22,8 @@ export interface SolveOptions {
    *  (défaut, hypothèse [WEB]) ou par HABITANT ? Si "resident", la demande de biens
    *  est multipliée par la capacité/maison. Prêt à flipper une fois validé en jeu. */
   consumptionUnit?: "house" | "resident";
+  /** Réglage de consommation de la partie : multiplie les biens des maisons, pas `extraDemand`. Défaut 1. */
+  consommation?: number;
   /**
    * Ne retenir que des producteurs CONSTRUCTIBLES dans le monde de `region` : un bien qu'aucun
    * bâtiment de ce monde ne produit part à l'IMPORT au lieu de tirer une chaîne de l'autre
@@ -185,7 +187,7 @@ export function solve(targets: PopTarget[], opts: SolveOptions, extraDemand: Ext
       const consumers = opts.consumptionUnit === "resident" ? p : houses;
       for (const g of pr.goods) {
         if (!g.good || opts.prives?.(tier.guid).has(g.good)) continue;
-        demand[g.good] = (demand[g.good] || 0) + consumers * g.rate;
+        demand[g.good] = (demand[g.good] || 0) + consumers * g.rate * (opts.consommation ?? 1);
         noteRegion(g.good, worldOf(tier.region));
       }
     }

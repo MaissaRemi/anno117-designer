@@ -145,8 +145,8 @@ jeu, format de la sauvegarde) est dans `docs/archive/REPRISE-detail-2026-11-11.m
   les bâtiments à aire libre ; les ouvriers de haut palier consomment des biens de luxe.
 - **Import d'une sauvegarde `.a8s`** (04–05/11, `monde/sauvegarde/`) : îles, fertilités,
   propriétaires, rotation, position ; emplacements inactifs retirés du calcul ; réglages de la
-  partie (consommation, entretien). LES DONNÉES EXTRAITES SONT AU CRAN FAIBLE : seul le calcul
-  du monde applique les réglages. Impôts (`SetupTaxes`) non appliqués.
+  partie (consommation, entretien). LES DONNÉES EXTRAITES SONT AU CRAN FAIBLE : le calcul du monde
+  et, depuis le 22/12, l'onglet Planifier appliquent les réglages. Impôts (`SetupTaxes`) non appliqués.
 
 ### Audit et qualité des plans (10–11/11/2026)
 
@@ -254,6 +254,12 @@ boucle dans `monde/calcul.ts`), et les îles principales se servent d'abord. Mon
 de la ville servie 78 → 83 %, déficits 55 → 39 u/min. Coût en argent et essais écartés :
 `.claude/decisions.md`.
 
+**Réglages de la partie dans l'onglet Planifier** le même jour : consommation, entretien et ouvriers
+du comptoir, communs aux trois outils et gardés dans le navigateur ; défaut, le préréglage standard
+du jeu. Les moteurs d'île les appliquent (`facteursDePartie`, `monde/configuration.ts`), le monde ne
+multiplie plus rien après coup. Sans réglage passé, un moteur reste au cran Faible (tests, panneau).
+`VERSION_CALCUL` = 7.
+
 ## Ce qui reste à faire, par intérêt (12/11/2026)
 
 Feuille de route détaillée : `.claude/ROADMAP.md`.
@@ -303,11 +309,10 @@ chargés de produits finis).
 3. **Navires** (étape 5 de la conception) : temps de trajet entre îles à partir des positions
    lues dans la sauvegarde, puis nombre de navires par flux.
 4. **Plan de développement par étapes** : dans quel ordre construire les îles.
-5. **Main-d'œuvre des îles principales au réglage d'entretien** : leurs services restent au cran
-   Faible (cascade interne au moteur d'île).
-6. **Réglages dans les outils d'une île** : « Remplir l'île » et « Île de production » sont au
-   cran Faible ; une partie standard (Moyen) consomme 25 % de plus et demande 22 % de
-   main-d'œuvre et d'entretien en plus.
+5. ~~**Main-d'œuvre des îles principales au réglage d'entretien**~~ : fait le 22/12, les moteurs
+   appliquent eux-mêmes les réglages.
+6. ~~**Réglages dans les outils d'une île**~~ : fait le 22/12, bandeau de l'onglet Planifier. Reste :
+   les reprendre d'un monde importé (ils se règlent à la main).
 7. ~~**Taxe foncière et ouvriers du comptoir**~~ : fait le 22/12 dans le calcul du monde (réglages lus
    à l'import ; une configuration importée avant est au cran Moyen, la réimporter ou la régler).
 8. **Reconnaissance par la minimap** : mise de côté par Rémi (voir la section de l'import).

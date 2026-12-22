@@ -23,20 +23,23 @@ const PAIN = "2137", BIERE = "2154", ORGE = "2212";
 function factices() {
   const appels = { principale: 0, production: 0 };
   const executeurs: Executeurs = {
-    principale: async () => {
+    principale: async (req) => {
+      // comme les vrais moteurs, qui appliquent eux-mêmes les réglages de la partie
+      const conso = req.consommation ?? 1, upkeep = 100 * (req.facteurEntretien ?? 1);
       appels.principale++;
       return {
-        importGoods: [{ good: PAIN, name: "Pain", perMin: 10 }, { good: BIERE, name: "Bière", perMin: 4 }],
-        exploited: [], residents: 1000, houses: 50, money: { gross: 600, upkeep: 100, net: 500 }, tierName: "Patriciens",
+        importGoods: [{ good: PAIN, name: "Pain", perMin: 10 * conso }, { good: BIERE, name: "Bière", perMin: 4 * conso }],
+        exploited: [], residents: 1000, houses: 50, money: { gross: 600, upkeep, net: 600 - upkeep }, tierName: "Patriciens",
         buildings: [], roads: [], fields: [], aqueducts: [], gaps: [],
       } as unknown as IslandPlanResult;
     },
     production: async (req) => {
       appels.production++;
+      const entretien = Math.round(30 * (req.commande.facteurEntretien ?? 1));
       return {
         objectif: (req.commande.objectif ?? []).map((ob) => ({ ...ob, nom: "", produit: ob.parMinute, pose: ob.parMinute, chaine: [] })),
         nomenclature: { biens: [] }, imports: [], habitants: 100, maisonsParPalier: { x: 5 },
-        argent: { impots: 80, entretien: 30, net: 50 },
+        argent: { impots: 80, entretien, net: 80 - entretien },
         buildings: [], roads: [], fields: [], aqueducts: [], manques: [], avertissements: [],
       } as unknown as ResultatCommande;
     },

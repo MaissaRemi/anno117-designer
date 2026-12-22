@@ -5,7 +5,7 @@ import { buildIslandGrid } from "../data/islandGrid";
 import { downscaleGrid } from "../optimizer/halfTileAdapter";
 import { makeLookup, roadConnected, rootedRoadSet } from "../engine/rules";
 import { mainOeuvrePosee, planifierCommande } from "./planifier";
-import type { Commande } from "./nomenclature";
+import { nomenclature, type Commande } from "./nomenclature";
 
 /**
  * L'ÎLE DE PRODUCTION SUR DE VRAIES CARTES — la vérification de la conception
@@ -66,5 +66,13 @@ describe("île de production sur de vraies cartes", () => {
     expect(mainOeuvrePosee([boulangerie], { [palier]: 10_000 }).manque).toEqual({});
     // le réglage d'entretien de la partie alourdit ce que le bâtiment réclame
     expect(mainOeuvrePosee([boulangerie], {}, 1.22).manque[palier]).toBeGreaterThan(n);
+  });
+
+  it("la consommation de la partie alourdit les biens des ouvriers, pas les matières de l'objectif", () => {
+    const c: Commande = { region: "Roman", maisons: [], objectif: [{ good: PAIN, parMinute: 20 }], routes: "pavee" };
+    const base = nomenclature(c, catalog, lookup), fort = nomenclature({ ...c, consommation: 1.5 }, catalog, lookup);
+    expect(base.biens.length).toBeGreaterThan(0);
+    for (const b of base.biens) expect(fort.biens.find((x) => x.good === b.good)!.parMinute, b.nom).toBeCloseTo(b.parMinute * 1.5, 1);
+    expect(fort.lignes).toEqual(base.lignes);
   });
 });

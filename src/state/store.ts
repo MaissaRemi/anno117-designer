@@ -16,6 +16,7 @@ import type { OptimizeResult } from "../optimizer/types";
 import { buildIslandGrid } from "../data/islandGrid";
 import { regionOfIsland, type WorldRegion } from "../data/islands";
 import type { RoadType } from "../engine/roads";
+import type { ReglagesPartie } from "../monde/configuration";
 
 export type Tool =
   | "select"
@@ -98,9 +99,11 @@ interface State {
 
   // --- config de partie (îles + profils de ressources, persistés à part) ---
   /** Fertilités déclarées par île (« Remplir l'île », île de production). */
+  reglagesPartie: ReglagesPartie; // consommation, entretien, comptoir : onglet Planifier
   islandProfiles: Record<string, ResourceProfile>;
   setIslandProfile: (id: string, profile: ResourceProfile) => void;
 
+  setReglagesPartie: (r: Partial<ReglagesPartie>) => void;
   lookup: () => (id: string) => BuildingDef | undefined;
 }
 
@@ -126,7 +129,7 @@ export const useStore = create<State>((set, get) => {
   function persistParty(): void {
     const s = get();
     // `partyIslands` servait à l'outil « Plusieurs îles », remplacé par l'onglet Monde
-    saveParty({ partyIslands: [], islandProfiles: s.islandProfiles } satisfies PartyState);
+    saveParty({ partyIslands: [], islandProfiles: s.islandProfiles, reglages: s.reglagesPartie } satisfies PartyState);
   }
 
   return {
@@ -145,6 +148,7 @@ export const useStore = create<State>((set, get) => {
     diagnostic: "none",
     world: regionOfIsland(persisted?.layout?.grid?.islandId),
     islandProfiles: persistedParty.islandProfiles,
+    reglagesPartie: persistedParty.reglages,
     past: [],
     future: [],
 
@@ -345,6 +349,11 @@ export const useStore = create<State>((set, get) => {
 
     setIslandProfile: (id, profile) => {
       set((s) => ({ islandProfiles: { ...s.islandProfiles, [id]: profile } }));
+      persistParty();
+    },
+
+    setReglagesPartie: (r) => {
+      set((s) => ({ reglagesPartie: { ...s.reglagesPartie, ...r } }));
       persistParty();
     },
 

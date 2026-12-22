@@ -3,6 +3,7 @@ import { useStore } from "../state/store";
 import { tiers, worldOf } from "../economy/economy";
 import { makeLookup } from "../engine/rules";
 import { regionOfIsland } from "../data/islands";
+import { facteursDePartie } from "../monde/configuration";
 import { gridWithObstacles } from "../optimizer/halfTileAdapter";
 import { isProducer } from "../prodlayout/chain";
 import { nomenclature, type ChoixServices, type Commande } from "../commande/nomenclature";
@@ -40,6 +41,7 @@ export function CommandePlanner() {
   const world = useStore((s) => s.world);
   const applyOptimization = useStore((s) => s.applyOptimization);
   const setUiMode = useStore((s) => s.setUiMode);
+  const reglages = useStore((s) => s.reglagesPartie);
   const lookup = useMemo(() => makeLookup(catalog), [catalog]);
   const region = islandId ? worldOf(regionOfIsland(islandId)) : world;
 
@@ -87,9 +89,10 @@ export function CommandePlanner() {
     routes,
     trame,
     terre: islandId ? terre : undefined,
+    ...facteursDePartie(reglages),
     ...(dieu ? { dieu } : {}),
     ...(devotion === "foi" ? {} : { devotion }),
-  }), [region, maisons, services, institutions, production, completer, biens, mainOeuvre, routes, trame, islandId, terre, dieu, devotion]);
+  }), [region, maisons, services, institutions, production, completer, biens, mainOeuvre, routes, trame, islandId, terre, dieu, devotion, reglages]);
   const devis = useMemo(() => nomenclature(commande, catalog, lookup), [commande, catalog, lookup]);
 
   const [running, setRunning] = useState(false);

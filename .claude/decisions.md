@@ -33,8 +33,7 @@ documents datés de `docs/superpowers/`. Les plus récentes en premier.
   des objets de carte aléatoires, les « Fixed Slot … » toujours actifs. Hypothèse à confirmer en
   jeu : pas de source d'aqueduc sur un emplacement inactif.
 - **Réglages de la partie appliqués au monde seulement** (05/11) : consommation et entretien,
-  facteurs lus dans `DifficultySettings`. Les outils d'une île restent au cran Faible (données
-  brutes) en attendant ; les impôts ne sont pas appliqués, leur effet n'étant pas établi.
+  facteurs lus dans `DifficultySettings`. Les outils d'une île les appliquent aussi depuis le 22/12 (voir plus bas) en attendant ; les impôts ne sont pas appliqués, leur effet n'étant pas établi.
 - **Le bilan du monde est le total de toutes les îles** (04/11, demandé par Rémi) ; une île de
   production n'est jamais jugée sur son propre argent, seulement sur ce qu'elle pose et loge.
 - **Répartir sur des devis, poser ensuite** (30/10). Le devis d'une île coûte moins d'1 ms, la
@@ -228,3 +227,15 @@ bilan affiché, lui, suppose toujours tout livré) :
 - **Écarté : répartir la demande de la ville avant celle des ouvriers.** 88 % sur le premier monde,
   mais 71 % sur le deuxième, et l'argent réel baisse sur les deux (19 469 et 11 311).
 - **Écarté : priver les ouvriers de tout le superflu**, même disponible : ville servie à 66 %.
+
+## Les moteurs d'île appliquent les réglages de la partie (22/12/2026)
+
+Le monde multipliait consommation et entretien après la pose, et les outils d'une île les
+ignoraient. Les facteurs entrent maintenant dans la requête du moteur (`consommation`,
+`facteurEntretien`, `ouvriersComptoir`), un seul endroit pour tous. Conséquence : la main-d'œuvre
+des services de l'île principale suit le réglage d'entretien, ce qui n'était pas le cas.
+
+**Un rattrapage ne dégrade plus une île.** Reposer une île avec un ajout peut lui faire produire
+moins qu'avant (large_03 : 89,1 → 87,7 u/min au troisième tour). Elle garde alors sa pose
+précédente. Monde d'essai, les deux changements ensemble : ville servie 83 %, déficits
+38,6 → 36,6 u/min, 99 % de l'affecté posé.

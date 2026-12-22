@@ -182,3 +182,22 @@ describe("cascade dans le plan d'île", () => {
     expect(Object.values(d).reduce((a, b) => a + b, 0)).toBeGreaterThan(0);
   });
 });
+
+describe("réglages de la partie dans « Remplir l'île »", () => {
+  it("la consommation multiplie les imports, l'entretien l'argent et la main-d'œuvre des services", () => {
+    const grid = downscaleGrid(buildIslandGrid("roman_island_small_02")!);
+    const req = { catalog, grid, tierGuid: tierNamed("Equites").guid, coverageFloor: 0.8, needMode: "all" as const };
+    const base = planIslandImport(req);
+    const conso = planIslandImport({ ...req, consommation: 1.5 });
+    expect(conso.buildings.length).toBe(base.buildings.length);
+    for (const g of base.importGoods) {
+      expect(conso.importGoods.find((x) => x.good === g.good)!.perMin, g.name).toBeCloseTo(g.perMin * 1.5, 1);
+    }
+    const cher = planIslandImport({ ...req, facteurEntretien: 1.4 });
+    expect(cher.money.upkeep / base.money.upkeep).toBeCloseTo(1.4, 1);
+    expect(cher.money.net).toBe(cher.money.gross - cher.money.upkeep);
+    const bat = Object.keys(economy.buildingWorkforce).find((id) => economy.buildingWorkforce[id].length)!;
+    const [palier, n] = Object.entries(workforceDemand([bat]))[0];
+    expect(workforceDemand([bat], 1.4)[palier]).toBeCloseTo(n * 1.4, 6);
+  }, 120_000);
+});

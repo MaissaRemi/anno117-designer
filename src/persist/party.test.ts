@@ -4,7 +4,7 @@ import { emptyParty, normalizeParty } from "./party";
 describe("party — normalisation", () => {
   it("vide/absent → défauts", () => {
     expect(normalizeParty(null)).toEqual(emptyParty());
-    expect(normalizeParty({})).toEqual({ partyIslands: [], islandProfiles: {} });
+    expect(normalizeParty({})).toEqual({ partyIslands: [], islandProfiles: {}, reglages: { consommation: "eleve", entretien: "moyen", ouvriersComptoir: "medium" } });
   });
   it("partiel → complété", () => {
     const r = normalizeParty({ partyIslands: ["a"] });
@@ -15,6 +15,10 @@ describe("party — normalisation", () => {
     const prof = { fertilities: ["f1"], mountainSlots: 3 };
     const r = normalizeParty({ partyIslands: ["a"], islandProfiles: { a: prof } });
     expect(r.islandProfiles.a).toEqual(prof);
+  });
+  it("réglages conservés, cran inconnu → préréglage standard", () => {
+    expect(normalizeParty({ reglages: { consommation: "tresEleve", entretien: "enorme", ouvriersComptoir: "spare" } }).reglages)
+      .toEqual({ consommation: "tresEleve", entretien: "moyen", ouvriersComptoir: "spare" });
   });
   it("garbage → défauts (pas de crash)", () => {
     expect(normalizeParty({ partyIslands: "nope", islandProfiles: 5 })).toEqual(emptyParty());

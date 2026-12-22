@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { useStore } from "../state/store";
-import type { Difficulty } from "../economy/workforce";
 import { islandById, WORLDS } from "../data/islands";
 import { dieux, nomDuDieu } from "../economy/dieux";
 import {
-  CRANS, CRANS_CONSOMMATION, OUVRIERS_COMPTOIR, LIBELLES_CRAN, LIBELLES_OUVRIERS_COMPTOIR, LIBELLES_OBJECTIF, LIBELLES_PROPRIETE, type Cran, type CranConsommation, nouvelleConfiguration, palierParDefaut, paliersDeLaProvince, provinceDe,
+  CRANS, LIBELLES_CRAN, LIBELLES_OBJECTIF, LIBELLES_PROPRIETE, type Cran, nouvelleConfiguration, palierParDefaut, paliersDeLaProvince, provinceDe,
   type ConfigurationMonde, type IleDuMonde, type ObjectifPrincipale,
 } from "../monde/configuration";
 import { fertilitesLisibles } from "../monde/fertilites";
@@ -17,6 +16,7 @@ import { runPlanifier } from "../commande/runPlanifier";
 import { AssistantMonde, type EtapeAssistant } from "./monde/AssistantMonde";
 import { ResultatMondeVue } from "./monde/ResultatMondeVue";
 import { IslandThumb } from "./components/IslandThumb";
+import { ReglagesPartieSelects } from "./components/ReglagesPartieSelects";
 import { RoadTypeSelect } from "./components/RoadTypeSelect";
 
 /**
@@ -232,28 +232,11 @@ export function MondeView() {
                   <input type="number" step={5} value={c.reglages.productiviteGlobale}
                     onChange={(e) => modifier((x) => ({ ...x, reglages: { ...x.reglages, productiviteGlobale: Number(e.target.value) || 0 } }))} />
                 </label>
-                <label className="field" title="Réglage de la partie : Faible ×1, Moyen ×1,25, Élevé ×1,5, Très élevé ×1,75 sur les biens consommés par les maisons. Lu dans la sauvegarde à l'import.">
-                  <span>Consommation (partie)</span>
-                  <select value={c.reglages.consommation} onChange={(e) => modifier((x) => ({ ...x, reglages: { ...x.reglages, consommation: e.target.value as CranConsommation } }))}>
-                    {CRANS_CONSOMMATION.map((k) => <option key={k} value={k}>{LIBELLES_CRAN[k]}</option>)}
-                  </select>
-                </label>
-                <label className="field" title="Réglage de la partie : Faible ×1, Moyen ×1,22, Élevé ×1,4 sur l'argent d'entretien et la main-d'œuvre des bâtiments. Lu dans la sauvegarde à l'import.">
-                  <span>Entretien (partie)</span>
-                  <select value={c.reglages.entretien} onChange={(e) => modifier((x) => ({ ...x, reglages: { ...x.reglages, entretien: e.target.value as Cran } }))}>
-                    {CRANS.map((k) => <option key={k} value={k}>{LIBELLES_CRAN[k]}</option>)}
-                  </select>
-                </label>
+                <ReglagesPartieSelects value={c.reglages} onChange={(r) => modifier((x) => ({ ...x, reglages: { ...x.reglages, ...r } }))} />
                 <label className="field" title="Réglage de la partie : Faible ×1, Moyen ×1,5, Élevé ×2 sur la taxe que coûte chaque île possédée, selon sa taille. Lu dans la sauvegarde à l'import.">
                   <span>Taxe foncière (partie)</span>
                   <select value={c.reglages.taxe} onChange={(e) => modifier((x) => ({ ...x, reglages: { ...x.reglages, taxe: e.target.value as Cran } }))}>
                     {CRANS.map((k) => <option key={k} value={k}>{LIBELLES_CRAN[k]}</option>)}
-                  </select>
-                </label>
-                <label className="field" title="Réglage de la partie : les ouvriers que donne le comptoir de chaque île. Lu dans la sauvegarde à l'import.">
-                  <span>Ouvriers du comptoir (partie)</span>
-                  <select value={c.reglages.ouvriersComptoir} onChange={(e) => modifier((x) => ({ ...x, reglages: { ...x.reglages, ouvriersComptoir: e.target.value as Difficulty } }))}>
-                    {OUVRIERS_COMPTOIR.map((k) => <option key={k} value={k}>{LIBELLES_OUVRIERS_COMPTOIR[k]}</option>)}
                   </select>
                 </label>
               </div>

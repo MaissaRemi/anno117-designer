@@ -43,13 +43,13 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `LigneMaisons` (interface, L39) [1]
 - `ChoixServices` (type, L44) [1]
 - `Commande` (interface, L46) [19]
-- `LigneObjectif` (interface, L123) [1] : Un bien de l'objectif : demandé, et ce que l'île en produit (le reste est importé).
-- `ImportObjectif` (interface, L132) [1]
-- `RoleLigne` (type, L139) [0]
-- `LigneNomenclature` (interface, L141) [0]
-- `Nomenclature` (interface, L152) [4]
-- `copiesPourCouvrir` (function, L177) [2] : Copies d'un service à portée-rue pour couvrir une zone : pavage en diamants L1 de rayon effectif `portée − pas du peign…
-- `nomenclature` (function, L189) [24] : La nomenclature d'une commande.
+- `LigneObjectif` (interface, L125) [1] : Un bien de l'objectif : demandé, et ce que l'île en produit (le reste est importé).
+- `ImportObjectif` (interface, L134) [1]
+- `RoleLigne` (type, L141) [0]
+- `LigneNomenclature` (interface, L143) [0]
+- `Nomenclature` (interface, L154) [4]
+- `copiesPourCouvrir` (function, L179) [2] : Copies d'un service à portée-rue pour couvrir une zone : pavage en diamants L1 de rayon effectif `portée − pas du peign…
+- `nomenclature` (function, L191) [24] : La nomenclature d'une commande.
 ### `src/commande/planifier.ts`
 - `MainOeuvre` (interface, L20) [0]
 - `mainOeuvrePosee` (function, L28) [1] : La main-d'œuvre du plan POSÉ, par palier : ce que réclament les bâtiments posés, ce qu'offrent les maisons posées et le…
@@ -146,7 +146,7 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `BuildingEffect` (interface, L150) [0]
 - `CityStatusStep` (interface, L181) [0] : PALIER DE RANG DE CITÉ (`EconomyFeature7/CityStatusFeature`).
 - `chainFertilities` (function, L230) [3] : Fertilités/gisements requis par la chaîne de production d'un bien (récursif).
-- `economy` (const, L247) [71]
+- `economy` (const, L247) [72]
 - `tiers` (const, L249) [44]
 - `upkeepOf` (const, L250) [5]
 - `tierByGuid` (const, L254) [13]
@@ -176,14 +176,14 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 ### `src/economy/solve.ts` — Maisons couvertes par défaut par un bâtiment de service (rayon d'influence).
 - `PopTarget` (interface, L6) [0]
 - `SolveOptions` (interface, L11) [1]
-- `TierProfile` (interface, L48) [0]
-- `ExtraDemand` (type, L56) [0] : Demande exogène de biens (GUID -> unités/min), ex: objectif de production.
-- `SolveResult` (interface, L58) [0]
-- `prodRatePerMin` (const, L79) [2]
-- `inputRatePerMin` (const, L84) [1]
-- `TierProfileOptions` (interface, L110) [0]
-- `buildTierProfile` (function, L120) [0] : Besoins RETENUS d'un tier (partagé solveur ↔ planificateur d'île) : tous, ou les rentables si optimizeNeeds.
-- `solve` (function, L150) [7] : Solveur point-fixe : population cible -> besoins (biens) -> bâtiments de production -> main-d'œuvre requise -> populati…
+- `TierProfile` (interface, L50) [0]
+- `ExtraDemand` (type, L58) [0] : Demande exogène de biens (GUID -> unités/min), ex: objectif de production.
+- `SolveResult` (interface, L60) [0]
+- `prodRatePerMin` (const, L81) [2]
+- `inputRatePerMin` (const, L86) [1]
+- `TierProfileOptions` (interface, L112) [0]
+- `buildTierProfile` (function, L122) [0] : Besoins RETENUS d'un tier (partagé solveur ↔ planificateur d'île) : tous, ou les rentables si optimizeNeeds.
+- `solve` (function, L152) [7] : Solveur point-fixe : population cible -> besoins (biens) -> bâtiments de production -> main-d'œuvre requise -> populati…
 ### `src/economy/uniques.ts` — UNICITÉ DES BÂTIMENTS — combien d'exemplaires d'un même `UniqueType` tiennent sur une île.
 - `SHRINE_PERMIT` (const, L23) [2] : Permis d'autel (produit 93771) — celui qui borne les sanctuaires de la divinité tutélaire.
 - `DEFAULT_PERMITS` (const, L39) [2] : PERMIS DÉTENUS par défaut, par GUID.
@@ -191,7 +191,7 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 ### `src/economy/workforce.ts` — MAIN-D'ŒUVRE — le pool d'ouvriers d'une île.
 - `Difficulty` (type, L26) [6] : Réglage de difficulté de la partie — le comptoir n'offre pas autant dans les trois.
 - `workforceGrant` (function, L37) [4] : Main-d'œuvre NETTE offerte par un bâtiment, par palier.
-- `workforceDemand` (function, L56) [2] : Main-d'œuvre réclamée par un ensemble de bâtiments posés, par palier.
+- `workforceDemand` (function, L56) [2] : Main-d'œuvre réclamée par un ensemble de bâtiments posés, par palier, au réglage d'entretien.
 - `workforceDeficit` (function, L67) [1] : Ce qui manque, palier par palier.
 - `alienDemand` (function, L87) [1] : Paliers dont la main-d'œuvre est HORS DU MONDE de l'île.
 
@@ -327,13 +327,13 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `capaciteCote` (function, L155) [3] : Combien d'exemplaires d'un bâtiment côtier la côte de l'île accueille, posés seuls et serrés : la règle de terrain de l…
 - `versProductrice` (function, L194) [0] : Une île en île de production : ce que la répartition et la pose savent d'elle.
 - `sansEmplacementsInactifs` (function, L234) [1] : L'île telle qu'elle est DANS LA PARTIE : sans les emplacements que le générateur de carte n'a pas activés (lus dans une…
-- `taxeFonciere` (function, L253) [1] : Taxe foncière d'une île, par minute, au cran Faible.
-- `reaffecterMines` (function, L309) [1] : LES MINES DES ÎLES PRINCIPALES SUIVENT CE QUI MANQUE AU MONDE
-- `ConseilPrincipale` (interface, L353) [1]
-- `conseillerPrincipales` (function, L373) [2] : CONSEILLER L'ÎLE PRINCIPALE (exigence E5)
-- `calculerMonde` (function, L392) [3]
-- `nomIle` (const, L699) [0] : Nom lisible d'une île de la configuration.
-- `nomPalier` (const, L700) [0]
+- `taxeFonciere` (function, L246) [1] : Taxe foncière d'une île, par minute, au cran Faible.
+- `reaffecterMines` (function, L298) [1] : LES MINES DES ÎLES PRINCIPALES SUIVENT CE QUI MANQUE AU MONDE
+- `ConseilPrincipale` (interface, L342) [1]
+- `conseillerPrincipales` (function, L362) [2] : CONSEILLER L'ÎLE PRINCIPALE (exigence E5)
+- `calculerMonde` (function, L381) [3]
+- `nomIle` (const, L696) [0] : Nom lisible d'une île de la configuration.
+- `nomPalier` (const, L697) [0]
 ### `src/monde/configuration.ts` — CONFIGURATION D'UN MONDE
 - `Propriete` (type, L21) [2] : À qui est l'île.
 - `PROPRIETES` (const, L22) [0]
@@ -343,26 +343,30 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `IleDuMonde` (interface, L31) [7]
 - `ObjectifPrincipale` (type, L59) [1] : Ce que maximisent les îles principales.
 - `LIBELLES_OBJECTIF` (const, L60) [1]
-- `Cran` (type, L65) [1] : Cran d'un réglage de partie (`datasets.xml` : Low 0, Medium 1, High 2).
-- `CRANS` (const, L66) [2]
+- `Cran` (type, L65) [2] : Cran d'un réglage de partie (`datasets.xml` : Low 0, Medium 1, High 2).
+- `CRANS` (const, L66) [3]
 - `CranConsommation` (type, L68) [1] : La consommation a un cran de plus que l'entretien (`DCNeedConsumption` : VeryHigh 3).
 - `CRANS_CONSOMMATION` (const, L69) [2]
-- `LIBELLES_CRAN` (const, L70) [1]
-- `FACTEUR_CONSOMMATION` (const, L72) [1] : `DifficultySettings/NeedConsumption/ConsumptionFactor` : les biens consommés par les maisons.
+- `LIBELLES_CRAN` (const, L70) [2]
+- `FACTEUR_CONSOMMATION` (const, L72) [0] : `DifficultySettings/NeedConsumption/ConsumptionFactor` : les biens consommés par les maisons.
 - `FACTEUR_ENTRETIEN` (const, L74) [1] : `DifficultySettings/Maintenance/MaintenancePercentage` : argent ET main-d'œuvre d'entretien.
 - `FACTEUR_TAXE` (const, L77) [1] : `DifficultySettings/Taxes/LandTaxFactor` : la taxe foncière de chaque île possédée.
 - `OUVRIERS_COMPTOIR` (const, L79) [2] : `DCDistributionWorkforce` (0 à 2) : les ouvriers que donne le comptoir.
 - `LIBELLES_OUVRIERS_COMPTOIR` (const, L80) [1]
-- `ReglagesMonde` (interface, L82) [1]
-- `reglagesParDefaut` (const, L93) [0]
-- `ConfigurationMonde` (interface, L97) [7]
-- `paliersDeLaProvince` (const, L110) [1] : Paliers résidentiels d'une province, du plus dense au moins dense.
-- `palierParDefaut` (const, L113) [2]
-- `nouvelId` (const, L117) [1] : Identifiant court, unique dans la session (horodatage + compteur).
-- `nouvelleConfiguration` (function, L120) [5]
-- `nouvelleIle` (function, L126) [4]
-- `provinceDe` (const, L131) [4] : Province d'une île de la configuration.
-- `normaliserConfiguration` (function, L143) [3]
+- `ReglagesPartie` (interface, L83) [3] : Réglages de la partie qu'un moteur d'île applique : ceux du monde et de l'onglet Planifier.
+- `reglagesPartieParDefaut` (const, L89) [1] : Le préréglage standard du jeu (GUID 141149).
+- `facteursDePartie` (const, L91) [4] : Les facteurs, tels que les requêtes des moteurs les attendent.
+- `normaliserReglagesPartie` (function, L95) [1] : Frontière : un cran inconnu (stockage, fichier importé) revient au préréglage standard.
+- `ReglagesMonde` (interface, L105) [1]
+- `reglagesParDefaut` (const, L112) [0]
+- `ConfigurationMonde` (interface, L116) [7]
+- `paliersDeLaProvince` (const, L129) [1] : Paliers résidentiels d'une province, du plus dense au moins dense.
+- `palierParDefaut` (const, L132) [2]
+- `nouvelId` (const, L136) [1] : Identifiant court, unique dans la session (horodatage + compteur).
+- `nouvelleConfiguration` (function, L139) [5]
+- `nouvelleIle` (function, L145) [4]
+- `provinceDe` (const, L150) [4] : Province d'une île de la configuration.
+- `normaliserConfiguration` (function, L162) [3]
 ### `src/monde/fertilites.ts` — FERTILITÉS D'UNE ÎLE, rangées comme le joueur les lit en jeu : terrestres, maritimes, minières, de rivière (et, en Albion, de marais et de prairie).
 - `CategorieFertilite` (type, L16) [0]
 - `LIBELLES_CATEGORIE` (const, L18) [0]
@@ -378,13 +382,13 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `devisIle` (function, L82) [2] : Le devis d'une île pour un objectif : bâtiments, ouvriers, biens de leurs maisons, imports.
 - `terreDuDevis` (const, L95) [0] : Terre consommée par l'objectif : production et quartiers des ouvriers.
 - `besoinsDuDevis` (function, L99) [2] : Ce qu'il faut AUSSI fournir à l'île pour qu'elle tienne son objectif : les biens de ses ouvriers et les matières premiè…
-- `Repartition` (interface, L107) [1]
-- `BudgetsPris` (type, L117) [1] : Ce qu'une répartition précédente a déjà pris sur les îles (passe de rattrapage).
-- `cumulerBudgets` (function, L120) [2] : Cumule les budgets pris par deux répartitions successives.
-- `repartir` (function, L137) [3]
-- `nomDuBien` (const, L267) [1]
-- `SuggestionAchat` (interface, L271) [1]
-- `suggererAchats` (function, L293) [1] : Les îles à acheter qui couvriraient le plus de ce qui manque — choisies l'une après l'autre : la deuxième est jugée sur…
+- `Repartition` (interface, L106) [1]
+- `BudgetsPris` (type, L116) [1] : Ce qu'une répartition précédente a déjà pris sur les îles (passe de rattrapage).
+- `cumulerBudgets` (function, L119) [2] : Cumule les budgets pris par deux répartitions successives.
+- `repartir` (function, L136) [3]
+- `nomDuBien` (const, L266) [1]
+- `SuggestionAchat` (interface, L270) [1]
+- `suggererAchats` (function, L292) [1] : Les îles à acheter qui couvriraient le plus de ce qui manque — choisies l'une après l'autre : la deuxième est jugée sur…
 
 ## src/monde/sauvegarde
 
@@ -460,10 +464,10 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `groupByRule` (function, L328) [1] : Regroupe des violations par règle, pour l'inventaire.
 ### `src/optimizer/islandPlan.ts` — Choix des services à poser : - "auto" (défaut) : RECHERCHE DE RECETTE — on énumère les sous-ensembles minimaux qui franchissent les seuils du palier,…
 - `IslandPlanRequest` (interface, L34) [8]
-- `ImportGood` (interface, L189) [0]
-- `IslandPlanResult` (interface, L195) [8]
-- `planIsland` (function, L295) [3] : Point d'entrée UNIQUE du plan d'île.
-- `planIslandImport` (function, L543) [18]
+- `ImportGood` (interface, L193) [0]
+- `IslandPlanResult` (interface, L199) [8]
+- `planIsland` (function, L299) [3] : Point d'entrée UNIQUE du plan d'île.
+- `planIslandImport` (function, L547) [18]
 ### `src/optimizer/islandPlanWorker.ts`
 - `IslandPlanMsg` (type, L5) [1]
 ### `src/optimizer/kontor.ts` — COMPTOIR (kontor) — racine du réseau de routes et point d'entrée des marchandises.
@@ -571,12 +575,12 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `migrateV7toV8` (function, L26) [2] : Suréchantillonne un layout TUILE (v7) en ½-tuiles (v8) : tout ×2, masques upscale2x.
 - `loadState` (function, L99) [2]
 - `clearState` (function, L124) [0]
-### `src/persist/party.ts` — Normalise une valeur brute en PartyState valide (défauts si champs manquants/invalides).
-- `PartyState` (interface, L6) [1]
-- `emptyParty` (const, L11) [1]
-- `normalizeParty` (function, L14) [1]
-- `loadParty` (function, L24) [1]
-- `saveParty` (function, L32) [1]
+### `src/persist/party.ts`
+- `PartyState` (interface, L7) [1]
+- `emptyParty` (const, L14) [1]
+- `normalizeParty` (function, L17) [1] : Normalise une valeur brute en PartyState valide (défauts si champs manquants/invalides).
+- `loadParty` (function, L28) [1]
+- `saveParty` (function, L36) [1]
 ### `src/persist/png.ts` — Exporte un canvas en image PNG téléchargée.
 - `exportPng` (function, L2) [1]
 
@@ -683,8 +687,8 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 ## src/state
 
 ### `src/state/store.ts`
-- `Tool` (type, L20) [1]
-- `useStore` (const, L110) [21]
+- `Tool` (type, L21) [1]
+- `useStore` (const, L113) [21]
 
 ## src/ui
 
@@ -695,7 +699,7 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 ### `src/ui/CatalogEditor.tsx`
 - `CatalogEditor` (function, L14) [1]
 ### `src/ui/CommandePlanner.tsx` — ONGLET COMMANDE — le joueur commande, le moteur dispose.
-- `CommandePlanner` (function, L36) [1]
+- `CommandePlanner` (function, L37) [1]
 ### `src/ui/CoveragePanel.tsx`
 - `CoveragePanel` (function, L19) [1] : Diagnostic de couverture des services publics : rapport par service (% de résidences servies) et surlignage des maisons…
 ### `src/ui/EditorView.tsx` — Vue ÉDITEUR : catalogue · canvas (avec palette flottante + toggles diagnostics) · panneau droit qui montre l'inspecteur ou un diagnostic (couverture…
@@ -705,15 +709,15 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 ### `src/ui/IslandPicker.tsx`
 - `IslandPicker` (function, L11) [2]
 ### `src/ui/IslandPlanner.tsx`
-- `IslandPlanner` (function, L43) [2]
+- `IslandPlanner` (function, L44) [2]
 ### `src/ui/Modal.tsx` — Coquille de modale partagée : backdrop, stop-propagation, fermeture au clic backdrop, Escape, rôle/aria-modal et focus à l'ouverture.
 - `Modal` (function, L15) [6]
 ### `src/ui/MondeView.tsx` — ONGLET MONDE — la planification globale d'une partie.
 - `MondeView` (function, L47) [1]
 ### `src/ui/PlanifierView.tsx`
-- `PlanifierView` (function, L22) [1] : Écran Planifier : un seul point d'entrée pour planifier une île, avec trois façons de le faire (commande à la main, rem…
+- `PlanifierView` (function, L23) [1] : Écran Planifier : un seul point d'entrée pour planifier une île, avec trois façons de le faire (commande à la main, rem…
 ### `src/ui/ProductionPlanner.tsx` — ÎLE DE PRODUCTION — le joueur demande des biens et un débit, le moteur de la commande pose.
-- `ProductionPlanner` (function, L35) [1]
+- `ProductionPlanner` (function, L36) [1]
 ### `src/ui/RoadAudit.tsx` — Audit des données : liste tous les bâtiments marqués SANS route (`needsRoad === false`).
 - `RoadAudit` (function, L18) [1]
 ### `src/ui/SidePanel.tsx`
@@ -738,6 +742,8 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `PlanPreviewLegend` (function, L327) [1] : Légende : une pastille par palier présent + les repères de lecture.
 ### `src/ui/components/PlansAuChoix.tsx`
 - `PlansAuChoix` (function, L28) [1] : PLANS AU CHOIX : une carte par plan proposé, le recommandé d'abord.
+### `src/ui/components/ReglagesPartieSelects.tsx` — Les réglages de la partie qui changent un plan d'île : onglets Monde et Planifier.
+- `ReglagesPartieSelects` (function, L13) [2]
 ### `src/ui/components/RoadTypeSelect.tsx` — Choix du type de route d'un plan.
 - `RoadTypeSelect` (function, L12) [5]
 ### `src/ui/components/RunPanel.tsx` — Bandeau d'action partagé : boutons + barre de progression + message d'erreur.

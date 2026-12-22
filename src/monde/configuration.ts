@@ -79,19 +79,38 @@ export const FACTEUR_TAXE: Record<Cran, number> = { faible: 1, moyen: 1.5, eleve
 export const OUVRIERS_COMPTOIR: readonly Difficulty[] = ["plenty", "medium", "spare"];
 export const LIBELLES_OUVRIERS_COMPTOIR: Record<Difficulty, string> = { plenty: "Beaucoup", medium: "Moyen", spare: "Peu" };
 
-export interface ReglagesMonde {
+/** Réglages de la partie qu'un moteur d'île applique : ceux du monde et de l'onglet Planifier. */
+export interface ReglagesPartie {
+  consommation: CranConsommation;
+  entretien: Cran;
+  ouvriersComptoir: Difficulty;
+}
+/** Le préréglage standard du jeu (GUID 141149). */
+export const reglagesPartieParDefaut = (): ReglagesPartie => ({ consommation: "eleve", entretien: "moyen", ouvriersComptoir: "medium" });
+/** Les facteurs, tels que les requêtes des moteurs les attendent. */
+export const facteursDePartie = (r: ReglagesPartie) => ({
+  consommation: FACTEUR_CONSOMMATION[r.consommation], facteurEntretien: FACTEUR_ENTRETIEN[r.entretien], ouvriersComptoir: r.ouvriersComptoir,
+});
+/** Frontière : un cran inconnu (stockage, fichier importé) revient au préréglage standard. */
+export function normaliserReglagesPartie(brut: unknown): ReglagesPartie {
+  const g = (brut && typeof brut === "object" ? brut : {}) as Record<string, unknown>;
+  const defaut = reglagesPartieParDefaut();
+  return {
+    consommation: CRANS_CONSOMMATION.includes(g.consommation as CranConsommation) ? (g.consommation as CranConsommation) : defaut.consommation,
+    entretien: CRANS.includes(g.entretien as Cran) ? (g.entretien as Cran) : defaut.entretien,
+    ouvriersComptoir: OUVRIERS_COMPTOIR.includes(g.ouvriersComptoir as Difficulty) ? (g.ouvriersComptoir as Difficulty) : defaut.ouvriersComptoir,
+  };
+}
+
+export interface ReglagesMonde extends ReglagesPartie {
   objectif: ObjectifPrincipale;
   routes: RoadType;
   /** Productivité de la recherche et des objets, en points, pour tous les ateliers. */
   productiviteGlobale: number;
-  /** Réglages de la partie (lus dans une sauvegarde) ; défaut : le préréglage standard (GUID 141149). */
-  consommation: CranConsommation;
-  entretien: Cran;
   taxe: Cran;
-  ouvriersComptoir: Difficulty;
 }
 export const reglagesParDefaut = (): ReglagesMonde => ({
-  objectif: "argent", routes: "pavee", productiviteGlobale: 0, consommation: "eleve", entretien: "moyen", taxe: "moyen", ouvriersComptoir: "medium",
+  objectif: "argent", routes: "pavee", productiviteGlobale: 0, taxe: "moyen", ...reglagesPartieParDefaut(),
 });
 
 export interface ConfigurationMonde {
@@ -179,10 +198,8 @@ export function normaliserConfiguration(brut: unknown): ConfigurationMonde | nul
     routes: g.routes === "terre" || g.routes === "pavee" || g.routes === "marbre" ? g.routes : defaut.routes,
     productiviteGlobale: typeof g.productiviteGlobale === "number" && Number.isFinite(g.productiviteGlobale)
       ? Math.max(-90, Math.min(500, g.productiviteGlobale)) : 0,
-    consommation: CRANS_CONSOMMATION.includes(g.consommation as CranConsommation) ? (g.consommation as CranConsommation) : defaut.consommation,
-    entretien: CRANS.includes(g.entretien as Cran) ? (g.entretien as Cran) : defaut.entretien,
+    ...normaliserReglagesPartie(g),
     taxe: CRANS.includes(g.taxe as Cran) ? (g.taxe as Cran) : defaut.taxe,
-    ouvriersComptoir: OUVRIERS_COMPTOIR.includes(g.ouvriersComptoir as Difficulty) ? (g.ouvriersComptoir as Difficulty) : defaut.ouvriersComptoir,
   };
   // le résultat d'un calcul n'est gardé que s'il a sa forme : un fichier abîmé ne doit pas
   // faire tomber l'écran qui l'affiche

@@ -11,6 +11,7 @@ import { PlanPreview, PlanPreviewLegend } from "./components/PlanPreview";
 import { RoadTypeSelect } from "./components/RoadTypeSelect";
 import type { RoadType } from "../engine/roads";
 import { regionOfIsland } from "../data/islands";
+import { facteursDePartie } from "../monde/configuration";
 import { DieuSelect, type ChoixDevotion } from "./components/DieuSelect";
 import { resumeEffets } from "../economy/dieux";
 import { PlansAuChoix } from "./components/PlansAuChoix";
@@ -149,6 +150,7 @@ export function IslandPlanner({ onClose }: Props) {
         viability: strictBilan ? "strict" : "indicatif",
         ...(!strictBilan ? { prixDuBilan: prixBilan / 100 } : {}),
         ...(strictBilan && tolerance > 0 ? { tolerance } : {}),
+        ...facteursDePartie(s.reglagesPartie),
         ...(dieu ? { dieu } : {}),
         ...(devotion === "foi" ? { devotionSelonFoi: true } : { devotion }),
         ...(wishes.length || Object.keys(slotWish).length

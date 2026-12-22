@@ -3,6 +3,7 @@ import { useStore } from "../state/store";
 import { economy, pickProducerInWorld, worldOf } from "../economy/economy";
 import { makeLookup } from "../engine/rules";
 import { regionOfIsland } from "../data/islands";
+import { facteursDePartie } from "../monde/configuration";
 import { gridWithObstacles } from "../optimizer/halfTileAdapter";
 import { nomenclature, type Commande } from "../commande/nomenclature";
 import { resumeEffets } from "../economy/dieux";
@@ -39,6 +40,7 @@ export function ProductionPlanner() {
   const world = useStore((s) => s.world);
   const applyOptimization = useStore((s) => s.applyOptimization);
   const setUiMode = useStore((s) => s.setUiMode);
+  const reglages = useStore((s) => s.reglagesPartie);
   const storedProfile = useStore((s) => (islandId ? s.islandProfiles[islandId] : undefined));
   const setIslandProfile = useStore((s) => s.setIslandProfile);
   const lookup = useMemo(() => makeLookup(catalog), [catalog]);
@@ -90,10 +92,11 @@ export function ProductionPlanner() {
       ...(prodGlobale || Object.keys(parAtelier).length ? { productivite: { globale: prodGlobale, parAtelier } } : {}),
       ...(fertilites.length ? { fertilites } : {}),
       ...(islandId ? { emplacements } : {}),
+      ...facteursDePartie(reglages),
       ...(dieu ? { dieu } : {}),
       ...(devotion === "foi" ? {} : { devotion }),
     };
-  }, [region, biens, routes, prodGlobale, prodParAtelier, fertilites, islandId, emplacements, dieu, devotion]);
+  }, [region, biens, routes, prodGlobale, prodParAtelier, fertilites, islandId, emplacements, dieu, devotion, reglages]);
   const devis = useMemo(() => nomenclature(commande, catalog, lookup), [commande, catalog, lookup]);
   const ateliers = devis.lignes.filter((l) => l.role === "production");
 
