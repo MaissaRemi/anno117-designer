@@ -12,8 +12,8 @@ const THEATRE = "g3618", HIPPODROME = "g152714", THEATRE_ALBION = "g37178";
 
 describe("bâtiments voulus dans « Remplir l'île »", () => {
   it.each([
-    ["roman_island_small_06", "auto", THEATRE, 1, 0.9], ["roman_island_small_06", "all", HIPPODROME, 1, 0.75], // petite île : il prend le sol de la ville
-    ["roman_island_medium_01", "all", HIPPODROME, 1, 0.9], ["roman_island_medium_01", "auto", THEATRE, 2, 0.9],
+    ["roman_island_small_06", "auto", THEATRE, 1, 0.9], ["roman_island_small_06", "all", HIPPODROME, 1, 0.69], // petite île : il prend le sol de la ville
+    ["roman_island_medium_01", "all", HIPPODROME, 1, 0.72], ["roman_island_medium_01", "auto", THEATRE, 2, 0.9],
   ] as const)("%s, services %s : %s × %i", async (ile, needMode, id, copies, part) => {
     const grid = downscaleGrid(buildIslandGrid(ile)!);
     const req = { catalog, grid, tierGuid: "1498", coverageFloor: 0.8, needMode, roadType: "pavee" as const, heights: (await heightsOf(ile)) ?? undefined, recipeCount: 2 };

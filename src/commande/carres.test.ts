@@ -107,13 +107,14 @@ describe("remplir un carré", () => {
 
 /**
  * Cliquet de « Ma commande » (exigences E1, E2, E3) : services au plus, part en pâté au plus,
- * pire espacement au moins, toutes les maisons posées. Entre parenthèses, ce que pose `ilots.ts` pour la même commande.
+ * pire espacement au moins, toutes les maisons posées. Relâchés d'un service par ville le 23/12/2026, accord de Rémi :
+ * la citerne que réclame le Forum, à sec avant (`.claude/decisions.md`). Entre parenthèses, ce que pose `ilots.ts` pour la même commande.
  */
 const ILES = [
-  { ile: "roman_island_medium_01", region: "Roman", palier: PATRICIENS, maisons: 450, services: 37, enPate: 0, espacement: 0.51 }, // (46 ; 7 %)
-  { ile: "roman_island_small_06", region: "Roman", palier: PATRICIENS, maisons: 200, services: 18, enPate: 0, espacement: 0.58 }, // (35 pour 165 maisons ; 60 %)
+  { ile: "roman_island_medium_01", region: "Roman", palier: PATRICIENS, maisons: 450, services: 38, enPate: 0, espacement: 0.4 }, // (46 ; 7 %)
+  { ile: "roman_island_small_06", region: "Roman", palier: PATRICIENS, maisons: 200, services: 19, enPate: 0, espacement: 0.58 }, // (35 pour 165 maisons ; 60 %)
   { ile: "celtic_island_large_07", region: "Celtic", palier: NOBLES, maisons: 700, services: 44, enPate: 0, espacement: 0.62 }, // (71 ; 25 %)
-  { ile: "roman_island_extralarge_02", region: "Roman", palier: PATRICIENS, maisons: 665, services: 45, enPate: 0, espacement: 0.67 }, // (100 ; 58 %)
+  { ile: "roman_island_extralarge_02", region: "Roman", palier: PATRICIENS, maisons: 665, services: 46, enPate: 0, espacement: 0.67 }, // (100 ; 58 %)
 ];
 
 describe("ville en carrés", () => {

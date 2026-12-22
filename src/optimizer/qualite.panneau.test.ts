@@ -43,6 +43,9 @@ import { regroupement, type Regroupement } from "./planQuality";
  * 2026-12-22, règle de palier corrigée : d'autres recettes, plus de maisons au palier partout. Avec
  * l'accord de Rémi, espacement relâché sur medium_01 pavée (0,59 → 0,44) et small_06 (0,61 →
  * 0,54), et sur medium_01 en terre pâtés (37 → 49 %) et espacement (0,69 → 0,63).
+ * 2026-12-23, règle de l'eau corrigée (seule la citerne se relie), accord de Rémi. Relâché : medium_01
+ * pavée pâtés 31 → 37 % ; small_06 espacement 0,54 → 0,43, au palier 318 → 256 ; celtic_large_07
+ * 0,75 → 0,72 et 1 122 → 1 051. Resserré : medium_01 au palier 682 → 729, small_06 pâtés 43 → 41 %.
  */
 const catalog = rawCatalog as unknown as BuildingDef[];
 const lookup = makeLookup(catalog);
@@ -60,16 +63,16 @@ interface Seuils {
 const ILES: { ile: string; region: string; palier: string; remplir: Seuils; terre?: Seuils }[] = [
   {
     ile: "roman_island_medium_01", region: "Roman", palier: "1498",
-    remplir: { enPate: 31, espacement: 0.44, auPalier: 729 },
+    remplir: { enPate: 37, espacement: 0.45, auPalier: 729 },
     terre: { enPate: 49, espacement: 0.63, auPalier: 462 },
   },
   {
     ile: "roman_island_small_06", region: "Roman", palier: "1498",
-    remplir: { enPate: 43, espacement: 0.54, auPalier: 318 },
+    remplir: { enPate: 41, espacement: 0.43, auPalier: 256 },
   },
   {
     ile: "celtic_island_large_07", region: "Celtic", palier: "1504",
-    remplir: { enPate: 28, espacement: 0.75, auPalier: 1122 },
+    remplir: { enPate: 28, espacement: 0.72, auPalier: 1051 },
   },
 ];
 
