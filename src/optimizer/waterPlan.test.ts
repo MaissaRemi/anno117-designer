@@ -3,7 +3,7 @@ import rawCatalog from "../data/catalog.generated.json";
 import { makeGrid } from "../model/factories";
 import type { BuildingDef, GridShape, PlacedBuilding } from "../model/types";
 import { makeLookup } from "../engine/rules";
-import { blockMountains, DEBORD_AQUEDUC, planWater, WATER_CAPACITY } from "./waterPlan";
+import { blockMountains, consommateursASec, DEBORD_AQUEDUC, planWater, WATER_CAPACITY } from "./waterPlan";
 
 const catalog = rawCatalog as unknown as BuildingDef[];
 const lookup = makeLookup(catalog);
@@ -12,6 +12,8 @@ const BAINS = "g3620"; // 12x21, conso 25
 const FORUM = "g3617"; // 18x12, conso 15
 const CITERNE = "g19753"; // 4x4, raccordement requis
 
+/** Une rue horizontale, contre laquelle les bâtiments d'un essai se posent. */
+const rue = (y: number, x0: number, x1: number) => Array.from({ length: x1 - x0 + 1 }, (_, i) => ({ x: x0 + i, y }));
 const pb = (defId: string, x: number, y: number): PlacedBuilding =>
   ({ uid: `t-${defId}-${x}-${y}`, defId, x, y, rotation: 0, locked: false });
 
@@ -21,15 +23,35 @@ function gridWithMountain(w = 140, h = 140, slots = [{ type: "mountain", x: 20, 
 }
 
 describe("planWater", () => {
-  it("pose une source au slot montagne et raccorde Bains + Forum + citernes", () => {
+  it("pose une source, relie les citernes, et sert Bains et Forum par la rue", () => {
     const grid = gridWithMountain();
-    const buildings = [pb(BAINS, 60, 60), pb(FORUM, 90, 30), pb(CITERNE, 40, 100), pb(CITERNE, 85, 60)];
-    const r = planWater(grid, buildings, [], lookup);
-    expect(r.sources.length).toBeGreaterThanOrEqual(1);
+    // rue y = 60 : Bains (11 × 20) et Forum (17 × 12) au-dessus, citernes au-dessous
+    const buildings = [pb(BAINS, 60, 40), pb(FORUM, 80, 48), pb(CITERNE, 64, 61), pb(CITERNE, 100, 61)];
+    const roads = rue(60, 40, 120);
+    const r = planWater(grid, buildings, roads, lookup);
+    expect(r.sources.length).toBe(1);
     expect(r.used).toBe(25 + 15 + 10 + 10); // citernes = 10u chacune (WaterConsumption template)
     for (const c of r.consumers) expect(c.connected).toBe(true);
-    expect(r.aqueducts.length).toBeGreaterThan(0);
+    expect(r.citernes).toEqual([]);
     expect(r.gaps).toEqual([]);
+    expect(consommateursASec({ grid, buildings: [...buildings, ...r.sources], roads, aqueducts: r.aqueducts }, lookup)).toEqual([]);
+  });
+
+  it("sans citerne à portée de rue, en ajoute une ; sans rue, le consommateur reste sec", () => {
+    const grid = gridWithMountain();
+    const roads = rue(60, 40, 130);
+    // la citerne est à 60 cases de rue des Bains : hors de portée en terre (36), à portée en pavée (54)
+    const buildings = [pb(BAINS, 50, 40), pb(CITERNE, 109, 61)];
+    const terre = planWater(grid, buildings, roads, lookup);
+    expect(terre.citernes.length).toBe(1);
+    expect(terre.consumers.every((c) => c.connected)).toBe(true);
+    const plan = { grid, buildings: [...buildings, ...terre.sources, ...terre.citernes], roads, aqueducts: terre.aqueducts };
+    expect(consommateursASec(plan, lookup)).toEqual([]);
+    expect(consommateursASec({ ...plan, buildings: plan.buildings.filter((b) => b !== terre.citernes[0]) }, lookup).length).toBe(1);
+    const pavee = planWater(grid, buildings, roads, lookup, null, undefined, "volume", false, false, "pavee");
+    expect(pavee.citernes).toEqual([]);
+    expect(pavee.consumers.every((c) => c.connected)).toBe(true);
+    expect(planWater(grid, [pb(BAINS, 50, 40)], [], lookup).consumers[0].connected).toBe(false);
   });
 
   it("conduites jamais sur un bâtiment ni hors-terre", () => {
@@ -61,12 +83,11 @@ describe("planWater", () => {
       { type: "mountain", x: 20, y: 20 },
       { type: "mountain", x: 60, y: 140 },
     ]);
-    const buildings = [
-      pb(BAINS, 50, 40), pb(BAINS, 80, 40), pb(BAINS, 110, 40), pb(BAINS, 140, 40), pb(BAINS, 50, 90),
-    ];
-    const r = planWater(grid, buildings, [], lookup);
-    expect(r.used).toBe(125);
+    const buildings = [0, 1, 2, 3, 4].map((i) => pb(BAINS, 50 + 12 * i, 40));
+    const r = planWater(grid, buildings, rue(60, 45, 120), lookup);
+    expect(r.used).toBe(125 + 10 * r.citernes.length);
     expect(r.sources.length).toBe(2);
+    expect(r.citernes.length).toBeGreaterThanOrEqual(2); // chacune sur sa source
     for (const c of r.consumers) expect(c.connected).toBe(true);
   });
 
@@ -90,18 +111,18 @@ describe("planWater", () => {
   it("hauteurs : l'eau ne monte pas — une crête plus haute que la source bloque la conduite", () => {
     const W = 100;
     const grid = gridWithMountain(W, W, [{ type: "mountain", x: 15, y: 50 }]);
-    // source en plaine (q=10 partout), crête verticale q=50 en x=50..53, Bains derrière
+    // source en plaine (q=10 partout), crête verticale q=50 en x=50..53, Citerne derrière
     const heights = new Int8Array(W * W).fill(10);
     for (let y = 0; y < W; y++) for (let x = 50; x <= 53; x++) heights[y * W + x] = 50;
-    const blocked = planWater(grid, [pb(BAINS, 70, 40)], [], lookup, heights);
+    const blocked = planWater(grid, [pb(CITERNE, 70, 40)], [], lookup, heights);
     expect(blocked.consumers[0].connected).toBe(false);
     // même config SANS hauteurs : passe
-    const flat = planWater(grid, [pb(BAINS, 70, 40)], [], lookup, null);
+    const flat = planWater(grid, [pb(CITERNE, 70, 40)], [], lookup, null);
     expect(flat.consumers[0].connected).toBe(true);
     // source HAUTE (q=60 autour du slot) : la crête (50) devient franchissable
     const high = new Int8Array(heights);
     for (let y = 40; y < 60; y++) for (let x = 5; x < 25; x++) high[y * W + x] = 60;
-    const ok = planWater(grid, [pb(BAINS, 70, 40)], [], lookup, high);
+    const ok = planWater(grid, [pb(CITERNE, 70, 40)], [], lookup, high);
     expect(ok.consumers[0].connected).toBe(true);
   });
 
@@ -113,14 +134,14 @@ describe("planWater", () => {
       { type: "mountain", x: 180, y: 20 },
     ]);
     const base = new Int8Array(W * W).fill(5); // plaine q=5 (tête source basse)
-    for (let y = 0; y < 70; y++) for (let x = 155; x < W; x++) base[y * W + x] = 60; // relief q=60 (source haute + Bains A)
+    for (let y = 0; y < 70; y++) for (let x = 155; x < W; x++) base[y * W + x] = 60; // relief q=60 (source haute + Citerne A)
     const bump = new Int8Array(base);
-    for (let y = 0; y < W; y++) for (let x = 30; x <= 34; x++) bump[y * W + x] = 20; // crête q=20 entre source basse et Bains B
+    for (let y = 0; y < W; y++) for (let x = 30; x <= 34; x++) bump[y * W + x] = 20; // crête q=20 entre source basse et Citerne B
     // A près du relief (→ source haute), B près de la plaine derrière la crête (→ source basse)
-    const A = pb(BAINS, 178, 35), B = pb(BAINS, 40, 100);
+    const A = pb(CITERNE, 178, 35), B = pb(CITERNE, 40, 100);
 
     const r = planWater(grid, [A, B], [], lookup, bump);
-    expect(r.sources.length).toBe(2); // A et B sont hors portée l'un de l'autre → 2 sources
+    expect(r.sources.length).toBe(1); // la source basse, ouverte pour B sans le servir, rend son emplacement
     const byUid = Object.fromEntries(r.consumers.map((c) => [c.uid, c.connected]));
     expect(byUid[A.uid]).toBe(true); // A : tout en q=60, raccordé
     expect(byUid[B.uid]).toBe(false); // B : la source basse (q=5) ne franchit pas la crête q=20
@@ -132,37 +153,35 @@ describe("planWater", () => {
     expect(byUid2[B.uid]).toBe(true);
   });
 
-  it("Colisée (50u) + Bains + Forum = 90u sur une source ; citerne en plus force une 2e source", () => {
+  it("Colisée (50u) + Bains + Forum = 90u, et la citerne 10 : plein, sur une seule source", () => {
     const grid = gridWithMountain(160, 160, [
       { type: "mountain", x: 20, y: 20 },
       { type: "mountain", x: 140, y: 140 },
     ]);
+    // rue y = 80 : Colisée, Bains et Forum au-dessus, citerne au-dessous
     const buildings = [
-      pb("g3621", 50, 50), // Colisée 31×27, 50u Mandatory
-      pb(BAINS, 90, 40), pb(FORUM, 40, 95), pb(CITERNE, 100, 100),
+      pb("g3621", 40, 54), // Colisée 30×26, 50u Mandatory
+      pb(BAINS, 72, 60), pb(FORUM, 85, 68), pb(CITERNE, 70, 81),
     ];
-    const r = planWater(grid, buildings, [], lookup);
-    expect(r.used).toBe(50 + 25 + 15 + 10);
+    const r = planWater(grid, buildings, rue(80, 35, 110), lookup);
+    expect(r.used).toBe(50 + 25 + 15 + 10 + 10 * r.citernes.length);
     for (const c of r.consumers) expect(c.connected).toBe(true);
-    expect(r.sources.length).toBe(2); // 100u < 100 requis sur la 1re source seule
+    expect(r.sources.length).toBe(1);
   });
 
   it("no-merge : 2 réseaux ne partagent jamais une case (pas de cumul d'eau)", () => {
-    // 2 sources et 8 Bains entremêlés (200u total > 100/source) → les 2 réseaux
+    // 2 sources et 16 citernes entremêlées (160u total > 100/source) → les 2 réseaux
     // doivent rester physiquement disjoints
     const grid = gridWithMountain(200, 200, [
       { type: "mountain", x: 30, y: 100 },
       { type: "mountain", x: 170, y: 100 },
     ]);
-    const buildings = [
-      pb(BAINS, 60, 40), pb(BAINS, 90, 40), pb(BAINS, 120, 40), pb(BAINS, 150, 40),
-      pb(BAINS, 60, 130), pb(BAINS, 90, 130), pb(BAINS, 120, 130), pb(BAINS, 150, 130),
-    ];
+    const buildings = Array.from({ length: 16 }, (_, i) => pb(CITERNE, 60 + 25 * (i % 4), 50 + 30 * (i >> 2)));
     const r = planWater(grid, buildings, [], lookup);
     expect(r.sources.length).toBe(2);
-    // best-effort : ≥ 6 Bains raccordés (les conduites d'un réseau sont des
+    // best-effort : ≥ 13 citernes raccordées (les conduites d'un réseau sont des
     // obstacles pour l'autre — conséquence directe du no-merge)
-    expect(r.used).toBeGreaterThanOrEqual(150);
+    expect(r.used).toBeGreaterThanOrEqual(130);
     // chaque case de conduite appartient à UN réseau : reconstituer les réseaux par
     // flood-fill 4-adj des tuiles (+sources) → chaque composante touche 1 SEULE source
     const tiles = new Set(r.aqueducts.map((a) => `${a.x},${a.y}`));
@@ -201,12 +220,12 @@ describe("planWater", () => {
   it("routes : croisement en ligne droite uniquement, jamais le long, terminus hors route", () => {
     // emplacement hors des routes : une source ne se pose jamais sur une route
     const grid = gridWithMountain(140, 140, [{ type: "mountain", x: 20, y: 40 }]);
-    // mur de routes vertical x=60 séparant source (gauche) et Bains (droite),
+    // mur de routes vertical x=60 séparant source (gauche) et Citerne (droite),
     // + route horizontale y=70 : la conduite DOIT croiser au moins le mur x=60
     const roads: { x: number; y: number }[] = [];
     for (let y = 0; y < 140; y++) roads.push({ x: 60, y });
     for (let x = 0; x < 140; x++) if (x !== 60) roads.push({ x, y: 70 });
-    const buildings = [pb(BAINS, 90, 60)];
+    const buildings = [pb(CITERNE, 90, 60)];
     const r = planWater(grid, buildings, roads, lookup);
     expect(r.consumers[0].connected).toBe(true);
     const roadSet = new Set(roads.map((t) => `${t.x},${t.y}`));

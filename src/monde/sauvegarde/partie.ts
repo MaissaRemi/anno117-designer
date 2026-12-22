@@ -1,3 +1,4 @@
+import { normaliserRecherche } from "../../economy/recherche";
 import { economy } from "../../economy/economy";
 import { islandById } from "../../data/islands";
 import { CRANS, CRANS_CONSOMMATION, OUVRIERS_COMPTOIR, nouvelleConfiguration, nouvelId, type ConfigurationMonde, type IleDuMonde, type Propriete, type ReglagesMonde } from "../configuration";
@@ -59,8 +60,8 @@ export interface PartieLue {
   iles: IleLue[];
   /** Réglages de la partie (`gamesetup.a7s`), quand ils sont lus. */
   reglages?: ReglagesLus;
-  /** Recherche maritime acquise, par profil (`MetaTechHandler/TechCompleted`). */
-  recherche: Map<number, Pick<ReglagesMonde, "zoneMer" | "surEau">>;
+  /** Recherche acquise, par profil (`MetaTechHandler/TechCompleted`). */
+  recherche: Map<number, Pick<ReglagesMonde, "zoneMer" | "surEau" | "recherche">>;
   /** Îles de la sauvegarde absentes de notre catalogue (hors comptoirs tiers et décors). */
   inconnues: string[];
 }
@@ -141,8 +142,8 @@ export function reglagesDeLaPartie(racine: NoeudFileDb): ReglagesLus | undefined
 /** Technologies maritimes (GUID d'`assets.xml`), cf. `engine/mer.ts`. */
 const TECH = { agrandie: 37859, maximale: 80779, Roman: 81193, Celtic: 81190 };
 
-/** Ce que chaque joueur a cherché en mer : la zone de construction et la pose sur l'eau. */
-export function rechercheMaritime(racine: NoeudFileDb): PartieLue["recherche"] {
+/** Ce que chaque joueur a cherché : les technologies qui changent un plan, et la pose en mer. */
+export function rechercheAcquise(racine: NoeudFileDb): PartieLue["recherche"] {
   const out: PartieLue["recherche"] = new Map();
   for (const joueur of enfants(chemin(racine, "MetaGameManager", "MetaGameObjectManager", "MetaObjectMap"), "#1")) {
     const guid = entier(attribut(joueur, "ParticipantGUID")), acquises = chemin(joueur, "MetaTechHandler", "TechCompleted");
@@ -152,6 +153,7 @@ export function rechercheMaritime(racine: NoeudFileDb): PartieLue["recherche"] {
     out.set(guid, {
       zoneMer: a.has(TECH.maximale) ? "maximale" : a.has(TECH.agrandie) ? "agrandie" : "depart",
       surEau: latium && albion ? "deux" : latium ? "Roman" : albion ? "Celtic" : "aucune",
+      recherche: normaliserRecherche([...a]),
     });
   }
   return out;
@@ -168,7 +170,7 @@ export async function lirePartie(sauvegarde: Uint8Array): Promise<PartieLue> {
     ["MetaGameManager", "GameSessions", "*", "SessionDesc"],
     ["MetaGameManager", "MetaGameObjectManager", "MetaObjectMap", "*", "MetaTechHandler", "TechCompleted"],
   ));
-  const out: PartieLue = { iles: [], inconnues: [], recherche: rechercheMaritime(racine) };
+  const out: PartieLue = { iles: [], inconnues: [], recherche: rechercheAcquise(racine) };
   for (const s of enfants(chemin(racine, "MetaGameManager", "GameSessions"), "#1")) {
     const binaire = attribut(enfant(s, "SessionData"), "BinaryData");
     if (!binaire) continue;

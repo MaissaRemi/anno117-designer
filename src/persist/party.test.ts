@@ -4,7 +4,7 @@ import { emptyParty, normalizeParty } from "./party";
 describe("party — normalisation", () => {
   it("vide/absent → défauts", () => {
     expect(normalizeParty(null)).toEqual(emptyParty());
-    expect(normalizeParty({})).toEqual({ partyIslands: [], islandProfiles: {}, reglages: { consommation: "eleve", entretien: "moyen", ouvriersComptoir: "medium", zoneMer: "depart", surEau: "aucune" } });
+    expect(normalizeParty({})).toEqual({ partyIslands: [], islandProfiles: {}, reglages: { consommation: "eleve", entretien: "moyen", ouvriersComptoir: "medium", zoneMer: "depart", surEau: "aucune", recherche: [] } });
   });
   it("partiel → complété", () => {
     const r = normalizeParty({ partyIslands: ["a"] });
@@ -18,7 +18,7 @@ describe("party — normalisation", () => {
   });
   it("réglages conservés, cran inconnu → préréglage standard", () => {
     expect(normalizeParty({ reglages: { consommation: "tresEleve", entretien: "enorme", ouvriersComptoir: "spare", zoneMer: "agrandie", surEau: "Mars" } }).reglages)
-      .toEqual({ consommation: "tresEleve", entretien: "moyen", ouvriersComptoir: "spare", zoneMer: "agrandie", surEau: "aucune" });
+      .toEqual({ consommation: "tresEleve", entretien: "moyen", ouvriersComptoir: "spare", zoneMer: "agrandie", surEau: "aucune", recherche: [] });
   });
   it("garbage → défauts (pas de crash)", () => {
     expect(normalizeParty({ partyIslands: "nope", islandProfiles: 5 })).toEqual(emptyParty());

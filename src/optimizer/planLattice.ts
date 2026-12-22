@@ -7,7 +7,7 @@ import { uniqueCap } from "../economy/uniques";
 import { ATTRS_COMPTES } from "../economy/attributes";
 import { compileTierEvaluator } from "../economy/needsModel";
 import type { DefLookup } from "../engine/rules";
-import { MAX_RUN, needsWater, planWater, type WaterPlanResult } from "./waterPlan";
+import { estCiterne, MAX_RUN, needsWater, planWater, type WaterPlanResult } from "./waterPlan";
 import { makeStreetGrid, type Footprint } from "./streetGrid";
 import { copiesEnTrop } from "./doublons";
 import { planningRange, type RoadType } from "../engine/roads";
@@ -271,13 +271,8 @@ export function planLattice(
   const placements = new Map<string, { x: number; y: number; w: number; h: number }[]>();
   // réserve 2 cases libres SANS route au milieu d'un côté (prise d'eau pour la conduite),
   // dans l'ordre bas → haut → droite → gauche ; renvoie true si réservé.
-  //
-  // Un bâtiment UNIQUE en reçoit une sur CHAQUE côté. Une seule ne suffisait pas : sur
-  // roman_island_medium_05, l'Amphithéâtre — 116 cases de bord, dont 100 en route — n'avait que
-  // celle du bas, ouverte sur la côte. Indispensable au palier, il restait sec et AUCUNE maison
-  // n'atteignait les Patriciens. Aux services à plusieurs copies, quatre prises coûtaient 1 à
-  // 2 % d'habitants pour presque rien : une copie sèche se déplace ou se perd sans effondrer.
-  const reserveWaterGate = (x: number, y: number, w: number, h: number, partout = false): boolean => {
+  // Pour les seules citernes : les autres consommateurs n'ont pas de prise (cf. `estCiterne`).
+  const reserveWaterGate = (x: number, y: number, w: number, h: number): boolean => {
     const mx = x + (w >> 1), my = y + (h >> 1);
     const trySide = (cells: [number, number][]): boolean => {
       const ok = cells.filter(([px, py]) => px >= 0 && py >= 0 && px < W && py < H
@@ -290,8 +285,7 @@ export function planLattice(
       [[mx, y + h], [mx + 1, y + h]], [[mx, y - 1], [mx + 1, y - 1]],
       [[x + w, my], [x + w, my + 1]], [[x - 1, my], [x - 1, my + 1]],
     ];
-    if (!partout) return cotes.some(trySide);
-    return cotes.map(trySide).some(Boolean);
+    return cotes.some(trySide);
   };
   interface TypeCov {
     def: BuildingDef;
@@ -322,7 +316,7 @@ export function planLattice(
     placements.set(def.id, arr);
     markAdj(x, y, w, h);
     // consommateur d'eau : réserver la prise AVANT l'anneau (sinon il l'enferme)
-    if (needsWater(def)) reserveWaterGate(x, y, w, h, !!def.unique);
+    if (estCiterne(def)) reserveWaterGate(x, y, w, h);
     if (!anneau) return; // calé sur la grille : la ligne et l'épine qu'il touche sont son accès
     const ring = layRing(x, y, w, h);
     if (ring.length) connectRing(ring);
@@ -893,7 +887,13 @@ export function planLattice(
   };
   if (opts.water) {
     const roadsNow = routesDuReseau(reseau);
-    water = planWater(grid, buildings, roadsNow, lookup, opts.heights, opts.reserved, "volume", true);
+    // deux ordres de raccordement : le moins de services secs, puis le moins de sources et de citernes
+    // ajoutées (elles prennent des emplacements de montagne et de la terre), puis de conduites
+    const cout = (r: WaterPlanResult) =>
+      r.consumers.filter((c) => !c.connected).length * 1e6 + (r.sources.length + r.citernes.length) * 1e4 + r.aqueducts.length;
+    water = (["volume", "petits"] as const)
+      .map((ordre) => planWater(grid, buildings, roadsNow, lookup, opts.heights, opts.reserved, ordre, true, false, opts.roadType))
+      .reduce((a, b) => (cout(b) < cout(a) ? b : a));
     // consommateurs DÉPLACÉS pour être raccordés : sol, registre de portée, adjacence
     for (const m of water.moved ?? []) {
       const b = buildings.find((x) => x.uid === m.uid);
@@ -911,7 +911,12 @@ export function planLattice(
       for (let j = 0; j < fp.h; j++) for (let i = 0; i < fp.w; i++) occ[(m.y + j) * W + (m.x + i)] = 1;
       markAdj(m.x, m.y, fp.w, fp.h);
     }
-    for (const s of water.sources) {
+    for (const c of water.citernes) {
+      const { w, h } = footprintSize(lookup(c.defId)!, c.rotation);
+      placements.set(c.defId, [...(placements.get(c.defId) ?? []), { x: c.x, y: c.y, w, h }]);
+      servicesPlaced[c.defId] = (servicesPlaced[c.defId] ?? 0) + 1;
+    }
+    for (const s of [...water.sources, ...water.citernes]) {
       const { w, h } = footprintSize(lookup(s.defId)!, s.rotation);
       for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
         const c = (s.y + j) * W + (s.x + i);

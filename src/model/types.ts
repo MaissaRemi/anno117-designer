@@ -80,6 +80,9 @@ export interface BuildingDef {
   streetRange?: number; // portée le long des rues (rayons publics)
   production?: ProductionSpec;
   roadRoot?: boolean; // comptoir/entrepôt : racine du réseau de routes
+  /** Unités d'eau, quand la recherche les change (`catalogueDePartie`). Absentes : celles du jeu. */
+  eauConso?: number;
+  eauFournie?: number;
 }
 
 /** Instance d'un bâtiment posé sur la grille. */

@@ -3,6 +3,8 @@ import type { DefLookup } from "../engine/rules";
 import { cityStatusAttrs, economy, pickProducerInWorld, residentialChainExtended, tierByGuid, worldOf, goodName, type Tier } from "../economy/economy";
 import { devotionDeFoi, dieuParId, effetsDuDieu, nomDuDieu, productiviteDuDieu } from "../economy/dieux";
 import { biensPrives, compileTierEvaluator } from "../economy/needsModel";
+import { acquisDe } from "../economy/recherche";
+import { EAU_PAR_CITERNE, EAU_PAR_SOURCE } from "../economy/recherche";
 import { prodRatePerMin, solve } from "../economy/solve";
 import { workforceGrant, type Difficulty } from "../economy/workforce";
 import { institutionDefs, SHRINE_TYPE } from "../economy/attributes";
@@ -114,6 +116,13 @@ export interface Commande {
   ouvriersComptoir?: Difficulty;
   /** Biens que ces maisons ne reçoivent pas, tant que leurs seuils de palier tiennent sans eux. */
   privations?: string[];
+  /** Technologies acquises (GUID, `economy/recherche.ts`). Absent : aucune. */
+  recherche?: string[];
+  /**
+   * EAU DES FERMES ET DES MINES de l'objectif, quand la recherche la permet : part des exemplaires
+   * de chaque atelier à servir. Absente : estimée d'après les emplacements de montagne. `{}` : aucune.
+   */
+  arrosage?: Record<string, number>;
   /** Fertilités et gisements déclarés de l'île (GUIDs). Absent ou vide : tous supposés présents. */
   fertilites?: string[];
   /**
@@ -177,6 +186,9 @@ export interface Nomenclature {
   /** Objectif de production : bien par bien, et ce qui part à l'import, avec sa raison. */
   objectif: LigneObjectif[];
   imports: ImportObjectif[];
+  /** Eau à amener aux fermes et aux mines de l'objectif : sources à réserver, et par atelier la
+   *  part à servir et le gain d'un exemplaire servi, en proportion d'un exemplaire sec. */
+  arrosage?: { sources: number; ateliers: Record<string, { conso: number; part: number; gain: number }> };
   avertissements: string[];
 }
 
@@ -327,14 +339,17 @@ export function nomenclature(commande: Commande, catalog: BuildingDef[], lookup:
   // ─── PRODUCTIVITÉ : DIEU + SAISIE DU JOUEUR ─────────────────────────────────────────
   const saisie = commande.productivite;
   const pctSaisi = (id: string) => (saisie?.globale ?? 0) + (saisie?.parAtelier?.[id] ?? 0);
-  const productiviteDe = (m: Map<string, number>): Record<string, number> | undefined => {
+  const acquis = acquisDe(commande.recherche);
+  /** `parts` : part des exemplaires de chaque atelier que l'aqueduc sert ; le gain est en points, comme les autres. */
+  const productiviteDe = (m: Map<string, number>, parts: Record<string, number> = {}): Record<string, number> | undefined => {
     const duDieu = dieu ? productiviteDuDieu(dieu, devotionDe(m)) : {};
-    if (!saisie) return Object.keys(duDieu).length ? duDieu : undefined;
+    if (!saisie && !commande.recherche?.length) return Object.keys(duDieu).length ? duDieu : undefined;
     const out: Record<string, number> = {};
     for (const id of Object.keys(economy.buildingProd)) {
-      const pct = ((duDieu[id] ?? 1) - 1) * 100 + pctSaisi(id);
+      const pct = ((duDieu[id] ?? 1) - 1) * 100 + pctSaisi(id) + (acquis.productivite[id] ?? 0) + (parts[id] ?? 0) * (acquis.irrigation[id]?.gain ?? 0);
       // −90 % au plus : une productivité nulle rendrait le compte d'ateliers infini
-      if (pct) out[id] = 1 + Math.max(-90, pct) / 100;
+      const k = (1 + Math.max(-90, pct) / 100) * (aDemi.get(id) ?? 1);
+      if (k !== 1) out[id] = k;
     }
     return out;
   };
@@ -346,15 +361,20 @@ export function nomenclature(commande: Commande, catalog: BuildingDef[], lookup:
     if (!economy.goodNames[o.good] && !economy.producers[o.good]) { avertissements.push(`Bien inconnu : ${o.good}`); continue; }
     demandeObjectif[o.good] = (demandeObjectif[o.good] ?? 0) + o.parMinute;
   }
+  const sourceEau = catalog.find((d) => d.template === "AqueductProducerSlot" && (!d.region || worldOf(d.region) === monde));
   const avecObjectif = Object.keys(demandeObjectif).length > 0;
   // Fertilité ou gisement non déclaré : le bien s'importe en entier.
+  const aDemi = new Map<string, number>(); // atelier → rendement sans la fertilité de l'île
   const declarees = commande.fertilites?.length ? new Set(commande.fertilites) : null;
   const sansFertilite = new Map<string, string>(); // bien → fertilité manquante
   if (declarees) {
     for (const good of Object.keys(economy.producers)) {
       const id = pickProducerInWorld(good, monde);
       const f = id ? economy.buildingProd[id]?.fertility : undefined;
-      if (f && !declarees.has(f)) sansFertilite.set(good, f);
+      if (!f || declarees.has(f)) continue;
+      // la recherche donne certaines fertilités à toute île, à rendement réduit
+      if (acquis.fertilite[f]) aDemi.set(id!, acquis.fertilite[f]);
+      else sansFertilite.set(good, f);
     }
   }
   const plafondsFertilite: Record<string, number> = Object.fromEntries([...sansFertilite.keys()].map((g) => [g, 0]));
@@ -364,11 +384,47 @@ export function nomenclature(commande: Commande, catalog: BuildingDef[], lookup:
     region: commande.region, strictWorld: true, productivity, plafonds,
   });
   /**
+   * L'EAU DE L'OBJECTIF. Une source d'aqueduc prend un emplacement de montagne, comme une mine : on
+   * choisit le nombre de sources qui fait extraire le plus aux mines, puis qui sert le plus de
+   * fermes. Une citerne par source est comptée ; la pose dit ce qui est vraiment servi.
+   */
+  const arroser = (m: Map<string, number>): { sources: number; parts: Record<string, number> } => {
+    const possibles = Object.keys(acquis.irrigation), montagne = commande.emplacements?.mountain ?? 0;
+    const rien = { sources: 0, parts: {} };
+    if (!possibles.length || !montagne || (commande.arrosage && !Object.keys(commande.arrosage).length)) return rien;
+    const estMine = (id: string) => lookup(id)?.slotType === "mountain";
+    const base = productiviteDe(m, Object.fromEntries(possibles.filter((id) => !estMine(id)).map((id) => [id, 1])));
+    const comptes = solve([], optsObjectif(base, plafondsFertilite), demandeObjectif).productionCounts;
+    const mines = Object.keys(comptes).filter(estMine), aServir = mines.filter((id) => acquis.irrigation[id]);
+    const fermes = Object.keys(comptes).filter((id) => !estMine(id) && acquis.irrigation[id]);
+    const total = (ids: string[], k = (_: string) => 1) => ids.reduce((s, id) => s + comptes[id] * k(id), 0);
+    const nMines = total(mines), nServir = total(aServir);
+    const consoMine = nServir ? total(aServir, (id) => acquis.irrigation[id].conso) / nServir : 0;
+    const gainMine = nServir ? total(aServir, (id) => acquis.irrigation[id].gain / (100 * (base?.[id] ?? 1))) / nServir : 0;
+    const eauFermes = total(fermes, (id) => acquis.irrigation[id].conso);
+    const parSource = (sourceEau?.eauFournie ?? EAU_PAR_SOURCE) - EAU_PAR_CITERNE;
+    let mieux = { sources: 0, extrait: Math.min(montagne, nMines), mines: 0, fermes: 0 };
+    for (let s = 1; s <= montagne; s++) {
+      const posees = Math.min(montagne - s, nMines), eau = s * parSource;
+      const servies = nMines ? Math.min(posees * (nServir / nMines), consoMine ? Math.floor(eau / consoMine) : 0) : 0;
+      const essai = {
+        sources: s, extrait: Math.min(nMines, posees + servies * gainMine), mines: posees && nServir ? Math.min(1, servies / (posees * (nServir / nMines))) : 0,
+        fermes: eauFermes ? Math.min(1, Math.max(0, eau - servies * consoMine) / eauFermes) : 0,
+      };
+      if (essai.extrait > mieux.extrait + 1e-6 || (essai.extrait > mieux.extrait - 1e-6 && essai.fermes > mieux.fermes + 1e-6)) mieux = essai;
+    }
+    if (!mieux.sources) return rien;
+    const estimees = Object.fromEntries([...aServir.map((id) => [id, mieux.mines]), ...fermes.map((id) => [id, mieux.fermes])]) as Record<string, number>;
+    return { sources: mieux.sources, parts: commande.arrosage ?? estimees };
+  };
+  /**
    * Chaînes de l'objectif. Un premier calcul dit combien d'exploitations de montagne et de
    * rivière il faudrait ; si l'île en a moins, les emplacements sont répartis au prorata, chaque
    * bien plafonné à ce que ses exploitations produisent, et l'on recalcule — l'excédent s'importe.
    */
-  const produireObjectif = (productivity: Record<string, number> | undefined) => {
+  const produireObjectif = (m: Map<string, number>) => {
+    const eau = arroser(m);
+    const productivity = productiviteDe(m, eau.parts);
     const plafonds = { ...plafondsFertilite };
     emplacementCourt.clear();
     let s = solve([], optsObjectif(productivity, plafonds), demandeObjectif);
@@ -380,7 +436,7 @@ export function nomenclature(commande: Commande, catalog: BuildingDef[], lookup:
       }
       let rogne = false;
       for (const [t, ids] of parType) {
-        const dispo = Math.max(0, commande.emplacements[t] ?? 0);
+        const dispo = Math.max(0, (commande.emplacements[t] ?? 0) - (t === "mountain" ? eau.sources : 0));
         const total = ids.reduce((a, id) => a + s.productionCounts[id], 0);
         if (total <= dispo) continue;
         rogne = true;
@@ -403,7 +459,7 @@ export function nomenclature(commande: Commande, catalog: BuildingDef[], lookup:
       }
       if (rogne) s = solve([], optsObjectif(productivity, plafonds), demandeObjectif);
     }
-    return { s, plafonds };
+    return { s, plafonds, eau, productivity };
   };
   let objectifCalc: ReturnType<typeof produireObjectif> | undefined;
   let prodObjectif: Record<string, number> = {};
@@ -502,7 +558,7 @@ export function nomenclature(commande: Commande, catalog: BuildingDef[], lookup:
       sol = biensDe(toutes);
       prodBesoins = produire ? sol.productionCounts : {};
       if (avecObjectif) {
-        objectifCalc = produireObjectif(productiviteDe(toutes));
+        objectifCalc = produireObjectif(toutes);
         prodObjectif = objectifCalc.s.productionCounts;
       }
 
@@ -589,6 +645,10 @@ export function nomenclature(commande: Commande, catalog: BuildingDef[], lookup:
     if (!d) { avertissements.push(`Producteur absent du catalogue : ${id}`); continue; }
     const bonus: string[] = [];
     if (fxFinal?.ateliers.includes(id) && fxFinal.productivitePct) bonus.push(`+${fxFinal.productivitePct} % ${nomDuDieu(dieu!)}`);
+    if (acquis.productivite[id]) bonus.push(`+${acquis.productivite[id]} % recherche`);
+    if (aDemi.has(id)) bonus.push(`rendement ${aDemi.get(id)! * 100} % sans la fertilité de l'île`);
+    const servis = objectifCalc?.eau.parts[id];
+    if (servis) bonus.push(`+${acquis.irrigation[id].gain} % par l'aqueduc${servis < 1 ? ` sur ${Math.round(servis * 100)} % d'entre eux` : ""}`);
     if (pctSaisi(id)) bonus.push(`${pctSaisi(id) > 0 ? "+" : ""}${pctSaisi(id)} % saisis`);
     const pourquoi = [prodBesoins[id] ? "biens des maisons" : "", prodObjectif[id] ? `objectif (${nomsObjectif})` : ""].filter(Boolean).join(" ; ");
     lignes.push({
@@ -668,9 +728,16 @@ export function nomenclature(commande: Commande, catalog: BuildingDef[], lookup:
     }
   }
 
+  // un exemplaire servi rend `gain` de plus qu'un exemplaire sec, à productivité par ailleurs égale
+  const eau = objectifCalc?.eau;
+  const ateliers = Object.fromEntries(Object.entries(eau?.parts ?? {}).filter(([id, part]) => part > 0 && prodObjectif[id]).map(([id, part]) => {
+    const { conso, gain } = acquis.irrigation[id], sec = 100 * (objectifCalc!.productivity?.[id] ?? 1) / (aDemi.get(id) ?? 1) - part * gain;
+    return [id, { conso, part, gain: gain / sec }];
+  }));
   return {
     objectif,
     imports,
+    ...(eau?.sources && Object.keys(ateliers).length ? { arrosage: { sources: eau.sources, ateliers } } : {}),
     lignes,
     habitants,
     paliers,

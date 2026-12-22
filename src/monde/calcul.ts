@@ -1,3 +1,4 @@
+import { acquisDe, catalogueDePartie } from "../economy/recherche";
 import type { BuildingDef, GridShape, Layout, Rotation } from "../model/types";
 import { footprintSize, partieEauPosee } from "../engine/geometry";
 import { makeLookup, terrainConvient, type DefLookup } from "../engine/rules";
@@ -116,7 +117,7 @@ export interface OptionsCalcul {
  * ce qu'il pose : sans elle un monde déjà calculé reprenait ses anciens plans, et une correction
  * du moteur semblait ne pas avoir pris.
  */
-export const VERSION_CALCUL = 11;
+export const VERSION_CALCUL = 12;
 /** Tours de rattrapage après la première pose. Chacun repose les îles qui reçoivent du travail. */
 const TOURS_RATTRAPAGE = 3;
 
@@ -321,7 +322,7 @@ async function principaleAuNecessaire(c: ConfigurationMonde, ile: IleDuMonde, gr
   const lookup = makeLookup(o.catalog);
   const mines = new Map<string, number>();
   if (complete.produit.length) {
-    for (const b of complete.plan?.buildings ?? []) if (lookup(b.defId)?.slotType && debitDe(b.defId)) mines.set(b.defId, (mines.get(b.defId) ?? 0) + 1);
+    for (const b of complete.plan?.buildings ?? []) if (lookup(b.defId)?.slotType && debitDe(b.defId, c.reglages.recherche)) mines.set(b.defId, (mines.get(b.defId) ?? 0) + 1);
   }
   const r = await o.executeurs.production({
     grid, catalog: o.catalog,
@@ -336,7 +337,7 @@ async function principaleAuNecessaire(c: ConfigurationMonde, ile: IleDuMonde, gr
   // les îlots de repli ne savent pas remplir une île : ils n'en posent que la maison d'amorce
   if (maisons <= 1) return { ...complete, manques: [...complete.manques, "Aucune ville en carrés trouvée sur cette île : plan avec tous les services"] };
   const produit = new Map<string, number>();
-  for (const b of r.buildings) { const d = lookup(b.defId)?.slotType ? debitDe(b.defId) : null; if (d) ajouter(produit, [d]); }
+  for (const b of r.buildings) { const d = lookup(b.defId)?.slotType ? debitDe(b.defId, c.reglages.recherche) : null; if (d) ajouter(produit, [d]); }
   const negatifs = Object.entries(RISQUES).filter(([k]) => (r.bilan[k] ?? 0) < 0).map(([k, nom]) => `${nom} ${(r.bilan[k] / maisons).toFixed(1)}/maison`);
   return {
     ...complete, plan: plan(r), habitants: r.habitants, maisons, argent: r.argent.net, bilan: r.bilan,
@@ -367,11 +368,11 @@ async function principaleComplete(c: ConfigurationMonde, ile: IleDuMonde, grid: 
   };
 }
 
-/** Ce que sort une exploitation d'emplacement, au débit de base. */
-function debitDe(defId: string): BienDebit | null {
+/** Ce que sort une exploitation d'emplacement, recherche comprise. */
+function debitDe(defId: string, recherche?: readonly string[]): BienDebit | null {
   const p = economy.buildingProd[defId];
   const sortie = p?.outputs?.[0];
-  return p?.cycleTime && sortie?.good ? { good: sortie.good, parMinute: (sortie.amount / p.cycleTime) * 60 } : null;
+  return p?.cycleTime && sortie?.good ? { good: sortie.good, parMinute: (sortie.amount / p.cycleTime) * 60 * (1 + (acquisDe(recherche).productivite[defId] ?? 0) / 100) } : null;
 }
 
 /**
@@ -394,23 +395,23 @@ export function reaffecterMines(
   const ouvriers = (d: BuildingDef) => JSON.stringify(economy.buildingWorkforce[d.id] ?? []);
   return principales.map((ile) => {
     const fertilites = new Set(c.iles.find((x) => x.cle === ile.cle)?.fertilites ?? []);
-    const exploitations = (ile.plan?.buildings ?? []).filter((b) => lookup(b.defId)?.slotType && debitDe(b.defId));
+    const exploitations = (ile.plan?.buildings ?? []).filter((b) => lookup(b.defId)?.slotType && debitDe(b.defId, c.reglages.recherche));
     // le plan et ses mines comptées doivent s'accorder (une exploitation non servie ne compte pas)
-    const compte = exploitations.reduce((s, b) => s + debitDe(b.defId)!.parMinute, 0);
+    const compte = exploitations.reduce((s, b) => s + debitDe(b.defId, c.reglages.recherche)!.parMinute, 0);
     if (!exploitations.length || Math.abs(compte - ile.produit.reduce((s, b) => s + b.parMinute, 0)) > 0.05) return ile;
     const nouveau = new Map<string, string>(); // uid → bâtiment retenu
     for (const b of exploitations) {
       const d = lookup(b.defId)!;
       let meilleur = d, valeur = 0;
       for (const x of catalog) {
-        const sortie = debitDe(x.id);
+        const sortie = debitDe(x.id, c.reglages.recherche);
         const gisement = economy.buildingProd[x.id]?.fertility;
         if (!sortie || x.slotType !== d.slotType || x.region !== d.region || x.size.w !== d.size.w || x.size.h !== d.size.h
           || ouvriers(x) !== ouvriers(d) || (gisement && !fertilites.has(gisement))) continue;
         const v = Math.min(sortie.parMinute, reste[sortie.good] ?? 0) * priceOf(sortie.good);
         if (v > valeur || (v === valeur && v > 0 && x.id < meilleur.id)) { meilleur = x; valeur = v; }
       }
-      const sortie = debitDe(meilleur.id)!;
+      const sortie = debitDe(meilleur.id, c.reglages.recherche)!;
       if (valeur > 0) reste[sortie.good] -= sortie.parMinute;
       nouveau.set(b.uid, meilleur.id);
     }
@@ -419,7 +420,7 @@ export function reaffecterMines(
     let entretien = 0;
     for (const b of exploitations) {
       const id = nouveau.get(b.uid)!;
-      ajouter(produit, [debitDe(id)!]);
+      ajouter(produit, [debitDe(id, c.reglages.recherche)!]);
       entretien += upkeepOf(id) - upkeepOf(b.defId);
     }
     return {
@@ -520,7 +521,8 @@ export async function calculerMonde(c: ConfigurationMonde, o: OptionsCalcul): Pr
   // ─── 2. RÉPARTITION, EN REBOUCLANT SUR LES BESOINS DES ÎLES DE PRODUCTION ───────────
   const productrices = autres.filter((i) => grilles.has(i.cle)).map((i) => versProductrice(i, grilles.get(i.cle)!, lookup));
   for (const i of autres) if (i.fertilites === null) avertissements.push(`${nomIle(i)} : fertilités inconnues, traitée comme sans fertilité`);
-  const opts: OptionsRepartition = { catalog: o.catalog, lookup, ...reglagesProd };
+  const duJoueur = catalogueDePartie(o.catalog, c.reglages.recherche);
+  const opts: OptionsRepartition = { catalog: duJoueur, lookup: makeLookup(duJoueur), ...reglagesProd };
   /** La répartition, pour ce que les îles principales extraient (`mines`). */
   const repartirTout = (mines: Map<string, number>) => {
     const net = (m: Map<string, number>) => {

@@ -7,6 +7,7 @@ import type { Commande, ImportObjectif, LigneObjectif } from "./nomenclature";
 import type { DispositionOpts, LignePosee, PlanQuartiers } from "./disposition";
 import { disposerQuartiers } from "./ilots";
 import { disposerCarres } from "./carres";
+import { emplacementsDesSources, irriguer } from "./irrigation";
 import { disposerProduction, type PlanProduction } from "./production";
 import { economy, tierByGuid, upkeepOf } from "../economy/economy";
 import { workforceGrant, type Difficulty } from "../economy/workforce";
@@ -74,6 +75,8 @@ export interface PlanCommande {
   argent: Argent;
   /** Main-d'œuvre de ce qui est posé (et non du devis). */
   mainOeuvre: MainOeuvre;
+  /** Fermes et mines que l'aqueduc sert, sur celles que la recherche permet de servir. */
+  arrosage?: Record<string, { servis: number; poses: number }>;
   /** Tout est posé, servi, et relié au comptoir. */
   servi: boolean;
   manques: string[];
@@ -87,12 +90,36 @@ export function compterEmplacements(grid: GridShape): Record<string, number> {
   return n;
 }
 
+/** Part de l'objectif posée, sur le bien le moins bien tenu. */
+export const tenue = (p: PlanCommande): number =>
+  p.objectif.reduce((m, o) => Math.min(m, o.parMinute > 0 ? o.pose / o.parMinute : 1), 1);
+
+/**
+ * Planifie une commande. Quand la recherche amène l'eau aux fermes et aux mines, le devis la
+ * suppose et la pose dit ce qui est servi : si l'objectif n'est plus tenu, on repose avec la part
+ * vraiment servie, puis sans eau, et le meilleur plan reste.
+ */
 export function planifierCommande(
+  grid: GridShape, commande: Commande, catalog: BuildingDef[], lookup: DefLookup, opts: DispositionOpts = {},
+): PlanCommande {
+  let mieux = poserCommande(grid, commande, catalog, lookup, opts);
+  const { arrosage } = mieux;
+  if (!arrosage || commande.arrosage) return mieux;
+  const reelles = Object.fromEntries(Object.entries(arrosage).filter(([, a]) => a.servis).map(([id, a]) => [id, a.servis / a.poses]));
+  for (const parts of Object.keys(reelles).length ? [reelles, {}] : [{}]) {
+    if (tenue(mieux) >= 0.98 && !mieux.manques.length) break;
+    const p = poserCommande(grid, { ...commande, arrosage: parts }, catalog, lookup, opts);
+    if (tenue(p) > tenue(mieux) + 1e-6 || (tenue(p) > tenue(mieux) - 1e-6 && p.manques.length < mieux.manques.length)) mieux = p;
+  }
+  return mieux;
+}
+
+function poserCommande(
   grid: GridShape,
   commande: Commande,
   catalog: BuildingDef[],
   lookup: DefLookup,
-  opts: DispositionOpts = {},
+  opts: DispositionOpts,
 ): PlanCommande {
   // L'objectif de production se borne aux emplacements de l'île : ce qui n'y tient pas s'importe.
   if (commande.objectif?.length && !commande.emplacements) commande = { ...commande, emplacements: compterEmplacements(grid) };
@@ -125,9 +152,10 @@ export function planifierCommande(
     if (amorce) routesVille = [{ x: amorce[0], y: amorce[1] }];
   }
 
+  const eau = q.nomenclature.arrosage;
   const p = disposerProduction(
     grid, q.ile.base, { buildings: q.layout.buildings, roads: routesVille, aqueducts: q.layout.aqueducts },
-    lignesProd, catalog, lookup, { region: commande.region, centre: q.ile.centre },
+    lignesProd, catalog, lookup, { region: commande.region, centre: q.ile.centre, ...(eau ? { reserves: emplacementsDesSources(grid, eau, lookup) } : {}) },
   );
 
   const buildings = [...q.layout.buildings, ...p.buildings];
@@ -137,13 +165,17 @@ export function planifierCommande(
     const c = r.y * W + r.x;
     if (!vus.has(c)) { vus.add(c); roads.push(r); }
   }
-  const layout: Layout = {
+  let layout: Layout = {
     grid, buildings, roads: pruneDeadEnds(grid, buildings, roads, lookup).roads,
     fields: [...q.layout.fields, ...p.fields], aqueducts: q.layout.aqueducts ?? [],
     roadType: commande.routes,
   };
 
   const manques = [...q.manques, ...p.manques];
+  const irrigation = eau && irriguer(layout, Object.fromEntries(Object.entries(eau.ateliers).map(([id, a]) => [id, a.conso])), lookup, {
+    heights: opts.heights, ...(k ? { comptoir: k } : {}),
+  });
+  if (irrigation) layout = irrigation.layout;
   // Le verdict d'accès porte sur le plan ENTIER : la production se raccorde au réseau de la
   // ville, la ville au comptoir.
   const { set: racine, hasRoot } = rootedRoadSet(layout, lookup);
@@ -173,13 +205,24 @@ export function planifierCommande(
     let part = 1;
     for (const id of o.chaine) {
       const l = posee.get(id);
-      if (l && l.demande > 0) part = Math.min(part, l.pose / l.demande);
+      if (!l || !(l.demande > 0)) continue;
+      const a = eau?.ateliers[id];
+      // l'aqueduc compte pour ce qu'il sert vraiment, le devis en supposait une part
+      const servi = a ? (l.pose + (irrigation?.servis[id] ?? 0) * a.gain) / (l.demande * (1 + a.part * a.gain)) : l.pose / l.demande;
+      part = Math.min(part, servi);
     }
     return { ...o, pose: Math.round(o.produit * part * 100) / 100 };
   });
 
+  const arrosage = eau && Object.fromEntries(Object.keys(eau.ateliers).map((id) => [id, { servis: irrigation?.servis[id] ?? 0, poses: posee.get(id)?.pose ?? 0 }]));
+  if (arrosage) {
+    const [servis, poses] = Object.values(arrosage).reduce(([s, n], a) => [s + a.servis, n + a.poses], [0, 0]);
+    avertissements.push(`Aqueduc : ${servis} ferme(s) et mine(s) sur ${poses} servies par une citerne`);
+  }
+
   return {
     layout,
+    ...(arrosage ? { arrosage } : {}),
     quartiers: q,
     production: p,
     objectif,

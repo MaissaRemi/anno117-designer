@@ -355,3 +355,47 @@ garde celui qui laisse le moins de manque. Un côtier posé sur l'eau ne compte 
 | celtic_large_07 | 700 → 600 | 44 → 81 |
 
 La diagonale contredit les deux premières priorités de Rémi (peu de services, bien placés) ; la décoration vient après.
+
+## Eau : seule la citerne se relie à l'aqueduc (22/12/2026)
+
+Les moteurs raccordaient aussi Bains, Forum et Amphithéâtre à la conduite. Les textes du jeu et 40 liaisons
+lues dans les sauvegardes disent le contraire (`.claude/GAME_MECHANICS.md` §4) : ils boivent à une citerne, par la rue. Jugés avec la vraie règle, les anciens plans
+de « Ma commande » sur medium_01, small_06 et extralarge_02 avaient leur Forum à sec, donc aucun Patricien en jeu.
+`planWater` pose maintenant une citerne quand un consommateur est sec, et n'ouvre une source qu'en dernier
+recours. Une citerne de plus par ville sur ces trois îles.
+
+## Arbre de recherche (22/12/2026)
+
+41 technologies extraites. `catalogueDePartie` change le catalogue (portée, eau) ; `avecRecherche` remplace le temps
+d'un calcul les tables de l'économie (entretien, ouvriers, effets, productivité) : les moteurs n'ont pas reçu
+de paramètre de plus. Les adaptateurs doivent rester SYNCHRONES à l'intérieur.
+
+Îles de production, même objectif, route pavée, ateliers posés :
+
+| Île | Sans recherche | Irrigation | Tout |
+|---|---|---|---|
+| medium_01 | 153 | 133 | 126 |
+| small_06 | 55 | 47 | 46 |
+| celtic_large_02 | 136 | 126 | 116 |
+| large_03 | 200 | 173 | 165 |
+
+Maisons d'ouvriers : 20 à 30 % de moins. Mines : quand elles boivent, une source garde d'abord l'emplacement qui en a
+le plus d'autres à portée ; medium_01, minerai de fer, 14 → 17 par minute.
+
+Non compté : combustible des ateliers, ouvriers fournis par les villas, vitesse de chargement, bâtiments
+débloqués, mines des îles principales.
+
+Dans un monde, l'eau est une réserve par île que ses biens se partagent ; chaque ordre de répartition est essayé à
+sec et arrosé. Compter les fermes à sec faisait BAISSER la demande servie avec la recherche. Monde réduit
+(medium_01, large_03, celtic_large_02), demande de la ville servie :
+
+| Recherche | Fermes comptées à sec | Eau partagée (retenu) |
+|---|---|---|
+| aucune | 64 % | 64 % |
+| irrigation | 63 % | 67 % |
+| tout | 60 % | 66 % |
+
+## Raccord d'un lot de production (22/12/2026)
+
+Le chemin d'un lot vers le réseau pouvait traverser sa propre boîte, donc ses champs et ses fermes. Il la contourne.
+Débit maximal de small_06 : 19,47 → 18,95 pains par minute, l'ancien plan posait 35 cases de route sur des champs ou des bâtiments.

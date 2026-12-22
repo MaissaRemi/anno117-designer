@@ -1,4 +1,5 @@
 import type { Difficulty } from "../../economy/workforce";
+import { TECHNOLOGIES, type Technologie } from "../../economy/recherche";
 import type { ZoneMer } from "../../engine/mer";
 import {
   CRANS, CRANS_CONSOMMATION, LIBELLES_CRAN, LIBELLES_OUVRIERS_COMPTOIR, LIBELLES_SUR_EAU, LIBELLES_ZONE_MER, OUVRIERS_COMPTOIR,
@@ -8,6 +9,36 @@ import {
 interface Props {
   value: ReglagesPartie;
   onChange: (r: Partial<ReglagesPartie>) => void;
+}
+
+/** Ce qu'une technologie change, en mots courts : l'infobulle de sa case. */
+const EFFETS: Record<Technologie["effets"][number]["type"], string> = {
+  portee: "portée", productivite: "productivité", combustible: "durée du combustible (non comptée)", fertilite: "fertilité à 50 % sur toute île",
+  entretien: "entretien", ouvriers: "main-d'œuvre", eauSource: "eau des sources", eauConso: "eau consommée",
+  irrigation: "eau aux fermes ou aux mines : +50 % de productivité", voisinage: "bonus aux maisons voisines",
+};
+const resume = (t: Technologie) => [...new Set(t.effets.map((e) => (e.valeur && e.type !== "fertilite" ? `${EFFETS[e.type]} ${e.valeur > 0 ? "+" : ""}${e.valeur} %` : EFFETS[e.type])))].join(", ");
+
+/** Les technologies acquises : cochées une à une, toutes, ou lues dans la sauvegarde à l'import. */
+function ChoixRecherche({ value, onChange }: { value: string[]; onChange: (r: string[]) => void }) {
+  return (
+    <details>
+      <summary>Technologies acquises : {value.length} sur {TECHNOLOGIES.length}</summary>
+      <p>
+        <button type="button" onClick={() => onChange(TECHNOLOGIES.map((t) => t.guid))}>Tout recherché</button>{" "}
+        <button type="button" onClick={() => onChange([])}>Rien</button>
+      </p>
+      <div style={{ maxHeight: 260, overflowY: "auto" }}>
+        {TECHNOLOGIES.map((t) => (
+          <label key={t.guid} className="check" title={resume(t)} style={{ display: "block" }}>
+            <input type="checkbox" checked={value.includes(t.guid)}
+              onChange={(e) => onChange(e.target.checked ? [...value, t.guid] : value.filter((g) => g !== t.guid))} />{" "}
+            {t.nom} <small>({resume(t)})</small>
+          </label>
+        ))}
+      </div>
+    </details>
+  );
 }
 
 /** Les réglages de la partie qui changent un plan d'île : onglets Monde et Planifier. */
@@ -44,6 +75,7 @@ export function ReglagesPartieSelects({ value, onChange }: Props) {
           {Object.entries(LIBELLES_SUR_EAU).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
         </select>
       </label>
+      <ChoixRecherche value={value.recherche} onChange={(recherche) => onChange({ recherche })} />
     </>
   );
 }

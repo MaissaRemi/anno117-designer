@@ -70,6 +70,23 @@ describe("répartir la demande d'un monde", () => {
     expect(repartir({ [SEL]: 5 }, [{ ...cotiere, capaciteCote: () => 0 }], o).affectation).toEqual({});
   });
 
+  it("irrigation : la terre porte plus, les sources prennent la montagne une fois pour tous les biens, jamais plus que l'île n'en a", () => {
+    const TUNIQUES = "2141", canaux = { ...o, recherche: ["26909", "26917"] };
+    const demande = { [PAIN]: 60, [TUNIQUES]: 40 };
+    const terre = (mountain: number) => ile("a", "Roman", ["2202"], 6_000, { mountain });
+    const manque = (r: ReturnType<typeof repartir>) => r.nonCouvert.reduce((s, b) => s + b.parMinute, 0);
+    const sec = repartir(demande, [terre(4)], o), eau = repartir(demande, [terre(4)], canaux);
+    expect(manque(eau)).toBeLessThan(manque(sec));
+    expect(eau.placesUtilisees.a.mountain).toBeGreaterThan(0);
+    expect(eau.placesUtilisees.a.mountain).toBeLessThanOrEqual(2);
+    // sans montagne, pas de source : le même résultat qu'à sec
+    expect(manque(repartir(demande, [terre(0)], canaux))).toBeCloseTo(manque(sec), 5);
+    // trois emplacements pour cinq mines : une source et deux mines arrosées, sans dépasser
+    const fer = repartir({ [MINERAI]: 10 }, [ile("m", "Roman", ["4049"], 20_000, { mountain: 3 })], canaux);
+    expect(fer.placesUtilisees.m.mountain).toBeLessThanOrEqual(3);
+    expect(10 - manque(fer)).toBeGreaterThanOrEqual(6 - 0.1);
+  });
+
   it("la place manque : le bien se partage entre îles, puis le reste est signalé", () => {
     const petite = (cle: string) => ile(cle, "Roman", [], 900);
     const r = repartir({ [PAIN]: 30 }, [petite("a"), petite("b")], o);

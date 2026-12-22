@@ -2,10 +2,10 @@ import type { AqueductTile, BuildingDef, GridShape, Layout, PlacedBuilding, Road
 import type { DefLookup } from "../engine/rules";
 import { rootedRoadSet, roadConnected } from "../engine/rules";
 import { footprintSize, routeSeule } from "../engine/geometry";
-import { planningRange } from "../engine/roads";
+import { planningRange, type RoadType } from "../engine/roads";
 import { economy, tierByGuid } from "../economy/economy";
 import { uid } from "../model/factories";
-import { blockMountains, needsWater, planWater } from "../optimizer/waterPlan";
+import { blockMountains, estCiterne, needsWater, planWater } from "../optimizer/waterPlan";
 import { keepMainLandmass, pickKontorDef, reserveKontor } from "../optimizer/kontor";
 import { planQuality } from "../optimizer/planQuality";
 import { nomenclature, type Commande } from "./nomenclature";
@@ -55,6 +55,7 @@ interface Terrain {
   /** L'île telle que les moteurs la voient : comptoir et montagnes réservés, masse principale. */
   base: GridShape;
   heights?: Int8Array;
+  routes?: RoadType;
   lookup: DefLookup;
   comptoir: PlacedBuilding & Rect;
 }
@@ -336,16 +337,22 @@ function batirVille(terrain: Terrain, services: Service[], cible: number, graine
   const batiments = [comptoir, ...poses.map((p, i): PlacedBuilding => ({ uid: String(i), defId: p.service.def.id, x: p.x, y: p.y, rotation: p.w === p.service.w && p.h === p.service.h ? 0 : 90, locked: false }))];
   let eau: ReturnType<typeof planWater> | null = null;
   if (poses.some((p) => needsWater(p.service.def))) {
-    const essais = (["volume", "petits"] as const).map((o) => planWater(grid, batiments, enListe(rue), lookup, terrain.heights, comptoir, o, false, true));
+    const essais = (["volume", "petits"] as const).map((o) => planWater(grid, batiments, enListe(rue), lookup, terrain.heights, comptoir, o, false, true, terrain.routes));
     const secs = (w: ReturnType<typeof planWater>) => w.consumers.filter((c) => !c.connected).length;
     eau = secs(essais[1]) < secs(essais[0]) ? essais[1] : essais[0];
     for (const a of eau.aqueducts) if (!rue[a.y * W + a.x]) bloque[a.y * W + a.x] = 1;
+  }
+  // une citerne ajoutée par le réseau d'eau est un service comme un autre
+  for (const c of eau?.citernes ?? []) {
+    const def = lookup(c.defId)!, r = { x: c.x, y: c.y, ...footprintSize(def, c.rotation) };
+    poses.push({ ...r, service: services.find((s) => s.def.id === c.defId) ?? { def, w: r.w, h: r.h, portee: planningRange(def, terrain.routes) } });
+    tamponner(bloque, r, 1);
   }
   const sources = (eau?.sources ?? []).map((b) => ({ ...b, ...footprintSize(lookup(b.defId)!, b.rotation) }));
   for (const src of sources) tamponner(bloque, src, 1);
   // une source se raccorde comme un atelier ; son chemin se trace tant que la terre est libre
   for (const src of sources) {
-    const chemin = routeVersReseau(grid, src, [...batiments, ...sources], enListe(rue), eau!.aqueducts, lookup);
+    const chemin = routeVersReseau(grid, src, [...batiments, ...sources, ...eau!.citernes], enListe(rue), eau!.aqueducts, lookup);
     if (!chemin) return null;
     for (const r of chemin) rue[r.y * W + r.x] = 1;
   }
@@ -406,6 +413,11 @@ function batirVille(terrain: Terrain, services: Service[], cible: number, graine
   };
   epurer();
   completer();
+  /** Bains, Forum… restent à portée de rue d'une citerne, `sans` ôtée. */
+  const abreuves = (vues: ReadonlyMap<Pose, Uint8Array>, sans?: Pose) => {
+    const citernes = gardes.filter((p) => p !== sans && estCiterne(p.service.def)).map((p) => vues.get(p)!);
+    return gardes.every((p) => !needsWater(p.service.def) || estCiterne(p.service.def) || bord(p).some((c) => citernes.some((v) => v[c])));
+  };
   // Le service qui sert seul le moins de maisons part avec elles, tant que la commande y tient.
   for (;;) {
     let retire: Pose | null = null, seul = Infinity;
@@ -413,7 +425,7 @@ function batirVille(terrain: Terrain, services: Service[], cible: number, graine
     for (const p of gardes) {
       if (p.service.copies) continue;
       const autres = copiesDe(p.service).filter((q) => q !== p);
-      if (!autres.length) continue;
+      if (!autres.length || (estCiterne(p.service.def) && !abreuves(vue, p))) continue;
       const n = cs.filter((c) => voit(p, c) && !autres.some((q) => voit(q, c))).length;
       if (n <= Math.max(0, maisons.length - cible) && n < seul) { seul = n; retire = p; }
     }
@@ -439,7 +451,7 @@ function batirVille(terrain: Terrain, services: Service[], cible: number, graine
 
   // ─── NETTOYAGE : CONDUITES ET RUES SANS USAGE ───────────────────────────────────────
   const buveurs = new Uint8Array(N);
-  for (const r of [...sources, ...gardes.filter((p) => needsWater(p.service.def))]) for (const c of bord(r)) buveurs[c] = 1;
+  for (const r of [...sources, ...gardes.filter((p) => estCiterne(p.service.def))]) for (const c of bord(r)) buveurs[c] = 1;
   const conduite = new Uint8Array(N);
   for (const a of eau?.aqueducts ?? []) conduite[a.y * W + a.x] = 1;
   const degre = (a: Uint8Array, c: number) => voisins(c).reduce((n, v) => n + (a[v] ? 1 : 0), 0);
@@ -461,6 +473,7 @@ function batirVille(terrain: Terrain, services: Service[], cible: number, graine
     parcourir([...bordComptoir], rues, N);
     if (atteintes.length !== rues.reduce((a, b) => a + b, 0)) return false;
     const apres = new Map(gardes.map((p) => [p, vueDe(p, rues)]));
+    if (!abreuves(apres)) return false;
     return maisons.every((m) => { const cs = contacts(m); return obligatoires.every((s) => copiesDe(s).some((p) => cs.some((c) => apres.get(p)![c]))); });
   };
   if (!intacte()) return null;
@@ -520,7 +533,7 @@ export function disposerCarres(
   const note = (v: Ville) => v.maisons.length * 10 - manqueVoulu(v) - v.services.length - enPate(v) / 2 - v.rues.length / 1000;
   const essais = commande.objectif?.length ? Math.min(ESSAIS_OUVRIERS, nombreDEssais(cible)) : nombreDEssais(cible);
   for (let g = 0; g < essais; g++) {
-    const v = batirVille({ grid, base, heights: opts.heights, lookup, comptoir }, services, cible, 7919 * g + 13);
+    const v = batirVille({ grid, base, heights: opts.heights, lookup, comptoir, routes: commande.routes }, services, cible, 7919 * g + 13);
     if (v && (!ville || note(v) > note(ville))) ville = v;
   }
   if (!ville?.maisons.length) return null;

@@ -166,6 +166,8 @@ export interface BuildingEffect {
    * `rank` du palier atteint par la maison.
    */
   minTier?: number;
+  /** Effets que la recherche ajoute et qui ne se confondent pas avec celui-ci (portée ou cumul autres). */
+  plus?: BuildingEffect[];
 }
 
 /**
@@ -193,6 +195,8 @@ interface EconomyData {
   tiers: Tier[];
   /** defId → effet de zone, quand le bâtiment en porte un (140 bâtiments). */
   buildingEffects: Record<string, BuildingEffect>;
+  /** Points de productivité de la recherche, le temps d'un calcul (`avecRecherche`). */
+  productiviteAcquise?: Record<string, number>;
   /** région → échelle des rangs de cité, par population croissante. */
   cityStatus: Record<string, CityStatusStep[]>;
   /** région → taille d'île (`Small`, `Medium`, `Large`, `XL`, `Continental`) → taxe foncière par minute. */
@@ -330,6 +334,12 @@ export const priceOf = (good: string | null): number =>
 /** Effet de zone d'un bâtiment, ou undefined s'il n'en porte pas. */
 export const effectOf = (defId: string): BuildingEffect | undefined =>
   economy.buildingEffects?.[defId];
+
+/** Tous les effets de zone d'un bâtiment, ceux de la recherche compris. */
+export const effetsDeZone = (defId: string): BuildingEffect[] => {
+  const fx = effectOf(defId);
+  return fx ? [fx, ...(fx.plus ?? [])] : [];
+};
 
 /**
  * Malus/bonus de RANG DE CITÉ pour une population donnée, appliqués à chaque résidence.

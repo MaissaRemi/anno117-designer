@@ -285,6 +285,14 @@ servie 74 → 82 % sur le monde d'essai. Carrés en diagonale essayés et écart
 `.claude/decisions.md`. `VERSION_CALCUL` = 11. Défaut connu, antérieur : small_06 en île principale, tous les
 services, Minerve, objectif gains : Forum sans eau et 123 maisons seulement.
 
+**Arbre de recherche et règle de l'eau** le même jour : 41 technologies lues dans le jeu
+(`tools/extraire_recherche.py`, `economy/recherche.ts`), cochées dans les réglages de la partie ou lues dans
+la sauvegarde. Elles changent portées, productivité, entretien, ouvriers, fertilités, eau et bonus de
+voisinage. Avec les canaux, les îles de production reçoivent sources, conduites et citernes
+(`commande/irrigation.ts`). Règle corrigée dans tous les moteurs : seule la citerne se relie à l'aqueduc.
+Corrigé aussi : le raccord d'un lot de production traversait ses propres champs. Mesures et limites :
+`.claude/decisions.md`. `VERSION_CALCUL` = 12.
+
 ## Ce qui reste à faire, par intérêt (12/11/2026)
 
 Feuille de route détaillée : `.claude/ROADMAP.md`.
@@ -365,7 +373,7 @@ chargés de produits finis).
 3. ~~**Impôts**~~ : tranché le 22/12 dans les fichiers, c'est une taxe foncière par île.
 4. **Bâtiment côtier** : la partie de l'emprise ni quai ni eau accepte-t-elle terre ET eau ?
 5. **Aqueduc par un coin** : une conduite qui ne touche une citerne ou une source que par un coin
-   la raccorde-t-elle ? Les anciens moteurs le supposent, le nouveau non.
+   la raccorde-t-elle ? « Remplir l'île » et les îlots le supposent ; les carrés et l'irrigation, non.
 6. Ancienne : effet d'un manque de main-d'œuvre (`.claude/GAME_MECHANICS.md`, §13).
 
 ## Pièges connus

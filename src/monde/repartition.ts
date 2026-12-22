@@ -3,6 +3,7 @@ import type { DefLookup } from "../engine/rules";
 import type { Difficulty } from "../economy/workforce";
 import type { RoadType } from "../engine/roads";
 import { economy, goodName } from "../economy/economy";
+import { acquisDe, avecRecherche, EAU_PAR_CITERNE, EAU_PAR_SOURCE } from "../economy/recherche";
 import { nomenclature, type Nomenclature, ROUTES_PRODUCTION } from "../commande/nomenclature";
 
 /**
@@ -48,6 +49,8 @@ export interface OptionsRepartition {
   facteurEntretien?: number;
   /** Ouvriers donnés par le comptoir (réglage de la partie). Défaut `medium`. */
   ouvriersComptoir?: Difficulty;
+  /** Technologies acquises (`economy/recherche.ts`). */
+  recherche?: string[];
   /** Biens que les maisons d'ouvriers ne reçoivent pas (`Commande.privations`). */
   privations?: string[];
 }
@@ -78,9 +81,13 @@ const RAISON_BORNE: Record<string, string> = {
   pose: "tes îles de production qui le font n'en ont pas tenu plus à la pose",
 };
 
-/** Le devis d'une île pour un objectif : bâtiments, ouvriers, biens de leurs maisons, imports. */
-export function devisIle(ile: IleProductrice, objectif: BienDebit[], o: OptionsRepartition): Nomenclature {
-  return nomenclature({
+/** Ce qu'une source apporte aux fermes et aux mines, sa citerne payée. */
+const EAU_UTILE = EAU_PAR_SOURCE - EAU_PAR_CITERNE;
+
+/** Le devis d'une île pour un objectif : bâtiments, ouvriers, biens de leurs maisons, imports.
+ *  `aSec` : aucune ferme ni mine arrosée, même si la recherche le permet. */
+export function devisIle(ile: IleProductrice, objectif: BienDebit[], o: OptionsRepartition, aSec = false): Nomenclature {
+  return avecRecherche(o.recherche, () => nomenclature({
     region: ile.region, maisons: [], objectif, routes: o.routes,
     fertilites: ile.fertilites, emplacements: ile.emplacements,
     ...(o.productiviteGlobale ? { productivite: { globale: o.productiviteGlobale } } : {}),
@@ -88,7 +95,9 @@ export function devisIle(ile: IleProductrice, objectif: BienDebit[], o: OptionsR
     consommation: o.consommation, facteurEntretien: o.facteurEntretien,
     ...(o.ouvriersComptoir ? { ouvriersComptoir: o.ouvriersComptoir } : {}),
     ...(o.privations?.length ? { privations: o.privations } : {}),
-  }, o.catalog, o.lookup);
+    ...(o.recherche?.length ? { recherche: o.recherche } : {}),
+    ...(aSec ? { arrosage: {} } : {}),
+  }, o.catalog, o.lookup));
 }
 
 /** Terre consommée par l'objectif : production et quartiers des ouvriers. */
@@ -141,17 +150,23 @@ export function cumulerBudgets(a: BudgetsPris, b: BudgetsPris): Required<Budgets
  */
 type Ordre = "rarete" | "terre";
 
-/** Répartit la demande : l'ordre qui laisse le moins de manque, à égalité le plus rare d'abord. */
+/** Répartit la demande : l'ordre qui laisse le moins de manque, à égalité le plus rare d'abord. Avec
+ *  l'irrigation, chaque ordre est essayé à sec et arrosé : une source prend un emplacement de mine. */
 export function repartir(
   demande: Record<string, number>, iles: IleProductrice[], o: OptionsRepartition, dejaPris?: BudgetsPris, pleines?: ReadonlySet<string>,
 ): Repartition {
-  const [rarete, terre] = (["rarete", "terre"] as const).map((ordre) => repartirDans(ordre, demande, iles, o, dejaPris, pleines));
   const manque = (r: Repartition) => r.nonCouvert.reduce((s, b) => s + b.parMinute, 0);
+  const eaux = Object.keys(acquisDe(o.recherche).irrigation).length ? [true, false] : [false];
+  const meilleure = (ordre: Ordre) => eaux.map((eau) => repartirDans(ordre, eau, demande, iles, o, dejaPris, pleines))
+    .reduce((a, b) => (manque(b) < manque(a) - 0.01 ? b : a));
+  const rarete = meilleure("rarete"), terre = meilleure("terre");
   return manque(terre) < manque(rarete) - 0.01 ? terre : rarete;
 }
 
 function repartirDans(
   ordre: Ordre,
+  /** Compter les fermes et les mines arrosées quand l'île a de quoi ouvrir une source. */
+  arrose: boolean,
   demande: Record<string, number>,
   iles: IleProductrice[],
   o: OptionsRepartition,
@@ -173,6 +188,8 @@ function repartirDans(
   const entiers = (n: number) => Math.ceil(n - 1e-3);
   const places = new Map(iles.map((i) => [i.cle, Object.fromEntries(LIMITANTS.map(
     (t) => [t, (i.emplacements[t] ?? 0) - (dejaPris.placesUtilisees?.[i.cle]?.[t] ?? 0)])) as Record<string, number>]));
+  // l'eau des sources déjà ouvertes, partagée entre les biens de l'île
+  const eauLibre = new Map(iles.map((i) => [i.cle, 0]));
   const aff = new Map<string, Map<string, number>>();
   const utilisee: Record<string, number> = {};
   const coteUtilisee: Record<string, number> = {};
@@ -184,20 +201,22 @@ function repartirDans(
     produit: number; parUnite: number;
     cotiers: { parUnite: number; capacite: number }[];
     places: Record<string, number>;
+    eau: number;
   }
   const cache = new Map<string, Estimation>();
-  const estimer = (ile: IleProductrice, good: string, debit: number): Estimation => {
-    const k = `${ile.cle}|${good}|${Math.round(debit * 10)}`;
+  const estimer = (ile: IleProductrice, good: string, debit: number, aSec = !arrose): Estimation => {
+    const k = `${ile.cle}|${good}|${Math.round(debit * 10)}|${aSec}`;
     let e = cache.get(k);
     if (!e) {
-      const n = devisIle(ile, [{ good, parMinute: debit }], o);
+      const n = devisIle(ile, [{ good, parMinute: debit }], o, aSec);
       const produit = n.objectif[0]?.produit ?? 0;
       const cotiers = new Map<string, number>();
       const pl: Record<string, number> = {};
-      let surLEau = 0;
+      let surLEau = 0, eau = 0;
       for (const l of n.lignes) {
         if (l.role !== "production") continue;
-        const d = o.lookup(l.defId);
+        const d = o.lookup(l.defId), a = n.arrosage?.ateliers[l.defId];
+        if (a) eau += l.nombre * a.conso * a.part;
         if (ile.surEau && d?.surEau) surLEau += l.nombre * l.emprise * (1 + ROUTES_PRODUCTION);
         if (d?.partieEau) cotiers.set(d.id, (cotiers.get(d.id) ?? 0) + l.nombre);
         if (d?.slotType && (LIMITANTS as readonly string[]).includes(d.slotType)) pl[d.slotType] = (pl[d.slotType] ?? 0) + l.nombre;
@@ -207,6 +226,7 @@ function repartirDans(
         produit, parUnite: (terreDuDevis(n) - surLEau) * u,
         cotiers: [...cotiers].map(([id, nb]) => ({ parUnite: nb * u, capacite: ile.capaciteCote(id) })),
         places: Object.fromEntries(Object.entries(pl).map(([t, v]) => [t, v * u])),
+        eau: eau * u,
       };
       cache.set(k, e);
     }
@@ -229,36 +249,46 @@ function repartirDans(
       .sort((a, b) => estimer(a, good, total).parUnite - estimer(b, good, total).parUnite || a.cle.localeCompare(b.cle));
     for (const ile of candidates) {
       if (reste <= EPS) break;
-      const e = estimer(ile, good, reste);
       const place = cap.get(ile.cle)!;
-      if (!Number.isFinite(e.parUnite)) continue;
+      if (!Number.isFinite(estimer(ile, good, reste).parUnite)) continue;
       if (place <= 0) { borne("terre"); continue; }
+      const coteLibre = cote.get(ile.cle)!, pl = places.get(ile.cle)!;
+      const coteParUnite = (e: Estimation) => e.cotiers.reduce((s, c) => s + c.parUnite / c.capacite, 0);
+      const sources = (e: Estimation, q: number) => Math.max(0, entiers((q * e.eau - eauLibre.get(ile.cle)!) / EAU_UTILE));
+      const borner = (e: Estimation): { e: Estimation; q: number; par: string } => {
       // le premier budget épuisé borne : terre, côte, chaque type d'emplacement
       let q = Math.min(reste, e.produit);
       // un devis qui produit moins que demandé est borné par les emplacements de l'île
       let par = e.produit < reste - EPS ? "emplacement" : "terre";
       const min = (v: number, b: string) => { if (v < q) { q = v; par = b; } };
       min(place / e.parUnite, "terre");
-      const coteLibre = cote.get(ile.cle)!;
       // les côtiers d'une même chaîne (maquereaux ET marais salants du garum) se partagent la côte
-      const coteParUnite = e.cotiers.reduce((s, c) => s + c.parUnite / c.capacite, 0);
-      if (coteParUnite > 0) {
-        min(coteLibre / coteParUnite, "cote");
+      if (coteParUnite(e) > 0) {
+        min(coteLibre / coteParUnite(e), "cote");
         for (const c of e.cotiers) min(Math.floor(q * c.parUnite + 1e-3) / c.parUnite, "cote");
       }
-      const pl = places.get(ile.cle)!;
       for (const [t, v] of Object.entries(e.places)) if (v > 0) min(Math.floor(pl[t] + 1e-3) / v, t);
+      // sources et mines se partagent la montagne : une mine de moins tant que l'eau n'y tient pas
+      const mines = e.places.mountain ?? 0;
+      while (q > EPS && sources(e, q) && entiers(q * mines) + sources(e, q) > pl.mountain) min(mines ? (entiers(q * mines) - 1) / mines : 0, "mountain");
+      return { e, q, par };
+      };
+      const sec = borner(estimer(ile, good, reste, true)), mouille = arrose ? borner(estimer(ile, good, reste)) : sec;
+      const { e, q, par } = mouille.q >= sec.q - EPS ? mouille : sec;
       if (q < reste - EPS) borne(par);
       if (q <= EPS) continue;
       const m = aff.get(ile.cle) ?? new Map<string, number>();
       m.set(good, (m.get(good) ?? 0) + q);
       aff.set(ile.cle, m);
       cap.set(ile.cle, place - q * e.parUnite);
+      const ouvertes = sources(e, q);
+      eauLibre.set(ile.cle, eauLibre.get(ile.cle)! + ouvertes * EAU_UTILE - q * e.eau);
       const cotePrise = e.cotiers.reduce((s, c) => s + entiers(q * c.parUnite) / c.capacite, 0);
       cote.set(ile.cle, coteLibre - cotePrise);
       coteUtilisee[ile.cle] = (coteUtilisee[ile.cle] ?? 0) + cotePrise;
       const prises = (placesUtilisees[ile.cle] ??= {});
       for (const [t, v] of Object.entries(e.places)) { const nb = entiers(q * v); pl[t] -= nb; prises[t] = (prises[t] ?? 0) + nb; }
+      if (ouvertes) { pl.mountain -= ouvertes; prises.mountain = (prises.mountain ?? 0) + ouvertes; }
       utilisee[ile.cle] = (utilisee[ile.cle] ?? 0) + q * e.parUnite;
       reste -= q;
     }

@@ -5,7 +5,7 @@ import { buildIslandGrid } from "../data/islandGrid";
 import { hasHeights, heightsOf } from "../data/terrain";
 import { downscaleGrid } from "../optimizer/halfTileAdapter";
 import { regroupement, roleOf } from "../optimizer/planQuality";
-import { needsWater } from "../optimizer/waterPlan";
+import { consommateursASec, estCiterne } from "../optimizer/waterPlan";
 import { makeLookup, roadConnected, rootedRoadSet } from "../engine/rules";
 import { footprintSize, routeSeule } from "../engine/geometry";
 import { planningRange } from "../engine/roads";
@@ -25,7 +25,7 @@ async function planifier(ile: string, commande: Omit<Commande, "trame" | "routes
 }
 
 /** Contrôle indépendant du moteur : tout est recalculé depuis le plan rendu. Aucune maison n'exige les `voulus`. */
-function controler(l: Layout, voulus: readonly string[] = []) {
+function controler(l: Layout, voulus: readonly string[] = [], citerneCommandee = true) {
   const W = l.grid.w;
   const pris = new Set<number>();
   const fautes = { chevauchements: 0, horsTerre: 0, malServies: 0, isolees: 0, sansEau: 0, coupes: [] as string[] };
@@ -50,17 +50,19 @@ function controler(l: Layout, voulus: readonly string[] = []) {
   const { set } = rootedRoadSet(l, lookup);
   fautes.coupes = l.buildings.filter((b) => !roadConnected(l, lookup, b, set)).map((b) => lookup(b.defId)!.name);
 
-  // chaque consommateur d'eau rejoint une source par des conduites qui se touchent
+  // chaque citerne rejoint une source par des conduites qui se touchent, et sert par la rue les autres
   const mouillees = new Set<number>();
   const file = l.buildings.filter((b) => lookup(b.defId)!.template === "AqueductProducerSlot").flatMap(autour).filter((c) => conduites.has(c));
   while (file.length) { const c = file.pop()!; if (mouillees.has(c)) continue; mouillees.add(c); for (const n of [c - 1, c + 1, c - W, c + W]) if (conduites.has(n)) file.push(n); }
-  fautes.sansEau = l.buildings.filter((b) => needsWater(lookup(b.defId)!) && !autour(b).some((c) => mouillees.has(c))).length;
+  fautes.sansEau = l.buildings.filter((b) => estCiterne(lookup(b.defId)!) && !autour(b).some((c) => mouillees.has(c))).length
+    + consommateursASec(l, lookup, "pavee").length;
 
   const maisons = l.buildings.filter((b) => roleOf(lookup(b.defId)!) === "residence");
   const parType = new Map<string, Set<number>>();
   for (const b of l.buildings) {
     const d = lookup(b.defId)!;
-    if (roleOf(d) !== "service" || voulus.includes(d.id)) continue;
+    // une citerne hors commande n'est là que pour les Bains ou le Forum
+    if (roleOf(d) !== "service" || voulus.includes(d.id) || (estCiterne(d) && !citerneCommandee)) continue;
     const portee = planningRange(d, "pavee");
     const vues = parType.get(d.id) ?? new Set<number>();
     parType.set(d.id, vues);
@@ -80,6 +82,7 @@ function controler(l: Layout, voulus: readonly string[] = []) {
   }
   return fautes;
 }
+const citerneCommandee = (p: { lignes: { defId: string }[] }) => p.lignes.some((l) => estCiterne(lookup(l.defId)!));
 const SAIN = { chevauchements: 0, horsTerre: 0, malServies: 0, isolees: 0, sansEau: 0, coupes: [] };
 
 describe("remplir un carré", () => {
@@ -121,7 +124,7 @@ describe("ville en carrés", () => {
       const r = regroupement(p.layout, lookup, "pavee");
       const logees = p.lignes.find((l) => l.role === "residence")!.pose;
       console.log(c.ile, `${logees}/${c.maisons} maisons`, `${r.services} services`, `${r.enPate} % en pâté`, `espacement ${r.espacement}`, `${Date.now() - debut} ms`, p.manques.join(" ; "));
-      expect(controler(p.layout)).toEqual(SAIN);
+      expect(controler(p.layout, [], citerneCommandee(p))).toEqual(SAIN);
       expect(p.manques).toEqual([]);
       expect(logees).toBe(c.maisons);
       expect(r.services).toBeLessThanOrEqual(c.services);
@@ -145,7 +148,7 @@ describe("ville en carrés", () => {
     expect(p.manques).toEqual([]);
     expect(p.lignes.find((l) => l.role === "residence")!.pose).toBe(maisons);
     expect(p.quartiers.bilan.Prestige).toBeGreaterThan(sans.quartiers.bilan.Prestige); // les maisons servies en tiennent compte
-    expect(controler(p.layout, [id])).toEqual(SAIN);
+    expect(controler(p.layout, [id], citerneCommandee(p))).toEqual(SAIN);
   }, 180_000);
 
   it("deux paliers et une chaîne de pain : ouvriers logés, production raccordée", async () => {
@@ -154,7 +157,7 @@ describe("ville en carrés", () => {
       production: [{ defId: BOULANGERIE, count: 2 }], completerProduction: true,
     });
     expect(p.manques).toEqual([]);
-    expect(controler(p.layout)).toEqual(SAIN);
+    expect(controler(p.layout, [], citerneCommandee(p))).toEqual(SAIN);
     for (const l of p.lignes) if (l.role === "residence" || l.role === "ouvriers" || l.role === "production") expect(l.pose, l.nom).toBe(l.demande);
   }, 120_000);
 
@@ -168,7 +171,7 @@ describe("ville en carrés", () => {
     const p = await planifier("roman_island_small_06", { region: "Roman", maisons: [{ tierGuid: PATRICIENS, maisons: 1 }], remplir: true });
     expect(p.quartiers.maisonsParPalier[PATRICIENS]).toBeGreaterThanOrEqual(350); // mesuré : 358 le 22/12/2026
     expect(p.manques).toEqual([]);
-    expect(controler(p.layout)).toEqual(SAIN);
+    expect(controler(p.layout, [], citerneCommandee(p))).toEqual(SAIN);
   }, 120_000);
 
   it("une même commande donne le même plan", async () => {

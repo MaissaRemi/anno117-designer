@@ -179,6 +179,18 @@ Budget par source (`WaterVolumeSupply = 100`, basins Roman 19691 / Celtic 29524)
 citerne mange 10u → une source alimente au mieux 10 citernes (et zéro wonder).
 Les slots montagne (7 sur medium_01) deviennent une ressource de design rare.
 
+- **[SAUVEGARDES, 22/12/2026]** **Seule la CITERNE se relie à l'aqueduc.** Bains, Forum, Amphithéâtre,
+  fermes et mines sont servis par une citerne à portée de RUE (36, allongée par la route), et prennent
+  leur eau sur la source de cette citerne. 40 liaisons lues, trajet 35,4 au plus ; aucun consommateur ne
+  porte de réseau ; `TotalUsedWaterSupply` 70 = 3 citernes × 10 + 25 + 15. **[FICHIERS]** Textes du jeu :
+  « Reliez-le par des routes à une citerne alimentée par un aqueduc ».
+- **[SAUVEGARDES]** L'eau d'une ferme ou d'une mine vaut +50 POINTS de productivité, additionnés aux
+  autres (buff 28480). Il faut la technologie : 26909 (céréales, lin…), 38540 (vigne, olives…), 26917 (mines).
+- **[SAUVEGARDES]** Une fertilité donnée par la recherche (50 %) MULTIPLIE la productivité totale par 0,5.
+- **[FICHIERS]** Combustible : 41 ateliers (`NeedsFuelInput`) brûlent 1 charbon (2085) par 120 s
+  (`EconomyFeature`). **Pas encore compté par l'outil.** [OUVERT] La durée suit-elle la productivité ?
+- **[OUVERT]** Un facteur ×1,5 multiplicatif apparaît sur des champs sans eau dans les sauvegardes : inexpliqué.
+- **[SAUVEGARDES]** Recherche acquise : `MetaObjectMap/#1/MetaTechHandler/TechCompleted` (attribut #8000 = GUID).
 - **[IN-GAME]** Conduite JAMAIS sur case route ; croisement perpendiculaire OK
   (l'arche enjambe) ; pas de terminus/virage/jonction sur route.
 - **[IN-GAME]** **NO-MERGE** : impossible de raccorder 2 réseaux pour cumuler l'eau.

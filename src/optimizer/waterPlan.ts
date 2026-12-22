@@ -1,10 +1,13 @@
+import { EAU_PAR_CITERNE, EAU_PAR_SOURCE } from "../economy/recherche";
 import { uid } from "../model/factories";
 import { footprintSize } from "../engine/geometry";
 import type { AqueductTile, BuildingDef, GridShape, PlacedBuilding, RoadTile } from "../model/types";
 import { worldOf } from "../economy/economy";
 import { regionOfIsland } from "../data/islands";
 import type { DefLookup } from "../engine/rules";
-import { casesSousLosange, coinDe, reseauDeRoutes, routesAuContactRect } from "../engine/reseauRoutier";
+import { casesSousLosange, coinDe, creerParcours, parcourir, reseauDeRoutes, routeDe, routesAuContactRect } from "../engine/reseauRoutier";
+import { planningRange, type RoadType } from "../engine/roads";
+import recherche from "../data/recherche.generated.json";
 import { facadeDe, posesSurEmplacement } from "./emplacements";
 
 /**
@@ -19,7 +22,7 @@ import { facadeDe, posesSurEmplacement } from "./emplacements";
  * DROITE (entrée/sortie opposées) — jamais de terminus, virage ou jonction dessus.
  */
 
-export const WATER_CAPACITY = 100; // WaterVolumeSupply d'une source
+export const WATER_CAPACITY = EAU_PAR_SOURCE; // WaterVolumeSupply d'une source
 export const MAX_RUN = 140; // longueur max d'une conduite depuis sa source (pente approx.)
 /** Marge de MONTÉE tolérée (en unités de hauteur quantifiée, 1 q = 16 unités jeu) :
  *  l'eau ne coule pas vers plus haut que sa source — une conduite ne traverse pas
@@ -28,6 +31,7 @@ export const MAX_RUN = 140; // longueur max d'une conduite depuis sa source (pen
 export const CLIMB_MARGIN_Q = 2;
 
 const SOURCE_IDS = ["g19691", "g29524"]; // Source d'aqueduc (Roman / Celtic)
+const CITERNE_IDS = ["g19753", "g29526"]; // Citerne d'aqueduc (Roman / Celtic)
 
 /**
  * DÉBORD HORS DE LA TERRE CONSTRUCTIBLE, en cases. Le jeu laisse l'aqueduc sortir de la grille
@@ -46,22 +50,17 @@ export const DEBORD_AQUEDUC = 5;
 export const MOUNTAIN_BLOCK_RADIUS = 6;
 const MOUNTAIN_ZONE_RADIUS = MOUNTAIN_BLOCK_RADIUS + 2;
 
-// Conso d'eau [FICHIERS] (AqueductConsumer Mandatory + WaterConsumption template,
-// cf. GAME_MECHANICS.md §4) — par defId du catalogue.
-const CONSUMPTION_BY_ID: Record<string, number> = {
-  g3620: 25, // Bains (Roman) — Mandatory
-  g8062: 25, // Bains (romano-celte) — Mandatory
-  g3617: 15, // Forum — Mandatory
-  g3621: 50, // Colisée — Mandatory (obligatoire T4, unique)
-};
+// Conso des consommateurs OBLIGATOIRES (`AqueductConsumer`), lue dans les fichiers du jeu.
+const OBLIGATOIRE: Record<string, number> = Object.fromEntries(
+  Object.entries(recherche.eau).filter(([, e]) => e.obligatoire).map(([id, e]) => [id, e.conso]));
 // Citerne : distributeur qui CONSOMME 10u du budget (WaterConsumption=10, template
 // AqueductDistributor, non overridé) — une source ≈ 10 citernes max sans wonder.
-const CISTERN_CONSUMPTION = 10;
+const CISTERN_CONSUMPTION = EAU_PAR_CITERNE;
 
 export interface WaterConsumerReport {
   uid: string;
   name: string;
-  amount: number; // 0 = citerne (raccordement seul)
+  amount: number;
   connected: boolean;
 }
 
@@ -70,7 +69,9 @@ export interface WaterPlanResult {
   /** Slots montagne CONSOMMÉS par le réseau d'eau (source posée ou tentative échouée).
    *  L'eau est prioritaire : tout le reste ne peut exploiter que le complément. */
   usedSlots: { x: number; y: number }[];
-  aqueducts: AqueductTile[]; // conduites (arbre source → consommateurs)
+  /** Citernes AJOUTÉES pour servir un consommateur qui n'en avait aucune à portée de rue. */
+  citernes: PlacedBuilding[];
+  aqueducts: AqueductTile[]; // conduites (arbre source → citernes)
   /**
    * Consommateurs RETIRÉS du plan faute de raccordement (cf. planLattice). Ils ne sont plus
    * dans `consumers`, mais la santé du réseau doit se juger sur ce qu'il FALLAIT alimenter :
@@ -88,15 +89,51 @@ export interface WaterPlanResult {
 
 const waterAmountOf = (def: BuildingDef): number => {
   // citerne = tout AqueductDistributor (couvre les variantes DLC/celtic sans table)
-  if (def.template === "AqueductDistributor") return CISTERN_CONSUMPTION;
-  return CONSUMPTION_BY_ID[def.id] ?? 0;
+  if (estCiterne(def)) return CISTERN_CONSUMPTION;
+  return def.eauConso ?? OBLIGATOIRE[def.id] ?? 0;
 };
+
+/**
+ * SEULE LA CITERNE SE RELIE À L'AQUEDUC. Un consommateur (Bains, Forum, ferme) n'a pas de prise :
+ * il est servi par une citerne à portée de RUE, sur l'eau de la source de cette citerne. Textes du
+ * jeu : « Reliez-le par des routes à une citerne alimentée par un aqueduc » ; sauvegardes : 40
+ * liaisons citerne-consommateur, toutes à 35,4 de trajet au plus pour une portée de 36.
+ */
+export const estCiterne = (def: BuildingDef): boolean => def.template === "AqueductDistributor";
 
 /** Unités d'eau qu'un bâtiment prélève sur sa source (0 s'il n'en consomme pas). */
 export const waterDemandOf = (def: BuildingDef): number => waterAmountOf(def);
 
 /** Le bâtiment a-t-il besoin du réseau d'eau ? (citerne ou consommateur connu) */
 export const needsWater = (def: BuildingDef): boolean => waterAmountOf(def) > 0;
+
+/**
+ * Consommateurs obligatoires À SEC d'un plan posé : aucune citerne touchant une conduite à portée
+ * de rue. Le budget des sources n'est pas revérifié. Juge commun des tests et des moteurs.
+ */
+export function consommateursASec(
+  layout: { grid: { w: number; h: number }; buildings: PlacedBuilding[]; roads: RoadTile[]; aqueducts?: AqueductTile[] },
+  lookup: DefLookup, roadType?: RoadType,
+): PlacedBuilding[] {
+  const { w: W, h: H } = layout.grid, reseau = reseauDeRoutes(W, H, layout.roads), p = creerParcours(reseau);
+  const conduites = new Set((layout.aqueducts ?? []).map((a) => a.y * W + a.x));
+  const contacts = (b: PlacedBuilding, d: BuildingDef) => { const f = footprintOf(b, d); return routesAuContactRect(reseau, f.x, f.y, f.w, f.h); };
+  const servis = new Set<number>();
+  for (const b of layout.buildings) {
+    const d = lookup(b.defId);
+    if (!d || !estCiterne(d)) continue;
+    const f = footprintOf(b, d);
+    let reliee = false;
+    for (let j = -1; j <= f.h; j++) for (let i = -1; i <= f.w; i++) if (conduites.has((f.y + j) * W + f.x + i)) reliee = true;
+    if (!reliee) continue;
+    parcourir(reseau, p, contacts(b, d), planningRange(d, roadType));
+    for (const r of p.atteints) servis.add(r);
+  }
+  return layout.buildings.filter((b) => {
+    const d = lookup(b.defId);
+    return !!d && needsWater(d) && !estCiterne(d) && !contacts(b, d).some((r) => servis.has(r));
+  });
+}
 
 /**
  * Réserve les emplacements de montagne dans une COPIE du masque usable — à donner aux moteurs
@@ -156,11 +193,8 @@ export function planWater(
    */
   reserved?: { x: number; y: number; w: number; h: number },
   /**
-   * Ordre de raccordement. `volume` (défaut) : les gros consommateurs d'abord, pour le budget
-   * des sources. `petits` : les citernes d'abord — dans un tissu dense où chaque consommateur
-   * n'a qu'une prise, la conduite d'un gros consommateur raccordé en premier occupe l'allée
-   * dont une citerne avait besoin, et la règle « deux réseaux ne se croisent jamais » la
-   * condamne. Les gros, eux, ont de grandes emprises et plusieurs prises.
+   * Ordre de raccordement. `volume` (défaut) : les citernes qui servent un gros consommateur
+   * d'abord, avec l'eau de celui-ci. `petits` : toutes les citernes d'abord.
    */
   ordre: "volume" | "petits" = "volume",
   /**
@@ -175,6 +209,8 @@ export function planWater(
   /** Un contact par le seul coin d'une emprise ne raccorde pas. Défaut : admis, comme avant le
    *  22/12/2026 ; l'exclure partout double les pâtés de « Remplir l'île » sur celtic_large_07. */
   sansCoins = false,
+  /** Type des routes : allonge la portée des citernes. */
+  roadType?: RoadType,
 ): WaterPlanResult {
   const W = grid.w, H = grid.h, N = W * H;
   const gaps: string[] = [];
@@ -203,13 +239,13 @@ export function planWater(
     consumers.push({ b, def, fp: footprintOf(b, def), amount: waterAmountOf(def) });
   }
   if (!consumers.length) {
-    return { sources: [], usedSlots: [], aqueducts: [], capacity: 0, used: 0, consumers: [], gaps: [] };
+    return { sources: [], citernes: [], usedSlots: [], aqueducts: [], capacity: 0, used: 0, consumers: [], gaps: [] };
   }
 
   const slots = (grid.slots ?? []).filter((s) => s.type === "mountain");
   if (!slots.length) {
     return {
-      sources: [], usedSlots: [], aqueducts: [], capacity: 0, used: 0,
+      sources: [], citernes: [], usedSlots: [], aqueducts: [], capacity: 0, used: 0,
       consumers: consumers.map((c) => ({ uid: c.b.uid, name: c.def.name, amount: c.amount, connected: false })),
       gaps: ["Aucun slot montagne : pas de source d'eau possible (Bains/Forum/Citernes inactifs)"],
     };
@@ -222,11 +258,13 @@ export function planWater(
   const srcDef = srcCands.find((d) => !d.region || worldOf(d.region) === srcWorld) ?? srcCands[0];
   if (!srcDef) {
     return {
-      sources: [], usedSlots: [], aqueducts: [], capacity: 0, used: 0,
+      sources: [], citernes: [], usedSlots: [], aqueducts: [], capacity: 0, used: 0,
       consumers: consumers.map((c) => ({ uid: c.b.uid, name: c.def.name, amount: c.amount, connected: false })),
       gaps: ["Source d'aqueduc absente du catalogue"],
     };
   }
+
+  const capaciteSource = srcDef.eauFournie ?? WATER_CAPACITY;
 
   // bâtiments seuls (les conduites traversent routes/champs, pas les bâtiments)
   const bldOcc = new Uint8Array(N);
@@ -349,14 +387,16 @@ export function planWater(
   // de la cible n'est PAS consommé — il peut servir à un consommateur plus proche.
   const remainingSlots = [...slots];
   const usedSlots: { x: number; y: number }[] = [];
+  const emplacementDe = new Map<{ x: number; y: number }, number>(); // place prise → indice de sa source
   const takeSlotNear = (tx: number, ty: number, maxDist = Infinity): boolean => {
     const candidates = remainingSlots
       .filter((s) => Math.hypot(s.x - tx, s.y - ty) <= maxDist)
       .sort((a, b) => Math.hypot(a.x - tx, a.y - ty) - Math.hypot(b.x - tx, b.y - ty));
     for (const s of candidates) {
       remainingSlots.splice(remainingSlots.indexOf(s), 1);
-      usedSlots.push({ x: Math.round(s.x), y: Math.round(s.y) });
-      if (placeSource(Math.round(s.x), Math.round(s.y))) return true;
+      const place = { x: Math.round(s.x), y: Math.round(s.y) };
+      usedSlots.push(place);
+      if (placeSource(place.x, place.y)) { emplacementDe.set(place, sources.length - 1); return true; }
     }
     return false;
   };
@@ -368,14 +408,14 @@ export function planWater(
   takeSlotNear(cx, cy);
   if (!sources.length) {
     return {
-      sources: [], usedSlots: [], aqueducts: [], capacity: 0, used: 0,
+      sources: [], citernes: [], usedSlots: [], aqueducts: [], capacity: 0, used: 0,
       consumers: consumers.map((c) => ({ uid: c.b.uid, name: c.def.name, amount: c.amount, connected: false })),
       gaps: ["Aucune source posable près des slots montagne (encombrement)"],
     };
   }
 
-  // raccorde un consommateur au réseau (BFS depuis son périmètre vers la case réseau
-  // la plus proche, en respectant budget + longueur). Renvoie true si raccordé.
+  // raccorde une citerne au réseau (BFS depuis son périmètre vers la case réseau
+  // la plus proche, en respectant budget + longueur). Renvoie sa source, ou -1.
   // BFS à ÉTATS (case × direction d'entrée) : sur une case ROUTE, la conduite ne
   // peut que CONTINUER TOUT DROIT (l'arche enjambe) — jamais virer/terminer/brancher.
   // Cases libres : direction indifférente (état canonique d=0).
@@ -394,15 +434,15 @@ export function planWater(
     dessinees.add(c);
     aqueducts.push({ x: c % W, y: (c / W) | 0 });
   };
-  const connect = (c: { fp: FP; amount: number }): boolean => {
+  const connect = (c: { fp: FP; amount: number }): number => {
     // terminus jamais sur route : départs = périmètre libre hors-route
     const starts = perimeter(c.fp).filter((p) => (pass(p) && !roadAt[p]) || netDist[p] >= 0);
     // déjà raccordé ? (périmètre touche le réseau hors-route)
     const touching = starts.find((p) => netDist[p] >= 0 && !roadAt[p]);
-    if (touching !== undefined && srcUsed[netSrc[touching]] + c.amount <= WATER_CAPACITY) {
+    if (touching !== undefined && srcUsed[netSrc[touching]] + c.amount <= capaciteSource) {
       srcUsed[netSrc[touching]] += c.amount;
       dessinerContact(touching);
-      return true;
+      return netSrc[touching];
     }
     epoch++;
     const seen = (s: number): boolean => prevEpoch[s] === epoch;
@@ -423,7 +463,7 @@ export function planWater(
         // arrivée : case réseau HORS ROUTE (un croisement n'est pas branchable)
         if (netDist[p] >= 0 && !roadAt[p] && prevArr[s] !== -1) {
           const sIdx = netSrc[p];
-          if (srcUsed[sIdx] + c.amount > WATER_CAPACITY) continue; // source pleine — autre chemin ?
+          if (srcUsed[sIdx] + c.amount > capaciteSource) continue; // source pleine — autre chemin ?
           if (netDist[p] + depth > MAX_RUN) continue; // trop loin de la source
           // pente PAR SOURCE : le nouveau tronçon ne grimpe pas au-dessus de la tête de
           // CETTE source (+marge). Une source basse ne tire pas l'eau vers une crête,
@@ -451,7 +491,7 @@ export function planWater(
             cur = prevArr[cur];
           }
           srcUsed[sIdx] += c.amount;
-          return true;
+          return sIdx;
         }
         // NO-MERGE : une case réseau qui n'a pas pu servir de jonction (budget
         // plein, trop loin, croisement-route) est un CUL-DE-SAC — on ne la
@@ -475,7 +515,7 @@ export function planWater(
       }
       frontier = next;
     }
-    return false;
+    return -1;
   };
 
   // ── DÉPLACEMENT d'un consommateur irraccordable ──
@@ -483,26 +523,26 @@ export function planWater(
   // sans rue ne dessert personne — et raccordable. Les positions qui touchent déjà le réseau
   // ne coûtent rien à tester ; les autres coûtent une recherche de conduite, d'où un plafond.
   const RAYON_DEPLACEMENT = 24, ESSAIS_CONDUITE = 8;
+  const libre = ({ x, y, w, h }: FP): boolean => {
+    if (x < 0 || y < 0 || x + w > W || y + h > H) return false;
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+      const q = (y + j) * W + (x + i);
+      if (!grid.usable[q] || bldOcc[q] || roadAt[q] || sousLosange[q] || netDist[q] >= 0) return false;
+    }
+    return true;
+  };
+  const marquer = (fp: FP, v: 0 | 1) => {
+    for (let j = 0; j < fp.h; j++) for (let i = 0; i < fp.w; i++) bldOcc[(fp.y + j) * W + fp.x + i] = v;
+  };
   const moved: { uid: string; x: number; y: number }[] = [];
-  const deplacerVers = (c: { b: PlacedBuilding; fp: FP; amount: number }): boolean => {
+  const deplacerVers = (c: { b: PlacedBuilding; fp: FP }, amount: number): number => {
     const { w, h } = c.fp;
-    const libre = (x: number, y: number): boolean => {
-      if (x < 0 || y < 0 || x + w > W || y + h > H) return false;
-      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-        const q = (y + j) * W + (x + i);
-        if (!grid.usable[q] || bldOcc[q] || roadAt[q] || sousLosange[q] || netDist[q] >= 0) return false;
-      }
-      return true;
-    };
-    const marquer = (fp: FP, v: 0 | 1) => {
-      for (let j = 0; j < fp.h; j++) for (let i = 0; i < fp.w; i++) bldOcc[(fp.y + j) * W + fp.x + i] = v;
-    };
     const cands: { x: number; y: number; d: number; touche: boolean }[] = [];
     for (let dy = -RAYON_DEPLACEMENT; dy <= RAYON_DEPLACEMENT; dy++) {
       for (let dx = -RAYON_DEPLACEMENT; dx <= RAYON_DEPLACEMENT; dx++) {
         if (!dx && !dy) continue;
         const x = c.fp.x + dx, y = c.fp.y + dy;
-        if (!libre(x, y)) continue;
+        if (!libre({ x, y, w, h })) continue;
         const per = perimeter({ x, y, w, h });
         // contre une route : par un côté, ou un losange par sa pointe. Le périmètre de
         // `perimeter`, coins compris, acceptait une route qui ne touche l'emprise que par un coin :
@@ -518,39 +558,125 @@ export function planWater(
       if (!k.touche && essais++ >= ESSAIS_CONDUITE) break;
       const fp = { x: k.x, y: k.y, w, h };
       marquer(fp, 1);
-      if (connect({ fp, amount: c.amount })) {
+      const s = connect({ fp, amount });
+      if (s >= 0) {
         c.fp = fp;
         moved.push({ uid: c.b.uid, x: k.x, y: k.y });
-        return true;
+        return s;
       }
       marquer(fp, 0);
     }
     marquer(c.fp, 1);
+    return -1;
+  };
+
+  // ── LES CITERNES, PUIS CE QU'ELLES SERVENT ──
+  const estServie = new Map<string, number>(); // uid de citerne → sa source, -1 si sèche
+  /** Raccorde une citerne, en gardant sur sa source `reserve` unités pour un consommateur. */
+  const raccorderCiterne = (c: { b: PlacedBuilding; fp: FP }, reserve = 0, ouvrir = true): number => {
+    const amount = CISTERN_CONSUMPTION + reserve;
+    let s = connect({ fp: c.fp, amount });
+    // source supplémentaire seulement si un emplacement est à portée de conduite
+    if (s < 0 && ouvrir && remainingSlots.length && takeSlotNear(c.fp.x, c.fp.y, MAX_RUN)) s = connect({ fp: c.fp, amount });
+    // déplacée, elle pourrait sortir de la portée du consommateur qu'elle vient servir
+    if (s < 0 && deplacer && !reserve) s = deplacerVers(c, amount);
+    if (s >= 0) estServie.set(c.b.uid, s);
+    return s;
+  };
+
+  const citernes = consumers.filter((c) => estCiterne(c.def));
+  const ajoutees: PlacedBuilding[] = [];
+  const cdef = citernes[0]?.def
+    ?? CITERNE_IDS.map((id) => lookup(id)).find((d) => d && (!d.region || worldOf(d.region) === srcWorld));
+  const portee = cdef ? planningRange(cdef, roadType) : 0;
+  const p = creerParcours(reseau);
+  /**
+   * Une citerne de plus, contre une rue à portée du consommateur, là où une conduite arrive. La
+   * meilleure place sert aussi le plus d'autres consommateurs encore secs (exigence E1), puis est
+   * la plus proche.
+   */
+  const ajouterCiterne = (amount: number, ouvrir: boolean, secs: { fp: FP }[]): boolean => {
+    if (!cdef || (!remainingSlots.length && srcUsed.every((u) => u + CISTERN_CONSUMPTION + amount > capaciteSource))) return false;
+    const { w, h } = footprintSize(cdef, 0);
+    const vus = new Set<number>();
+    const places: { fp: FP; note: number }[] = [];
+    const proches = [...p.atteints];
+    const partages = new Map<number, number>();
+    for (const s of secs) {
+      parcourir(reseau, p, routesAuContactRect(reseau, s.fp.x, s.fp.y, s.fp.w, s.fp.h), portee);
+      for (const r of p.atteints) partages.set(r, (partages.get(r) ?? 0) + 1);
+    }
+    for (const id of proches) {
+      const r = routeDe(reseau, id);
+      for (let k = 0; k < w; k++) for (const [x, y] of [[r.x - k, r.y - h], [r.x - k, r.y + 1], [r.x - w, r.y - k], [r.x + 1, r.y - k]]) {
+        if (x < 0 || y < 0 || vus.has(y * W + x)) continue;
+        vus.add(y * W + x);
+        const fp = { x, y, w, h };
+        if (!libre(fp)) continue;
+        const rues = routesAuContactRect(reseau, x, y, w, h);
+        if (!rues.length) continue;
+        places.push({ fp, note: Math.max(...rues.map((r) => partages.get(r) ?? 0)) });
+      }
+    }
+    places.sort((a, b) => b.note - a.note); // tri stable : à égalité, la plus proche
+    // essais répartis entre les places : huit places voisines échouent ensemble
+    const bout = places.slice(0, ESSAIS_CONDUITE / 2), pas = Math.max(1, Math.floor(places.length / (ESSAIS_CONDUITE / 2)));
+    for (let i = pas; i < places.length && bout.length < ESSAIS_CONDUITE; i += pas) bout.push(places[i]);
+    for (const [i, { fp }] of bout.entries()) {
+      marquer(fp, 1);
+      const besoin = { fp, amount: CISTERN_CONSUMPTION + amount };
+      let s = connect(besoin);
+      if (s < 0 && ouvrir && i === bout.length - 1 && takeSlotNear(fp.x, fp.y, MAX_RUN)) s = connect(besoin);
+      if (s >= 0) {
+        const b: PlacedBuilding = { uid: uid("aqua"), defId: cdef.id, x: fp.x, y: fp.y, rotation: 0, locked: false };
+        ajoutees.push(b);
+        estServie.set(b.uid, s);
+        citernes.push({ b, def: cdef, fp, amount: CISTERN_CONSUMPTION });
+        return true;
+      }
+      marquer(fp, 0);
+    }
+    return false;
+  };
+  const servir = (c: { fp: FP; amount: number }, secs: { fp: FP }[]): boolean => {
+    parcourir(reseau, p, routesAuContactRect(reseau, c.fp.x, c.fp.y, c.fp.w, c.fp.h), portee);
+    const trajet = (k: { fp: FP }) =>
+      Math.min(...routesAuContactRect(reseau, k.fp.x, k.fp.y, k.fp.w, k.fp.h).map((r) => (p.dist[r] >= 0 ? p.dist[r] : Infinity)));
+    const aPortee = citernes.map((k) => ({ k, d: trajet(k) })).filter((x) => x.d < Infinity).sort((x, y) => x.d - y.d);
+    for (const { k } of aPortee) {
+      const s = estServie.get(k.b.uid);
+      if (s !== undefined && srcUsed[s] + c.amount <= capaciteSource) { srcUsed[s] += c.amount; return true; }
+    }
+    // une source de plus prend un emplacement de montagne : en dernier recours seulement
+    for (const ouvrir of [false, true]) {
+      for (const { k } of aPortee) if (!estServie.has(k.b.uid) && raccorderCiterne(k, c.amount, ouvrir) >= 0) return true;
+      if (ajouterCiterne(c.amount, ouvrir, secs)) return true;
+      parcourir(reseau, p, routesAuContactRect(reseau, c.fp.x, c.fp.y, c.fp.w, c.fp.h), portee);
+    }
     return false;
   };
 
-  // gros consommateurs d'abord (budget), puis citernes (raccordement seul)
-  const ordered = [...consumers].sort((a, b) => (ordre === "petits" ? a.amount - b.amount : b.amount - a.amount));
   const report: WaterConsumerReport[] = [];
-  for (const c of ordered) {
-    let ok = connect(c);
-    if (!ok && remainingSlots.length) {
-      // source supplémentaire près du consommateur non raccordé — seulement si un
-      // slot est à portée de conduite (au-delà de MAX_RUN, la pose serait gaspillée)
-      if (takeSlotNear(c.fp.x, c.fp.y, MAX_RUN) && connect(c)) ok = true;
-    }
-    if (!ok && deplacer) ok = deplacerVers(c);
+  const noter = (c: (typeof consumers)[number], ok: boolean) => {
     report.push({ uid: c.b.uid, name: c.def.name, amount: c.amount, connected: ok });
-    if (!ok) {
-      gaps.push(`${c.def.name} non raccordé au réseau d'eau (inactif)`);
-    }
-  }
+    if (!ok) gaps.push(`${c.def.name} non raccordé au réseau d'eau (inactif)`);
+  };
+  const posees = [...citernes];
+  const relier = () => { for (const c of posees) if (!estServie.has(c.b.uid)) raccorderCiterne(c); };
+  if (ordre === "petits") relier();
+  const aServir = consumers.filter((x) => !estCiterne(x.def)).sort((a, b) => b.amount - a.amount);
+  aServir.forEach((c, i) => noter(c, servir(c, aServir.slice(i + 1))));
+  relier();
+  for (const c of posees) noter(c, estServie.has(c.b.uid));
 
+  // une source ouverte pour rien rend son emplacement
+  const utiles = sources.filter((_, i) => srcUsed[i] > 0);
   return {
-    sources,
-    usedSlots,
+    sources: utiles,
+    citernes: ajoutees,
+    usedSlots: usedSlots.filter((s) => !emplacementDe.has(s) || srcUsed[emplacementDe.get(s)!] > 0),
     aqueducts,
-    capacity: sources.length * WATER_CAPACITY,
+    capacity: utiles.length * capaciteSource,
     used: srcUsed.reduce((a, b) => a + b, 0),
     consumers: report,
     ...(moved.length ? { moved } : {}),

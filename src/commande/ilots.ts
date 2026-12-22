@@ -5,7 +5,7 @@ import { footprintSize, routeSeule } from "../engine/geometry";
 import { economy, tierByGuid } from "../economy/economy";
 import { compterVille, evaluateurDeMaison, type Option } from "./comptes";
 import { uid } from "../model/factories";
-import { blockMountains, MAX_RUN, needsWater, planWater, waterDemandOf } from "../optimizer/waterPlan";
+import { blockMountains, estCiterne, MAX_RUN, needsWater, planWater, waterDemandOf } from "../optimizer/waterPlan";
 import { connectKontor, keepMainLandmass, pickKontorDef, reserveKontor } from "../optimizer/kontor";
 import { pruneDeadEnds } from "../optimizer/roadCleanup";
 import { planQuality } from "../optimizer/planQuality";
@@ -715,7 +715,7 @@ function disposer(
     const coin = trame.coin(i, j);
     // Un consommateur d'eau se colle à l'ALLÉE de son îlot : c'est le seul passage par où une
     // conduite peut l'atteindre, le reste de l'îlot étant cerné de routes et de maisons.
-    const eau = needsWater(d);
+    const eau = estCiterne(d);
     for (const rot of (d.rotatable ? [0, 90] : [0]) as (0 | 90)[]) {
       const { w, h } = taille(d, rot);
       if (w > ILOT.largeur || h > ILOT.hauteur) continue;
@@ -759,10 +759,10 @@ function disposer(
     // consommateur d'eau, c'est obligatoire ; pour les autres, le côté route laisse les maisons
     // du reste du groupe contre l'allée, ce qui ne coûte rien.
     const gaucheAllee = !trame.routeColonne(i), droiteAllee = !trame.routeColonne(i + k);
-    if (needsWater(d) && !gaucheAllee && !droiteAllee) return null;
-    const aDroite = needsWater(d) ? !gaucheAllee : false;
+    if (estCiterne(d) && !gaucheAllee && !droiteAllee) return null;
+    const aDroite = estCiterne(d) ? !gaucheAllee : false;
     const gx = aDroite ? x + k * ILOT.pasX - 1 - w : x;
-    if (interdit(d, gx, y) || (needsWater(d) && !priseLibre(gx, y, w, h))) return null;
+    if (interdit(d, gx, y) || (estCiterne(d) && !priseLibre(gx, y, w, h))) return null;
     return { cles, x: gx, y, w, h, rot, groupe: { i, j, k, m } };
   };
   const appliquer = (d: BuildingDef, c: Candidat) => {
@@ -953,8 +953,8 @@ function disposer(
    * ville de 800 où ce sont les Forums qui restent à sec.
    */
   const routerEau = (bats: PlacedBuilding[], rt: RoadTile[], lesMaisons: Maison[]) => {
-    const a = planWater(base, bats, rt, lookup, opts.heights, kontorRect, "petits");
-    const b = planWater(base, bats, rt, lookup, opts.heights, kontorRect, "volume");
+    const a = planWater(base, bats, rt, lookup, opts.heights, kontorRect, "petits", false, false, commande.routes);
+    const b = planWater(base, bats, rt, lookup, opts.heights, kontorRect, "volume", false, false, commande.routes);
     const qa = qualifieesAvec(a, bats, lesMaisons), qb = qualifieesAvec(b, bats, lesMaisons);
     if (qa !== qb) return qa > qb ? a : b;
     const secs = (w: typeof a) => w.consumers.filter((c) => !c.connected).length;
@@ -1231,7 +1231,7 @@ function disposer(
   }
   const restants = buildings.filter((b) => !secs.has(b.uid));
   buildings.length = 0;
-  buildings.push(...restants, ...water.sources);
+  buildings.push(...restants, ...water.sources, ...water.citernes);
 
   // ─── COMPTOIR, ROUTES ───────────────────────────────────────────────────────────────
   if (kontor && kontorRect) {

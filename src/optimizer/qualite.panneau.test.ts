@@ -60,7 +60,7 @@ interface Seuils {
 const ILES: { ile: string; region: string; palier: string; remplir: Seuils; terre?: Seuils }[] = [
   {
     ile: "roman_island_medium_01", region: "Roman", palier: "1498",
-    remplir: { enPate: 31, espacement: 0.44, auPalier: 682 },
+    remplir: { enPate: 31, espacement: 0.44, auPalier: 729 },
     terre: { enPate: 49, espacement: 0.63, auPalier: 462 },
   },
   {

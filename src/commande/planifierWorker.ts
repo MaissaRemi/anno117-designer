@@ -1,5 +1,6 @@
 import { hasHeights, heightsOf } from "../data/terrain";
 import type { BuildingDef, GridShape } from "../model/types";
+import { avecRecherche, catalogueDePartie } from "../economy/recherche";
 import { makeLookup } from "../engine/rules";
 import { downscaleGrid, scaleResultToHalfTile } from "../optimizer/halfTileAdapter";
 import type { Commande } from "./nomenclature";
@@ -30,8 +31,10 @@ self.onmessage = async (e: MessageEvent<CommandeRequete>) => {
     const id = grid.islandId;
     const h = id && hasHeights(id) ? await heightsOf(id) : null;
     const heights = h && h.length === tuile.w * tuile.h ? h : undefined;
-    const plan = (maximum ? planifierMaximum : planifierCommande)(tuile, commande, catalog, makeLookup(catalog), { heights });
-    const r = resumer(plan);
+    const r = avecRecherche(commande.recherche, () => {
+      const duJoueur = catalogueDePartie(catalog, commande.recherche);
+      return resumer((maximum ? planifierMaximum : planifierCommande)(tuile, commande, duJoueur, makeLookup(duJoueur), { heights }));
+    });
     post({ type: "done", result: scaleResultToHalfTile(r, (grid.cellsPerTile ?? 1) === 2) });
   } catch (err) {
     post({ type: "error", message: (err as Error).message });

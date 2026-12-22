@@ -120,7 +120,7 @@ function ratePerMin(defId: string): { good: string; perMin: number } | null {
   const p = economy.buildingProd[defId];
   const out = p?.outputs?.[0];
   if (!p?.cycleTime || !out?.good) return null;
-  return { good: out.good, perMin: (out.amount / p.cycleTime) * 60 };
+  return { good: out.good, perMin: (out.amount / p.cycleTime) * 60 * (1 + (economy.productiviteAcquise?.[defId] ?? 0) / 100) };
 }
 
 /**

@@ -2,6 +2,7 @@ import { islandById, regionOfIsland, type WorldRegion } from "../data/islands";
 import { economy, tierByGuid, worldOf } from "../economy/economy";
 import type { Difficulty } from "../economy/workforce";
 import { dieuParId } from "../economy/dieux";
+import { normaliserRecherche } from "../economy/recherche";
 import { avecMer, type ZoneMer } from "../engine/mer";
 import type { RoadType } from "../engine/roads";
 import type { GridShape } from "../model/types";
@@ -104,14 +105,17 @@ export interface ReglagesPartie {
   ouvriersComptoir: Difficulty;
   zoneMer: ZoneMer;
   surEau: SurEau;
+  /** Technologies acquises qui changent un plan (GUID), hors pose en mer (`economy/recherche.ts`). */
+  recherche: string[];
 }
 /** Le préréglage standard du jeu (GUID 141149), sans aucune recherche. */
 export const reglagesPartieParDefaut = (): ReglagesPartie => ({
-  consommation: "eleve", entretien: "moyen", ouvriersComptoir: "medium", zoneMer: "depart", surEau: "aucune",
+  consommation: "eleve", entretien: "moyen", ouvriersComptoir: "medium", zoneMer: "depart", surEau: "aucune", recherche: [],
 });
 /** Les facteurs, tels que les requêtes des moteurs les attendent. */
 export const facteursDePartie = (r: ReglagesPartie) => ({
   consommation: FACTEUR_CONSOMMATION[r.consommation], facteurEntretien: FACTEUR_ENTRETIEN[r.entretien], ouvriersComptoir: r.ouvriersComptoir,
+  ...(r.recherche.length ? { recherche: r.recherche } : {}),
 });
 /** L'île telle que la recherche de la partie la laisse bâtir en mer. */
 export const grilleDePartie = (g: GridShape, r: ReglagesPartie): GridShape =>
@@ -126,6 +130,7 @@ export function normaliserReglagesPartie(brut: unknown): ReglagesPartie {
     ouvriersComptoir: OUVRIERS_COMPTOIR.includes(g.ouvriersComptoir as Difficulty) ? (g.ouvriersComptoir as Difficulty) : defaut.ouvriersComptoir,
     zoneMer: Object.keys(LIBELLES_ZONE_MER).includes(String(g.zoneMer)) ? (g.zoneMer as ZoneMer) : defaut.zoneMer,
     surEau: Object.keys(LIBELLES_SUR_EAU).includes(String(g.surEau)) ? (g.surEau as SurEau) : defaut.surEau,
+    recherche: normaliserRecherche(g.recherche),
   };
 }
 

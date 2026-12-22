@@ -82,7 +82,7 @@ describe("réglages de la partie", () => {
 describe("partie à plusieurs", () => {
   const partie: PartieLue = {
     inconnues: [],
-    recherche: new Map([[600070, { zoneMer: "maximale", surEau: "Roman" }]]),
+    recherche: new Map([[600070, { zoneMer: "maximale", surEau: "Roman", recherche: ["26917"] }]]),
     iles: [
       { ileId: "roman_island_medium_01", rotation: 0, position: { x: 0, y: 0 }, fertilites: [], proprietaire: 41, emplacementsInactifs: [] },
       { ileId: "roman_island_large_03", rotation: 2, position: { x: 9, y: 9 }, fertilites: ["2209"], proprietaire: 600070, emplacementsInactifs: [] },
@@ -102,7 +102,7 @@ describe("partie à plusieurs", () => {
     const c = configurationDepuisPartie("Multi", partie, 600070);
     expect(c.iles.map((i) => i.propriete)).toEqual(["indisponible", "moi", "indisponible", "achetable"]);
     expect(c.iles.map((i) => i.rotation)).toEqual([0, 2, 1, 3]);
-    expect(c.reglages).toMatchObject({ zoneMer: "maximale", surEau: "Roman" }); // SA recherche, pas celle du voisin
+    expect(c.reglages).toMatchObject({ zoneMer: "maximale", surEau: "Roman", recherche: ["26917"] }); // SA recherche, pas celle du voisin
     expect(configurationDepuisPartie("Seul", partie).iles[0].propriete).toBe("moi");
   });
 });

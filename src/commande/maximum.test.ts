@@ -6,7 +6,8 @@ import { hasHeights, heightsOf } from "../data/terrain";
 import { buildIslandGrid } from "../data/islandGrid";
 import { downscaleGrid } from "../optimizer/halfTileAdapter";
 import type { Commande } from "./nomenclature";
-import { planifierMaximum, tenue } from "./maximum";
+import { planifierMaximum } from "./maximum";
+import { tenue } from "./planifier";
 
 /**
  * PRODUIRE LE MAXIMUM (exigence E6) : les débits sont des proportions, l'île est remplie. Les

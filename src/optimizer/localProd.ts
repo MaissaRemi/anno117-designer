@@ -1,6 +1,6 @@
 import { uid } from "../model/factories";
 import { footprintSize } from "../engine/geometry";
-import { economy, effectOf, goodName, pickProducerInWorld } from "../economy/economy";
+import { economy, effetsDeZone, goodName, pickProducerInWorld } from "../economy/economy";
 import { inputRatePerMin, prodRatePerMin } from "../economy/solve";
 import { VITAL_ATTRS } from "../economy/attributes";
 import type { DefLookup } from "../engine/rules";
@@ -99,7 +99,7 @@ export interface LocalProdResult {
 /** Débit d'un producteur en unités/minute, 0 si la donnée manque. */
 function ratePerMin(defId: string, good: string): number {
   const p = economy.buildingProd[defId];
-  return p ? prodRatePerMin(p, good) : 0;
+  return p ? prodRatePerMin(p, good) * (1 + (economy.productiviteAcquise?.[defId] ?? 0) / 100) : 0;
 }
 
 /**
@@ -154,18 +154,20 @@ export function planLocalProduction(
 
   /** Effet de zone d'un atelier posé en (x,y) sur les maisons encore debout. */
   const zoneImpact = (def: BuildingDef, x: number, y: number): Record<string, number> => {
-    const fx = effectOf(def.id);
     const acc: Record<string, number> = {};
-    if (!fx || fx.scope !== "radius") return acc;
     const fp = footprintSize(def, 0);
-    const cx = x + fp.w / 2, cy = y + fp.h / 2, r2 = fx.range * fx.range;
-    let n = 0;
-    for (const h of houses) {
-      if (!h.alive) continue;
-      const dx = h.x - cx, dy = h.y - cy;
-      if (dx * dx + dy * dy <= r2) n++;
+    const cx = x + fp.w / 2, cy = y + fp.h / 2;
+    for (const fx of effetsDeZone(def.id)) {
+      if (fx.scope !== "radius") continue;
+      const r2 = fx.range * fx.range;
+      let n = 0;
+      for (const h of houses) {
+        if (!h.alive) continue;
+        const dx = h.x - cx, dy = h.y - cy;
+        if (dx * dx + dy * dy <= r2) n++;
+      }
+      for (const [k, v] of Object.entries(fx.attrs)) acc[k] = (acc[k] ?? 0) + v * n;
     }
-    for (const [k, v] of Object.entries(fx.attrs)) acc[k] = v * n;
     return acc;
   };
 

@@ -1,0 +1,1361 @@
+{
+ "eau": {
+  "g2800": {
+   "conso": 5.0,
+   "obligatoire": false,
+   "gain": 50.0
+  },
+  "g2699": {
+   "conso": 5.0,
+   "obligatoire": false,
+   "gain": 50.0
+  },
+  "g2698": {
+   "conso": 5.0,
+   "obligatoire": false,
+   "gain": 50.0
+  },
+  "g2200": {
+   "conso": 5.0,
+   "obligatoire": false,
+   "gain": 50.0
+  },
+  "g2799": {
+   "conso": 5.0,
+   "obligatoire": false,
+   "gain": 50.0
+  },
+  "g31750": {
+   "conso": 5.0,
+   "obligatoire": false,
+   "gain": 50.0
+  },
+  "g31762": {
+   "conso": 5.0,
+   "obligatoire": false,
+   "gain": 50.0
+  },
+  "g2693": {
+   "conso": 5.0,
+   "obligatoire": false,
+   "gain": 50.0
+  },
+  "g5972": {
+   "conso": 5.0,
+   "obligatoire": false,
+   "gain": 50.0
+  },
+  "g2669": {
+   "conso": 5.0,
+   "obligatoire": false,
+   "gain": 50.0
+  },
+  "g5971": {
+   "conso": 5.0,
+   "obligatoire": false,
+   "gain": 50.0
+  },
+  "g31764": {
+   "conso": 5.0,
+   "obligatoire": false,
+   "gain": 50.0
+  },
+  "g5980": {
+   "conso": 10.0,
+   "obligatoire": false,
+   "gain": 50.0
+  },
+  "g50280": {
+   "conso": 10.0,
+   "obligatoire": false,
+   "gain": 50.0
+  },
+  "g5291": {
+   "conso": 10.0,
+   "obligatoire": false,
+   "gain": 50.0
+  },
+  "g144810": {
+   "conso": 10.0,
+   "obligatoire": false,
+   "gain": 50.0
+  },
+  "g144811": {
+   "conso": 10.0,
+   "obligatoire": false,
+   "gain": 50.0
+  },
+  "g5290": {
+   "conso": 10.0,
+   "obligatoire": false,
+   "gain": 50.0
+  },
+  "g2918": {
+   "conso": 10.0,
+   "obligatoire": false,
+   "gain": 50.0
+  },
+  "g5982": {
+   "conso": 10.0,
+   "obligatoire": false,
+   "gain": 50.0
+  },
+  "g8579": {
+   "conso": 5.0,
+   "obligatoire": false,
+   "gain": 50.0
+  },
+  "g2694": {
+   "conso": 5.0,
+   "obligatoire": false,
+   "gain": 50.0
+  },
+  "g23723": {
+   "conso": 5.0,
+   "obligatoire": false,
+   "gain": 50.0
+  },
+  "g3621": {
+   "conso": 50.0,
+   "obligatoire": true
+  },
+  "g3620": {
+   "conso": 25.0,
+   "obligatoire": true
+  },
+  "g8062": {
+   "conso": 25.0,
+   "obligatoire": true
+  },
+  "g3617": {
+   "conso": 15.0,
+   "obligatoire": true
+  },
+  "g152714": {
+   "conso": 50.0,
+   "obligatoire": true
+  }
+ },
+ "techs": [
+  {
+   "guid": "37903",
+   "nom": "Forces mercantiles",
+   "cout": 4800,
+   "effets": [
+    {
+     "type": "portee",
+     "valeur": 25.0,
+     "cibles": [
+      "g3527",
+      "g6724"
+     ]
+    }
+   ]
+  },
+  {
+   "guid": "38708",
+   "nom": "Soufflets améliorés",
+   "cout": 8000,
+   "effets": [
+    {
+     "type": "combustible",
+     "valeur": 20.0,
+     "cibles": [
+      "g13808",
+      "g3070",
+      "g3074",
+      "g3091",
+      "g3170",
+      "g3174",
+      "g31755",
+      "g31756",
+      "g31767",
+      "g31772",
+      "g3192",
+      "g3199",
+      "g3202",
+      "g3203",
+      "g5470",
+      "g5472",
+      "g5475",
+      "g5570",
+      "g55945",
+      "g55962",
+      "g5605",
+      "g5606",
+      "g5615",
+      "g5947",
+      "g5954",
+      "g5959",
+      "g5960",
+      "g5969"
+     ]
+    }
+   ]
+  },
+  {
+   "guid": "38710",
+   "nom": "Ateliers de couture",
+   "cout": 8000,
+   "effets": [
+    {
+     "type": "voisinage",
+     "cibles": [
+      "g3187"
+     ],
+     "effet": {
+      "scope": "radius",
+      "range": 22.0,
+      "attrs": {
+       "Knowledge": 1.0
+      },
+      "stackable": false
+     }
+    },
+    {
+     "type": "voisinage",
+     "cibles": [
+      "g5958"
+     ],
+     "effet": {
+      "scope": "radius",
+      "range": 22.0,
+      "attrs": {
+       "Knowledge": 1.0
+      },
+      "stackable": false
+     }
+    }
+   ]
+  },
+  {
+   "guid": "153950",
+   "nom": "Déserts de paix",
+   "cout": 8000,
+   "effets": [
+    {
+     "type": "voisinage",
+     "cibles": [
+      "g15519"
+     ],
+     "effet": {
+      "scope": "radius",
+      "range": 22.0,
+      "attrs": {
+       "Happiness": 2.0
+      },
+      "stackable": false
+     }
+    },
+    {
+     "type": "voisinage",
+     "cibles": [
+      "g15833"
+     ],
+     "effet": {
+      "scope": "radius",
+      "range": 30.0,
+      "attrs": {
+       "Happiness": 2.0
+      },
+      "stackable": false
+     }
+    },
+    {
+     "type": "voisinage",
+     "cibles": [
+      "g15834"
+     ],
+     "effet": {
+      "scope": "radius",
+      "range": 26.0,
+      "attrs": {
+       "Happiness": 2.0
+      },
+      "stackable": false
+     }
+    },
+    {
+     "type": "voisinage",
+     "cibles": [
+      "g15946"
+     ],
+     "effet": {
+      "scope": "radius",
+      "range": 22.0,
+      "attrs": {
+       "Happiness": 2.0
+      },
+      "stackable": false
+     }
+    },
+    {
+     "type": "voisinage",
+     "cibles": [
+      "g15947"
+     ],
+     "effet": {
+      "scope": "radius",
+      "range": 30.0,
+      "attrs": {
+       "Happiness": 2.0
+      },
+      "stackable": false
+     }
+    },
+    {
+     "type": "voisinage",
+     "cibles": [
+      "g15948"
+     ],
+     "effet": {
+      "scope": "radius",
+      "range": 26.0,
+      "attrs": {
+       "Happiness": 2.0
+      },
+      "stackable": false
+     }
+    }
+   ]
+  },
+  {
+   "guid": "37861",
+   "nom": "Marchés aux poissons",
+   "cout": 11800,
+   "effets": [
+    {
+     "type": "voisinage",
+     "cibles": [
+      "g2955"
+     ],
+     "effet": {
+      "scope": "radius",
+      "range": 22.0,
+      "attrs": {
+       "Money": 3.0
+      },
+      "stackable": false
+     }
+    },
+    {
+     "type": "voisinage",
+     "cibles": [
+      "g5278"
+     ],
+     "effet": {
+      "scope": "radius",
+      "range": 22.0,
+      "attrs": {
+       "Money": 3.0
+      },
+      "stackable": false
+     }
+    }
+   ]
+  },
+  {
+   "guid": "37902",
+   "nom": "Portitores",
+   "cout": 11800,
+   "effets": [
+    {
+     "type": "entretien",
+     "valeur": -10.0,
+     "cibles": [
+      "g3310",
+      "g3311",
+      "g3312",
+      "g3313",
+      "g7055",
+      "g7056",
+      "g7057"
+     ]
+    },
+    {
+     "type": "ouvriers",
+     "valeur": -20.0,
+     "cibles": [
+      "g3310",
+      "g3311",
+      "g3312",
+      "g3313",
+      "g7055",
+      "g7056",
+      "g7057"
+     ]
+    }
+   ]
+  },
+  {
+   "guid": "82035",
+   "nom": "Parades impériales",
+   "cout": 11800,
+   "effets": [
+    {
+     "type": "voisinage",
+     "cibles": [
+      "g15519"
+     ],
+     "effet": {
+      "scope": "street",
+      "range": 26.0,
+      "attrs": {
+       "Prestige": 2.0
+      },
+      "stackable": false
+     }
+    },
+    {
+     "type": "voisinage",
+     "cibles": [
+      "g15946"
+     ],
+     "effet": {
+      "scope": "street",
+      "range": 26.0,
+      "attrs": {
+       "Prestige": 2.0
+      },
+      "stackable": false
+     }
+    }
+   ]
+  },
+  {
+   "guid": "82036",
+   "nom": "Savoir des artificiers",
+   "cout": 11800,
+   "effets": [
+    {
+     "type": "voisinage",
+     "cibles": [
+      "g15834"
+     ],
+     "effet": {
+      "scope": "street",
+      "range": 30.0,
+      "attrs": {
+       "Knowledge": 2.0
+      },
+      "stackable": false
+     }
+    },
+    {
+     "type": "voisinage",
+     "cibles": [
+      "g15948"
+     ],
+     "effet": {
+      "scope": "street",
+      "range": 30.0,
+      "attrs": {
+       "Knowledge": 2.0
+      },
+      "stackable": false
+     }
+    }
+   ]
+  },
+  {
+   "guid": "151419",
+   "nom": "Thermopolia",
+   "cout": 11800,
+   "effets": [
+    {
+     "type": "voisinage",
+     "cibles": [
+      "g3171"
+     ],
+     "effet": {
+      "scope": "radius",
+      "range": 22.0,
+      "attrs": {
+       "Population": 1.0
+      },
+      "stackable": false
+     }
+    }
+   ]
+  },
+  {
+   "guid": "153957",
+   "nom": "Fer kashite",
+   "cout": 11800,
+   "effets": [
+    {
+     "type": "productivite",
+     "valeur": 20.0,
+     "cibles": [
+      "g13808",
+      "g15514",
+      "g2786",
+      "g2793",
+      "g2794",
+      "g2878",
+      "g2918",
+      "g2957",
+      "g2994",
+      "g3070",
+      "g3168",
+      "g3169",
+      "g3170",
+      "g31750",
+      "g31762",
+      "g55945",
+      "g5954",
+      "g5955",
+      "g5956",
+      "g5969",
+      "g5973",
+      "g5974",
+      "g5976",
+      "g5982",
+      "g80612"
+     ]
+    }
+   ]
+  },
+  {
+   "guid": "153965",
+   "nom": "Mesures d'économie d'eau",
+   "cout": 36000,
+   "effets": [
+    {
+     "type": "productivite",
+     "valeur": 10.0,
+     "cibles": [
+      "g2200",
+      "g23723",
+      "g2669",
+      "g2693",
+      "g2694",
+      "g2698",
+      "g2699",
+      "g2799",
+      "g2800",
+      "g2918",
+      "g31750",
+      "g31762",
+      "g31764",
+      "g50280",
+      "g5290",
+      "g5291",
+      "g5971",
+      "g5972",
+      "g5980",
+      "g5982",
+      "g8579"
+     ]
+    },
+    {
+     "type": "eauConso",
+     "valeur": -20.0,
+     "cibles": [
+      "g2200",
+      "g23723",
+      "g2669",
+      "g2693",
+      "g2694",
+      "g2698",
+      "g2699",
+      "g2799",
+      "g2800",
+      "g2918",
+      "g31750",
+      "g31762",
+      "g31764",
+      "g50280",
+      "g5290",
+      "g5291",
+      "g5971",
+      "g5972",
+      "g5980",
+      "g5982",
+      "g8579"
+     ]
+    }
+   ]
+  },
+  {
+   "guid": "154471",
+   "nom": "Arbres adultes",
+   "cout": 36000,
+   "effets": [
+    {
+     "type": "fertilite",
+     "valeur": 50.0,
+     "fertilite": "2210",
+     "cibles": []
+    }
+   ]
+  },
+  {
+   "guid": "154503",
+   "nom": "Rite de pêche",
+   "cout": 36000,
+   "effets": [
+    {
+     "type": "voisinage",
+     "cibles": [
+      "g2955"
+     ],
+     "effet": {
+      "scope": "radius",
+      "range": 22.0,
+      "attrs": {
+       "Happiness": 1.0,
+       "Belief": 2.0
+      },
+      "stackable": false
+     }
+    },
+    {
+     "type": "voisinage",
+     "cibles": [
+      "g2956"
+     ],
+     "effet": {
+      "scope": "radius",
+      "range": 22.0,
+      "attrs": {
+       "Happiness": 1.0,
+       "Belief": 2.0
+      },
+      "stackable": false
+     }
+    },
+    {
+     "type": "voisinage",
+     "cibles": [
+      "g2971"
+     ],
+     "effet": {
+      "scope": "radius",
+      "range": 22.0,
+      "attrs": {
+       "Happiness": 1.0,
+       "Belief": 2.0
+      },
+      "stackable": false
+     }
+    },
+    {
+     "type": "voisinage",
+     "cibles": [
+      "g5299"
+     ],
+     "effet": {
+      "scope": "radius",
+      "range": 22.0,
+      "attrs": {
+       "Happiness": 1.0,
+       "Belief": 2.0
+      },
+      "stackable": false
+     }
+    },
+    {
+     "type": "voisinage",
+     "cibles": [
+      "g8586"
+     ],
+     "effet": {
+      "scope": "radius",
+      "range": 22.0,
+      "attrs": {
+       "Happiness": 1.0,
+       "Belief": 2.0
+      },
+      "stackable": false
+     }
+    }
+   ]
+  },
+  {
+   "guid": "26909",
+   "nom": "Irrigation par canaux",
+   "cout": 64000,
+   "effets": [
+    {
+     "type": "irrigation",
+     "cibles": [
+      "g2200",
+      "g2669",
+      "g2693",
+      "g2799",
+      "g31750",
+      "g31762",
+      "g5971",
+      "g5972"
+     ]
+    }
+   ]
+  },
+  {
+   "guid": "37858",
+   "nom": "Halage de maquereaux",
+   "cout": 64000,
+   "effets": [
+    {
+     "type": "fertilite",
+     "valeur": 50.0,
+     "fertilite": "2206",
+     "cibles": []
+    }
+   ]
+  },
+  {
+   "guid": "38540",
+   "nom": "Aqua Arborica",
+   "cout": 64000,
+   "effets": [
+    {
+     "type": "irrigation",
+     "cibles": [
+      "g23723",
+      "g2694",
+      "g2698",
+      "g2699",
+      "g2800",
+      "g31764",
+      "g8579"
+     ]
+    }
+   ]
+  },
+  {
+   "guid": "38680",
+   "nom": "Garde de jour",
+   "cout": 64000,
+   "effets": [
+    {
+     "type": "voisinage",
+     "cibles": [
+      "g30762"
+     ],
+     "effet": {
+      "scope": "street",
+      "range": 34.0,
+      "attrs": {
+       "Happiness": 1.0
+      },
+      "stackable": false
+     }
+    },
+    {
+     "type": "voisinage",
+     "cibles": [
+      "g30770"
+     ],
+     "effet": {
+      "scope": "street",
+      "range": 34.0,
+      "attrs": {
+       "Happiness": 1.0
+      },
+      "stackable": false
+     }
+    }
+   ]
+  },
+  {
+   "guid": "38681",
+   "nom": "Lingua Romana",
+   "cout": 64000,
+   "effets": [
+    {
+     "type": "portee",
+     "valeur": 20.0,
+     "cibles": [
+      "g3616",
+      "g6730"
+     ]
+    }
+   ]
+  },
+  {
+   "guid": "71725",
+   "nom": "Jeux funéraires de Tailteann",
+   "cout": 64000,
+   "effets": [
+    {
+     "type": "portee",
+     "valeur": 20.0,
+     "cibles": [
+      "g6725"
+     ]
+    }
+   ]
+  },
+  {
+   "guid": "154504",
+   "nom": "Ruines pillées",
+   "cout": 64000,
+   "effets": [
+    {
+     "type": "productivite",
+     "valeur": 25.0,
+     "cibles": [
+      "g10929",
+      "g2916",
+      "g2958",
+      "g3129",
+      "g5946",
+      "g5978"
+     ]
+    }
+   ]
+  },
+  {
+   "guid": "26917",
+   "nom": "Lessivage",
+   "cout": 92000,
+   "effets": [
+    {
+     "type": "irrigation",
+     "cibles": [
+      "g144810",
+      "g144811",
+      "g2918",
+      "g50280",
+      "g5290",
+      "g5291",
+      "g5980",
+      "g5982"
+     ]
+    }
+   ]
+  },
+  {
+   "guid": "31675",
+   "nom": "Mesures de précaution",
+   "cout": 92000,
+   "effets": [
+    {
+     "type": "voisinage",
+     "cibles": [
+      "g30754"
+     ],
+     "effet": {
+      "scope": "street",
+      "range": 30.0,
+      "attrs": {
+       "FireSafety": 1.0
+      },
+      "stackable": false
+     }
+    },
+    {
+     "type": "voisinage",
+     "cibles": [
+      "g30769"
+     ],
+     "effet": {
+      "scope": "street",
+      "range": 30.0,
+      "attrs": {
+       "FireSafety": 1.0
+      },
+      "stackable": false
+     }
+    }
+   ]
+  },
+  {
+   "guid": "37863",
+   "nom": "Sang de la Terre",
+   "cout": 92000,
+   "effets": [
+    {
+     "type": "fertilite",
+     "valeur": 50.0,
+     "fertilite": "4049",
+     "cibles": []
+    }
+   ]
+  },
+  {
+   "guid": "37896",
+   "nom": "Gestion de l'eau",
+   "cout": 92000,
+   "effets": [
+    {
+     "type": "eauConso",
+     "valeur": -20.0,
+     "cibles": [
+      "g2200",
+      "g23723",
+      "g2669",
+      "g2693",
+      "g2694",
+      "g2698",
+      "g2699",
+      "g2799",
+      "g2800",
+      "g2918",
+      "g31750",
+      "g31762",
+      "g31764",
+      "g50280",
+      "g5290",
+      "g5291",
+      "g5971",
+      "g5972",
+      "g5980",
+      "g5982",
+      "g8579"
+     ]
+    }
+   ]
+  },
+  {
+   "guid": "37899",
+   "nom": "Mesures sanitaires",
+   "cout": 92000,
+   "effets": [
+    {
+     "type": "voisinage",
+     "cibles": [
+      "g30765"
+     ],
+     "effet": {
+      "scope": "street",
+      "range": 38.0,
+      "attrs": {
+       "Health": 1.0
+      },
+      "stackable": false
+     }
+    },
+    {
+     "type": "voisinage",
+     "cibles": [
+      "g30771"
+     ],
+     "effet": {
+      "scope": "street",
+      "range": 38.0,
+      "attrs": {
+       "Health": 1.0
+      },
+      "stackable": false
+     }
+    }
+   ]
+  },
+  {
+   "guid": "154505",
+   "nom": "Monumentalisme kumatique",
+   "cout": 92000,
+   "effets": [
+    {
+     "type": "entretien",
+     "valeur": -30.0,
+     "cibles": [
+      "g152714",
+      "g3621"
+     ]
+    },
+    {
+     "type": "productivite",
+     "valeur": 30.0,
+     "cibles": [
+      "g153790",
+      "g153791",
+      "g153792",
+      "g153793",
+      "g36908",
+      "g36911",
+      "g36912"
+     ]
+    },
+    {
+     "type": "ouvriers",
+     "valeur": -30.0,
+     "cibles": [
+      "g153790",
+      "g153791",
+      "g153792",
+      "g153793",
+      "g36908",
+      "g36911",
+      "g36912"
+     ]
+    }
+   ]
+  },
+  {
+   "guid": "38702",
+   "nom": "Réservoirs",
+   "cout": 128000,
+   "effets": [
+    {
+     "type": "eauSource",
+     "valeur": 50.0,
+     "cibles": [
+      "g19691",
+      "g29524"
+     ]
+    }
+   ]
+  },
+  {
+   "guid": "71726",
+   "nom": "Fabulae Togatae",
+   "cout": 220000,
+   "effets": [
+    {
+     "type": "portee",
+     "valeur": 20.0,
+     "cibles": [
+      "g3618",
+      "g37178"
+     ]
+    }
+   ]
+  },
+  {
+   "guid": "81203",
+   "nom": "Le galop d'Epona",
+   "cout": 360000,
+   "effets": [
+    {
+     "type": "voisinage",
+     "cibles": [
+      "g15833"
+     ],
+     "effet": {
+      "scope": "street",
+      "range": 34.0,
+      "attrs": {
+       "Belief": 2.0
+      },
+      "stackable": false
+     }
+    },
+    {
+     "type": "voisinage",
+     "cibles": [
+      "g15947"
+     ],
+     "effet": {
+      "scope": "street",
+      "range": 34.0,
+      "attrs": {
+       "Belief": 2.0
+      },
+      "stackable": false
+     }
+    }
+   ]
+  },
+  {
+   "guid": "145382",
+   "nom": "Autels domestiques",
+   "cout": 750000,
+   "effets": [
+    {
+     "type": "voisinage",
+     "cibles": [
+      "g145229"
+     ],
+     "effet": {
+      "scope": "radius",
+      "range": 26.0,
+      "attrs": {
+       "Prestige": 1.0
+      },
+      "stackable": false
+     }
+    }
+   ]
+  },
+  {
+   "guid": "145383",
+   "nom": "Règles maison",
+   "cout": 750000,
+   "effets": [
+    {
+     "type": "voisinage",
+     "cibles": [
+      "g145230"
+     ],
+     "effet": {
+      "scope": "radius",
+      "range": 24.0,
+      "attrs": {
+       "Knowledge": 1.0
+      },
+      "stackable": false
+     }
+    }
+   ]
+  },
+  {
+   "guid": "28282",
+   "nom": "Tonnelle miellée",
+   "cout": 1500000,
+   "effets": [
+    {
+     "type": "productivite",
+     "valeur": 25.0,
+     "cibles": [
+      "g2795",
+      "g8427"
+     ]
+    }
+   ]
+  },
+  {
+   "guid": "28285",
+   "nom": "Ulex et Agôgè",
+   "cout": 1500000,
+   "effets": [
+    {
+     "type": "fertilite",
+     "valeur": 50.0,
+     "fertilite": "32027",
+     "cibles": []
+    },
+    {
+     "type": "fertilite",
+     "valeur": 50.0,
+     "fertilite": "150506",
+     "cibles": []
+    }
+   ]
+  },
+  {
+   "guid": "37916",
+   "nom": "Financement public",
+   "cout": 1500000,
+   "effets": [
+    {
+     "type": "portee",
+     "valeur": 20.0,
+     "cibles": [
+      "g30754",
+      "g30762",
+      "g30765",
+      "g30769",
+      "g30770",
+      "g30771"
+     ]
+    }
+   ]
+  },
+  {
+   "guid": "37917",
+   "nom": "Ordonnance de préservation",
+   "cout": 1500000,
+   "effets": [
+    {
+     "type": "eauConso",
+     "valeur": -20.0,
+     "cibles": [
+      "g3617",
+      "g3620",
+      "g3621",
+      "g8062"
+     ]
+    }
+   ]
+  },
+  {
+   "guid": "38446",
+   "nom": "Vino Veritas",
+   "cout": 1500000,
+   "effets": [
+    {
+     "type": "fertilite",
+     "valeur": 50.0,
+     "fertilite": "2205",
+     "cibles": []
+    }
+   ]
+  },
+  {
+   "guid": "38706",
+   "nom": "Soufflets de Cobannos",
+   "cout": 1500000,
+   "effets": [
+    {
+     "type": "combustible",
+     "valeur": 30.0,
+     "cibles": [
+      "g13808",
+      "g3070",
+      "g3074",
+      "g3091",
+      "g3170",
+      "g3174",
+      "g31755",
+      "g31756",
+      "g31767",
+      "g31772",
+      "g3192",
+      "g3199",
+      "g3202",
+      "g3203",
+      "g5470",
+      "g5472",
+      "g5475",
+      "g5570",
+      "g55945",
+      "g55962",
+      "g5605",
+      "g5606",
+      "g5615",
+      "g5947",
+      "g5954",
+      "g5959",
+      "g5960",
+      "g5969"
+     ]
+    }
+   ]
+  },
+  {
+   "guid": "82032",
+   "nom": "Invasion de castors",
+   "cout": 1500000,
+   "effets": [
+    {
+     "type": "productivite",
+     "valeur": 25.0,
+     "cibles": [
+      "g31759"
+     ]
+    }
+   ]
+  },
+  {
+   "guid": "82033",
+   "nom": "Le vol des oiseaux",
+   "cout": 1500000,
+   "effets": [
+    {
+     "type": "productivite",
+     "valeur": 25.0,
+     "cibles": [
+      "g5851"
+     ]
+    }
+   ]
+  },
+  {
+   "guid": "145377",
+   "nom": "Les Vigiles de Vulcain",
+   "cout": 1500000,
+   "effets": [
+    {
+     "type": "voisinage",
+     "cibles": [
+      "g30754"
+     ],
+     "effet": {
+      "scope": "radius",
+      "range": 26.0,
+      "attrs": {
+       "FireSafety": 1.0
+      },
+      "stackable": false
+     }
+    },
+    {
+     "type": "voisinage",
+     "cibles": [
+      "g30762"
+     ],
+     "effet": {
+      "scope": "radius",
+      "range": 30.0,
+      "attrs": {
+       "FireSafety": 1.0
+      },
+      "stackable": false
+     }
+    },
+    {
+     "type": "voisinage",
+     "cibles": [
+      "g30765"
+     ],
+     "effet": {
+      "scope": "radius",
+      "range": 34.0,
+      "attrs": {
+       "FireSafety": 1.0
+      },
+      "stackable": false
+     }
+    },
+    {
+     "type": "voisinage",
+     "cibles": [
+      "g30769"
+     ],
+     "effet": {
+      "scope": "radius",
+      "range": 26.0,
+      "attrs": {
+       "FireSafety": 1.0
+      },
+      "stackable": false
+     }
+    },
+    {
+     "type": "voisinage",
+     "cibles": [
+      "g30770"
+     ],
+     "effet": {
+      "scope": "radius",
+      "range": 30.0,
+      "attrs": {
+       "FireSafety": 1.0
+      },
+      "stackable": false
+     }
+    },
+    {
+     "type": "voisinage",
+     "cibles": [
+      "g30771"
+     ],
+     "effet": {
+      "scope": "radius",
+      "range": 34.0,
+      "attrs": {
+       "FireSafety": 1.0
+      },
+      "stackable": false
+     }
+    }
+   ]
+  },
+  {
+   "guid": "37870",
+   "nom": "Sous la roche mère",
+   "cout": 3000000,
+   "repetable": true,
+   "effets": [
+    {
+     "type": "productivite",
+     "valeur": 5.0,
+     "cibles": [
+      "g144810",
+      "g144811",
+      "g2918",
+      "g50280",
+      "g5290",
+      "g5291",
+      "g5980",
+      "g5982"
+     ]
+    }
+   ]
+  }
+ ]
+}

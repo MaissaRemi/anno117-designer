@@ -1,4 +1,4 @@
-import { cityStatusAttrs, economy, effectOf, type Patron, type Tier } from "./economy";
+import { cityStatusAttrs, economy, effetsDeZone, type Patron, type Tier } from "./economy";
 
 /**
  * BILAN D'ATTRIBUTS PAR MAISON.
@@ -75,9 +75,7 @@ export function zoneAttrs(covering: ReadonlyMap<string, number>, needBuildings: 
   const out: Attrs = {};
   for (const [defId, n] of covering) {
     if (needBuildings.has(defId)) continue; // déjà compté comme besoin
-    const fx = effectOf(defId);
-    if (!fx) continue;
-    addAttrs(out, fx.attrs, fx.stackable ? n : 1);
+    for (const fx of effetsDeZone(defId)) addAttrs(out, fx.attrs, fx.stackable ? n : 1);
   }
   return out;
 }

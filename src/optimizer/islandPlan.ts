@@ -8,7 +8,7 @@ import { cityStatusAttrs, tierByGuid } from "../economy/economy";
 import { ATTRS_COMPTES, bestDeity, institutionDefs, patronResidenceAttrs, pickPatron, SHRINE_TYPE, VITAL_ATTRS, worstAttr } from "../economy/attributes";
 import { devotionDeFoi, dieuDeLAutel, dieuParId, effetsDuDieu, nomDuDieu, productiviteDuDieu, prochainPalier } from "../economy/dieux";
 import type { Patron } from "../economy/economy";
-import { effectOf } from "../economy/economy";
+import { effetsDeZone } from "../economy/economy";
 import { footprintSize } from "../engine/geometry";
 import { candidateRecipes } from "./recipes";
 import { analyzeCoverage, type CoverageReport } from "../economy/coverage";
@@ -58,6 +58,8 @@ export interface IslandPlanRequest {
   ouvriersComptoir?: Difficulty;
   /** Réglage de la partie : multiplie les biens des maisons. Défaut 1. */
   consommation?: number;
+  /** Technologies acquises (GUID) : appliquées par le worker (`avecRecherche`, `catalogueDePartie`). */
+  recherche?: string[];
   /** Réglage de la partie : multiplie l'argent d'entretien et la main-d'œuvre des bâtiments. Défaut 1. */
   facteurEntretien?: number;
   /** Produire une partie des biens SUR L'ÎLE au lieu de tout importer. Les ateliers sont
@@ -684,8 +686,8 @@ export function planIslandImport(
   }
   const evaluate = (cand: Cand, relevant: Set<string> | null): Evaluated => {
     const water = cand.water
-      ?? planWater(req.grid, cand.buildings, cand.roads, lookup, req.heights, kontorRect);
-    const buildings = cand.water ? cand.buildings : [...cand.buildings, ...water.sources];
+      ?? planWater(req.grid, cand.buildings, cand.roads, lookup, req.heights, kontorRect, "volume", false, false, req.roadType);
+    const buildings = cand.water ? cand.buildings : [...cand.buildings, ...water.sources, ...water.citernes];
     // types de service dont AUCUN exemplaire n'est raccordé → inactifs en jeu
     const defOfUid = new Map(buildings.map((b) => [b.uid, b.defId]));
     const connectedByDef = new Map<string, number>();
@@ -827,9 +829,9 @@ export function planIslandImport(
       serviceIds ? new Set(serviceIds) : null,
     );
     const ev = essai(false);
-    if (!manqueVoulu(ev.buildings)) return ev;
+    if (!voulus.length) return ev;
     const force = essai(true);
-    return manqueVoulu(force.buildings) < manqueVoulu(ev.buildings) ? force : ev;
+    return better(force, ev) ? force : ev;
   };
   let bestTrial: string[] | undefined;
   const recetteDe = new Map<Evaluated, string[] | undefined>();
@@ -1315,22 +1317,24 @@ export function planIslandImport(
         .map(centre);
       const seenOnce = new Map<string, Set<number>>();
       for (const b of [...buildings, ...extra]) {
-        const fx = effectOf(b.defId);
-        if (!fx || fx.scope !== "radius" || svcOfTiers.has(b.defId)) continue;
+        if (svcOfTiers.has(b.defId)) continue;
         const c = centre(b);
-        const r2 = fx.range * fx.range;
-        for (let i = 0; i < houseCentres.length; i++) {
-          const h = houseCentres[i];
-          const dx = h.x - c.x, dy = h.y - c.y;
-          if (dx * dx + dy * dy > r2) continue;
-          if (!fx.stackable) {
-            let set = seenOnce.get(b.defId);
-            if (!set) seenOnce.set(b.defId, (set = new Set()));
-            if (set.has(i)) continue;
-            set.add(i);
+        effetsDeZone(b.defId).forEach((fx, rang) => {
+          if (fx.scope !== "radius") return;
+          const r2 = fx.range * fx.range, cle = `${b.defId}:${rang}`;
+          for (let i = 0; i < houseCentres.length; i++) {
+            const h = houseCentres[i];
+            const dx = h.x - c.x, dy = h.y - c.y;
+            if (dx * dx + dy * dy > r2) continue;
+            if (!fx.stackable) {
+              let set = seenOnce.get(cle);
+              if (!set) seenOnce.set(cle, (set = new Set()));
+              if (set.has(i)) continue;
+              set.add(i);
+            }
+            for (const [k, v] of Object.entries(fx.attrs)) out[k] = (out[k] ?? 0) + v;
           }
-          for (const [k, v] of Object.entries(fx.attrs)) out[k] = (out[k] ?? 0) + v;
-        }
+        });
       }
       return out;
     };

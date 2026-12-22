@@ -141,7 +141,7 @@ export function disposerProduction(
   lignes: BasketLine[],
   catalog: BuildingDef[],
   lookup: DefLookup,
-  opts: { region: string; centre: { x: number; y: number } },
+  opts: { region: string; centre: { x: number; y: number }; /** Emplacements gardés pour les sources. */ reserves?: GridShape["slots"] },
 ): PlanProduction {
   const W = grid.w, H = grid.h, N = W * H;
   const out: PlanProduction = {
@@ -252,7 +252,12 @@ export function disposerProduction(
     if (sx < 0 || sy < 0 || sx >= W || sy >= H) return false;
     const s = sy * W + sx;
     if (dist[s] < 0 || !(route[s] || franchissable(s))) return false;
+    // le raccord contourne la boîte : libre jusqu'ici, il la traversait, et la route passait sur
+    // les champs et les fermes du lot
+    const boite: number[] = [];
+    for (let j = 0; j < p.box.h; j++) for (let i = 0; i < p.box.w; i++) { const c = (y + j) * W + x + i; if (!occ[c]) { boite.push(c); occ[c] = 1; } }
     const chemin = relier(s);
+    for (const c of boite) occ[c] = 0;
     if (chemin === null) return false;
     // les uid du placeur (b0, b1…) se répètent d'un blueprint à l'autre : sans ce renvoi, les
     // champs pointaient un bâtiment absent du plan et l'éditeur voyait des fermes sans champ
@@ -541,7 +546,7 @@ export function disposerProduction(
     const existants = [...ville.buildings, ...out.buildings];
     const toutesRoutes: RoadTile[] = [];
     for (let c = 0; c < N; c++) if (route[c]) toutesRoutes.push({ x: c % W, y: (c / W) | 0 });
-    const sp = planSlots(grid, catalog, lookup, existants, toutesRoutes, [], () => false, {
+    const sp = planSlots(opts.reserves?.length ? { ...grid, slots: grid.slots!.filter((x) => !opts.reserves!.includes(x)) } : grid, catalog, lookup, existants, toutesRoutes, [], () => false, {
       region: opts.region, demandes: terrain.map((l) => ({ defId: l.defId, count: l.count })), pres: opts.centre, raccordMax: 400,
       // les boîtes des blueprints (champs, aires libres) et les conduites sont intouchables ;
       // les routes, elles, restent franchissables : planSlots les connaît comme routes
