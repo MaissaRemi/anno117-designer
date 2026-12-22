@@ -2,7 +2,7 @@ import type { BuildingDef } from "../model/types";
 import type { DefLookup } from "../engine/rules";
 import { cityStatusAttrs, economy, pickProducerInWorld, residentialChainExtended, tierByGuid, worldOf, goodName, type Tier } from "../economy/economy";
 import { devotionDeFoi, dieuParId, effetsDuDieu, nomDuDieu, productiviteDuDieu } from "../economy/dieux";
-import { compileTierEvaluator } from "../economy/needsModel";
+import { biensPrives, compileTierEvaluator } from "../economy/needsModel";
 import { prodRatePerMin, solve } from "../economy/solve";
 import { workforceGrant, type Difficulty } from "../economy/workforce";
 import { institutionDefs, SHRINE_TYPE } from "../economy/attributes";
@@ -104,6 +104,8 @@ export interface Commande {
   facteurEntretien?: number;
   /** Réglage de la partie : ouvriers donnés par le comptoir. Défaut `medium`. */
   ouvriersComptoir?: Difficulty;
+  /** Biens que ces maisons ne reçoivent pas, tant que leurs seuils de palier tiennent sans eux. */
+  privations?: string[];
   /** Fertilités et gisements déclarés de l'île (GUIDs). Absent ou vide : tous supposés présents. */
   fertilites?: string[];
   /**
@@ -212,12 +214,13 @@ export function nomenclature(commande: Commande, catalog: BuildingDef[], lookup:
   // Chaque palier se juge dans SA lignée : en Albion, les ouvriers natifs (Forgerons,
   // Aldermen) ne sont pas dans la lignée romanisée des Nobles. Un évaluateur par palier logé.
   const choix = commande.services ?? "minimal";
-  const evals = new Map<string, { chaine: Tier[]; ev: ReturnType<typeof compileTierEvaluator> }>();
+  const evals = new Map<string, { chaine: Tier[]; ev: ReturnType<typeof compileTierEvaluator>; prives: ReadonlySet<string> }>();
   const evalDe = (g: string) => {
     let e = evals.get(g);
     if (!e) {
       const ch = residentialChainExtended(g);
-      e = { chaine: ch, ev: compileTierEvaluator(ch, { goodsMet: true }) };
+      const prives = biensPrives(ch, commande.privations ?? []);
+      e = { chaine: ch, ev: compileTierEvaluator(ch, { goodsMet: true, prives }), prives };
       evals.set(g, e);
     }
     return e;
@@ -412,6 +415,7 @@ export function nomenclature(commande: Commande, catalog: BuildingDef[], lookup:
         region: commande.region, strictWorld: true,
         productivity: productiviteDe(m),
         plafonds: plafondsFertilite,
+        ...(commande.privations?.length ? { prives: (g: string) => evalDe(g).prives } : {}),
       },
     );
   };

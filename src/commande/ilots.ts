@@ -1121,7 +1121,7 @@ function disposer(
 
   let roadTiles: RoadTile[] = [];
   for (let c = 0; c < N; c++) if (route[c]) roadTiles.push({ x: c % W, y: (c / W) | 0 });
-  const optionsDe = evaluateurDeMaison(paliersDemandes, types);
+  const optionsDe = evaluateurDeMaison(paliersDemandes, types, commande.privations);
 
   // ─── PALIER DE CHAQUE MAISON, SELON LES SERVICES ACTIFS ─────────────────────────────
   const evaluer = (actifs: typeof services, quelles: typeof maisonB) => {

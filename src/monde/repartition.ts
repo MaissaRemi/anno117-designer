@@ -46,6 +46,8 @@ export interface OptionsRepartition {
   facteurEntretien?: number;
   /** Ouvriers donnés par le comptoir (réglage de la partie). Défaut `medium`. */
   ouvriersComptoir?: Difficulty;
+  /** Biens que les maisons d'ouvriers ne reçoivent pas (`Commande.privations`). */
+  privations?: string[];
 }
 
 /**
@@ -85,6 +87,7 @@ export function devisIle(ile: IleProductrice, objectif: BienDebit[], o: OptionsR
     ...(ile.dieu ? { dieu: ile.dieu } : {}),
     ...(o.facteurEntretien && o.facteurEntretien !== 1 ? { facteurEntretien: o.facteurEntretien } : {}),
     ...(o.ouvriersComptoir ? { ouvriersComptoir: o.ouvriersComptoir } : {}),
+    ...(o.privations?.length ? { privations: o.privations } : {}),
   }, o.catalog, o.lookup);
 }
 

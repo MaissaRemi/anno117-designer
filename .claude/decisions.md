@@ -202,3 +202,29 @@ documents datés de `docs/superpowers/`. Les plus récentes en premier.
   trancher sur les plans nus). Trois îles d'Albion gagnent 1 à 10 % d'habitants, mais
   celtic_large_07 perd 78 maisons au palier, medium_01 passe de 31 à 43 % de services en pâté, et
   le temps est multiplié par 2 à 3.
+
+## Le luxe qui manque n'est plus promis aux ouvriers (22/12/2026)
+
+La moitié de ce qui manquait au monde d'essai était réclamée par les ouvriers des îles de
+production : toges, bijoux, huîtres, au détriment de la ville. Le devis comptait pourtant leurs
+maisons pleines, comme si ces biens arrivaient. Désormais un bien en manque n'est plus compté pour
+une maison d'ouvriers si chacun des paliers qu'elle a franchis garde son seuil sans lui ; ses
+habitants et son argent baissent d'autant, et le devis loge des maisons en plus. Le calcul garde
+l'essai qui laisse le moins de manque. Les îles principales sont livrées avant les autres.
+
+Trois mondes, pose réelle, consommation Moyen, avant → après. « Argent réel » et « habitants
+réels » retirent ce que rapporteraient les biens qui n'arrivent pas (calcul de la sonde ; le
+bilan affiché, lui, suppose toujours tout livré) :
+
+| Monde | Ville servie | Déficits u/min | Argent affiché | Argent réel | Habitants réels |
+|---|---|---|---|---|---|
+| medium_01 + 4 grandes îles | 78 → 83 % | 55 → 39 | 45 043 → 40 087 | 25 687 → 27 305 | 25 963 → 29 408 |
+| medium_01 + 5 autres îles | 72 → 73 % | 92 → 38 | 47 912 → 35 490 | 23 818 → 19 139 | 24 033 → 24 400 |
+| small_06 + 2 grandes îles | 81 → 87 % | 13 → 5 | 11 133 → 10 310 | 6 992 → 8 283 | 9 853 → 10 670 |
+
+- **Limite** : le deuxième monde perd 20 % d'argent réel pour un point de demande servie ; ses
+  ouvriers manquent en échange de 8 u/min de biens au lieu de 62.
+- **Supposé, non vérifié en jeu** : une maison garde son palier quand un bien de ce palier n'arrive pas.
+- **Écarté : répartir la demande de la ville avant celle des ouvriers.** 88 % sur le premier monde,
+  mais 71 % sur le deuxième, et l'argent réel baisse sur les deux (19 469 et 11 311).
+- **Écarté : priver les ouvriers de tout le superflu**, même disponible : ville servie à 66 %.

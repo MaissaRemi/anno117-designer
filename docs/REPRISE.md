@@ -248,6 +248,12 @@ d'habitants en Albion ; mesures dans `.claude/decisions.md`. `VERSION_CALCUL` = 
 habitants par maison conformes à ce que le jeu enregistre (`.claude/GAME_MECHANICS.md`,
 [SAUVEGARDES]). Corrigé : cran « Très élevé » de la consommation, préréglage standard.
 
+**Répartition de la production** le même jour : un bien qui manque au monde n'est plus compté pour
+les maisons d'ouvriers dont le palier tient sans lui (`biensPrives`, `economy/needsModel.ts` ;
+boucle dans `monde/calcul.ts`), et les îles principales se servent d'abord. Monde d'essai : demande
+de la ville servie 78 → 83 %, déficits 55 → 39 u/min. Coût en argent et essais écartés :
+`.claude/decisions.md`.
+
 ## Ce qui reste à faire, par intérêt (12/11/2026)
 
 Feuille de route détaillée : `.claude/ROADMAP.md`.
@@ -292,8 +298,8 @@ chargés de produits finis).
    terre ne borne plus. Pistes : la côte des îles principales (voir plus haut) ; une côte
    comptée par type de bâtiment plutôt que partagée (non essayé : peut promettre plus que la
    côte ne tient).
-2. **Ouvriers des ateliers de luxe** : leurs biens de luxe alourdissent la demande ; le rendre
-   visible dans le résultat (part de la demande due aux ouvriers).
+2. ~~**Ouvriers des ateliers de luxe**~~ : fait le 22/12, le luxe qui manque n'est plus compté pour eux
+   (avertissement dans le résultat).
 3. **Navires** (étape 5 de la conception) : temps de trajet entre îles à partir des positions
    lues dans la sauvegarde, puis nombre de navires par flux.
 4. **Plan de développement par étapes** : dans quel ordre construire les îles.

@@ -47,6 +47,8 @@ export interface EvaluatorOptions {
   /** Services pris en compte ; absent = tous. Un service hors de cet ensemble est ignoré
    *  partout : il ne compte ni pour les seuils ni pour la capacité. */
   relevant?: Set<string>;
+  /** Biens NON livrés à ces maisons : ni points de besoin, ni habitants, ni argent. */
+  prives?: ReadonlySet<string>;
 }
 
 export interface TierEvaluator {
@@ -85,6 +87,39 @@ export interface TierEvaluator {
   evaluateAt(index: number, mask: number): TierReach | null;
   /** Attributs de cette même maison plafonnée. */
   attrsAt(index: number, mask: number): Readonly<Record<string, number>>;
+}
+
+/** Rangs des paliers par lesquels passe une maison pour arriver à chaque palier, dans SA lignée : en
+ *  Albion la chaîne étendue en mêle deux, le palier précédent de la liste n'est pas le parent. */
+function ancetresDe(chain: Tier[]): number[][] {
+  const ancetres: number[][] = [];
+  chain.forEach((t, k) => {
+    ancetres[k] = [];
+    chain.forEach((a, i) => {
+      if (i < k && t.residenceId && a.upgradesTo?.includes(t.residenceId)) ancetres[k].push(...ancetres[i], i);
+    });
+  });
+  return ancetres;
+}
+
+/**
+ * Parmi `privations` (la plus utile d'abord), les biens dont une maison du dernier palier de `chain`
+ * se passe SANS manquer un seuil : chaque ancêtre garde, par catégorie, de quoi le franchir avec ses
+ * seuls biens restants (ou tous ses biens, si les services doivent de toute façon compléter).
+ */
+export function biensPrives(chain: Tier[], privations: readonly string[]): Set<string> {
+  const prives = new Set<string>();
+  const ancetres = (ancetresDe(chain)[chain.length - 1] ?? []).map((i) => chain[i]);
+  for (const good of privations) {
+    prives.add(good);
+    const tient = ancetres.every((t) => Object.entries(t.upgradeThresholds || {}).every(([c, seuil]) => {
+      const biens = t.goods.filter((g) => g.category === c);
+      const somme = (l: typeof biens) => l.reduce((s, g) => s + (g.weight || 0), 0);
+      return somme(biens.filter((g) => !g.good || !prives.has(g.good))) >= Math.min(seuil, somme(biens));
+    }));
+    if (!tient) prives.delete(good);
+  }
+  return prives;
 }
 
 interface CompiledTier {
@@ -134,6 +169,7 @@ export function compileTierEvaluator(chain: Tier[], opts: EvaluatorOptions = {})
     let goodsCap = 0, goodsMoney = 0;
     if (goodsMet) {
       for (const g of tier.goods) {
+        if (g.good && opts.prives?.has(g.good)) continue;
         goodsScore[catOf(g.category)] += g.weight || 0;
         goodsCap += g.pop || 0;
         goodsMoney += g.money || 0;
@@ -171,15 +207,7 @@ export function compileTierEvaluator(chain: Tier[], opts: EvaluatorOptions = {})
     return { ok, cap, money };
   };
 
-  // les paliers par lesquels passe une maison pour arriver à k, dans SA lignée : en Albion la
-  // chaîne étendue mêle deux lignées, le palier précédent de la liste n'est pas le parent
-  const ancetres: number[][] = [];
-  chain.forEach((t, k) => {
-    ancetres[k] = [];
-    chain.forEach((a, i) => {
-      if (i < k && t.residenceId && a.upgradesTo?.includes(t.residenceId)) ancetres[k].push(...ancetres[i], i);
-    });
-  });
+  const ancetres = ancetresDe(chain);
   const atteignable = (k: number, mask: number): boolean => ancetres[k].every((a) => evalTier(compiled[a], mask).ok);
 
   const base = (): TierReach => {
@@ -212,7 +240,7 @@ export function compileTierEvaluator(chain: Tier[], opts: EvaluatorOptions = {})
       if (!from) return;
       for (const [k, v] of Object.entries(from)) acc[k] = (acc[k] ?? 0) + v;
     };
-    if (goodsMet) for (const g of t.goods) add(g.attrs);
+    if (goodsMet) for (const g of t.goods) if (!g.good || !opts.prives?.has(g.good)) add(g.attrs);
     for (const s of t.services) {
       if (!s.building) continue;
       const b = bitOf.get(s.building);

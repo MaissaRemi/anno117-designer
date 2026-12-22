@@ -479,7 +479,7 @@ export function disposerCarres(
 
   // ─── QUI HABITE OÙ ──────────────────────────────────────────────────────────────────
   const paliers = [...new Set(demandees.map((l) => l.defId))].map((id) => tierByGuid(economy.tiers.find((t) => t.residenceId === id)!.guid)!);
-  const options = evaluateurDeMaison(paliers, types)(types.map((t) => t.def.id));
+  const options = evaluateurDeMaison(paliers, types, commande.privations)(types.map((t) => t.def.id));
   const centre = {
     x: Math.round(ville.maisons.reduce((s, c) => s + (c % W), 0) / ville.maisons.length),
     y: Math.round(ville.maisons.reduce((s, c) => s + Math.floor(c / W), 0) / ville.maisons.length),

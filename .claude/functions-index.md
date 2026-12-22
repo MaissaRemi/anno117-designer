@@ -21,7 +21,7 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 ### `src/commande/comptes.ts`
 - `Option` (interface, L15) [2] : Ce que rend une maison habitée au palier `guid`.
 - `evaluateurDeMaison` (function, L25) [2] : Une option par palier DEMANDÉ, d'après les services qui couvrent la maison ; chacune jugée dans sa propre lignée : en A…
-- `compterVille` (function, L52) [2] : Comptes de la ville posée : `attribution` donne l'option de chaque maison, par `uid`.
+- `compterVille` (function, L53) [2] : Comptes de la ville posée : `attribution` donne l'option de chaque maison, par `uid`.
 ### `src/commande/couvrir.ts` — COUVRIR LES MAISONS D'UN SERVICE AU MOINDRE COÛT : quelles positions retenir parmi les candidates.
 - `Candidat` (interface, L7) [2]
 - `couvrirAuMoindreCout` (function, L22) [1]
@@ -42,14 +42,14 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `SURFACE_PAR_MAISON` (const, L33) [1] : Surface urbaine par maison, routes et services compris.
 - `LigneMaisons` (interface, L39) [1]
 - `ChoixServices` (type, L44) [1]
-- `Commande` (interface, L46) [18]
-- `LigneObjectif` (interface, L121) [1] : Un bien de l'objectif : demandé, et ce que l'île en produit (le reste est importé).
-- `ImportObjectif` (interface, L130) [1]
-- `RoleLigne` (type, L137) [0]
-- `LigneNomenclature` (interface, L139) [0]
-- `Nomenclature` (interface, L150) [4]
-- `copiesPourCouvrir` (function, L175) [2] : Copies d'un service à portée-rue pour couvrir une zone : pavage en diamants L1 de rayon effectif `portée − pas du peign…
-- `nomenclature` (function, L187) [24] : La nomenclature d'une commande.
+- `Commande` (interface, L46) [19]
+- `LigneObjectif` (interface, L123) [1] : Un bien de l'objectif : demandé, et ce que l'île en produit (le reste est importé).
+- `ImportObjectif` (interface, L132) [1]
+- `RoleLigne` (type, L139) [0]
+- `LigneNomenclature` (interface, L141) [0]
+- `Nomenclature` (interface, L152) [4]
+- `copiesPourCouvrir` (function, L177) [2] : Copies d'un service à portée-rue pour couvrir une zone : pavage en diamants L1 de rayon effectif `portée − pas du peign…
+- `nomenclature` (function, L189) [24] : La nomenclature d'une commande.
 ### `src/commande/planifier.ts`
 - `MainOeuvre` (interface, L20) [0]
 - `mainOeuvrePosee` (function, L28) [1] : La main-d'œuvre du plan POSÉ, par palier : ce que réclament les bâtiments posés, ce qu'offrent les maisons posées et le…
@@ -164,8 +164,9 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 ### `src/economy/needsModel.ts` — MODÈLE DE PALIER ET DE CAPACITÉ — la mécanique réelle d'Anno 117.
 - `TierReach` (interface, L34) [0]
 - `EvaluatorOptions` (interface, L44) [0]
-- `TierEvaluator` (interface, L52) [0]
-- `compileTierEvaluator` (function, L108) [8] : Compile un évaluateur pour une chaîne résidentielle donnée.
+- `TierEvaluator` (interface, L54) [0]
+- `biensPrives` (function, L110) [4] : Parmi `privations` (la plus utile d'abord), les biens dont une maison du dernier palier de `chain` se passe SANS manque…
+- `compileTierEvaluator` (function, L143) [8] : Compile un évaluateur pour une chaîne résidentielle donnée.
 ### `src/economy/resources.ts` — Ressources déclarées d'une île (saisie utilisateur — fertilités par-partie dans le jeu).
 - `ResourceProfile` (interface, L4) [2]
 - `emptyProfile` (const, L9) [1]
@@ -175,14 +176,14 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 ### `src/economy/solve.ts` — Maisons couvertes par défaut par un bâtiment de service (rayon d'influence).
 - `PopTarget` (interface, L6) [0]
 - `SolveOptions` (interface, L11) [1]
-- `TierProfile` (interface, L46) [0]
-- `ExtraDemand` (type, L54) [0] : Demande exogène de biens (GUID -> unités/min), ex: objectif de production.
-- `SolveResult` (interface, L56) [0]
-- `prodRatePerMin` (const, L77) [2]
-- `inputRatePerMin` (const, L82) [1]
-- `TierProfileOptions` (interface, L108) [0]
-- `buildTierProfile` (function, L118) [0] : Besoins RETENUS d'un tier (partagé solveur ↔ planificateur d'île) : tous, ou les rentables si optimizeNeeds.
-- `solve` (function, L148) [7] : Solveur point-fixe : population cible -> besoins (biens) -> bâtiments de production -> main-d'œuvre requise -> populati…
+- `TierProfile` (interface, L48) [0]
+- `ExtraDemand` (type, L56) [0] : Demande exogène de biens (GUID -> unités/min), ex: objectif de production.
+- `SolveResult` (interface, L58) [0]
+- `prodRatePerMin` (const, L79) [2]
+- `inputRatePerMin` (const, L84) [1]
+- `TierProfileOptions` (interface, L110) [0]
+- `buildTierProfile` (function, L120) [0] : Besoins RETENUS d'un tier (partagé solveur ↔ planificateur d'île) : tous, ou les rentables si optimizeNeeds.
+- `solve` (function, L150) [7] : Solveur point-fixe : population cible -> besoins (biens) -> bâtiments de production -> main-d'œuvre requise -> populati…
 ### `src/economy/uniques.ts` — UNICITÉ DES BÂTIMENTS — combien d'exemplaires d'un même `UniqueType` tiennent sur une île.
 - `SHRINE_PERMIT` (const, L23) [2] : Permis d'autel (produit 93771) — celui qui borne les sanctuaires de la divinité tutélaire.
 - `DEFAULT_PERMITS` (const, L39) [2] : PERMIS DÉTENUS par défaut, par GUID.
@@ -331,8 +332,8 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `ConseilPrincipale` (interface, L353) [1]
 - `conseillerPrincipales` (function, L373) [2] : CONSEILLER L'ÎLE PRINCIPALE (exigence E5)
 - `calculerMonde` (function, L392) [3]
-- `nomIle` (const, L676) [0] : Nom lisible d'une île de la configuration.
-- `nomPalier` (const, L677) [0]
+- `nomIle` (const, L699) [0] : Nom lisible d'une île de la configuration.
+- `nomPalier` (const, L700) [0]
 ### `src/monde/configuration.ts` — CONFIGURATION D'UN MONDE
 - `Propriete` (type, L21) [2] : À qui est l'île.
 - `PROPRIETES` (const, L22) [0]
@@ -372,18 +373,18 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `BienDebit` (interface, L21) [1]
 - `IleProductrice` (interface, L23) [2]
 - `OptionsRepartition` (interface, L38) [2]
-- `AUCUNE_FERTILITE` (const, L57) [0] : Les moteurs d'île lisent une liste de fertilités VIDE comme « tout est présent » (convention de « Remplir l'île », où l…
-- `fertilitesPourMoteur` (const, L58) [2]
-- `devisIle` (function, L80) [2] : Le devis d'une île pour un objectif : bâtiments, ouvriers, biens de leurs maisons, imports.
-- `terreDuDevis` (const, L92) [0] : Terre consommée par l'objectif : production et quartiers des ouvriers.
-- `besoinsDuDevis` (function, L96) [2] : Ce qu'il faut AUSSI fournir à l'île pour qu'elle tienne son objectif : les biens de ses ouvriers et les matières premiè…
-- `Repartition` (interface, L104) [0]
-- `BudgetsPris` (type, L114) [1] : Ce qu'une répartition précédente a déjà pris sur les îles (passe de rattrapage).
-- `cumulerBudgets` (function, L117) [2] : Cumule les budgets pris par deux répartitions successives.
-- `repartir` (function, L134) [3]
-- `nomDuBien` (const, L264) [1]
-- `SuggestionAchat` (interface, L268) [1]
-- `suggererAchats` (function, L290) [1] : Les îles à acheter qui couvriraient le plus de ce qui manque — choisies l'une après l'autre : la deuxième est jugée sur…
+- `AUCUNE_FERTILITE` (const, L59) [0] : Les moteurs d'île lisent une liste de fertilités VIDE comme « tout est présent » (convention de « Remplir l'île », où l…
+- `fertilitesPourMoteur` (const, L60) [2]
+- `devisIle` (function, L82) [2] : Le devis d'une île pour un objectif : bâtiments, ouvriers, biens de leurs maisons, imports.
+- `terreDuDevis` (const, L95) [0] : Terre consommée par l'objectif : production et quartiers des ouvriers.
+- `besoinsDuDevis` (function, L99) [2] : Ce qu'il faut AUSSI fournir à l'île pour qu'elle tienne son objectif : les biens de ses ouvriers et les matières premiè…
+- `Repartition` (interface, L107) [1]
+- `BudgetsPris` (type, L117) [1] : Ce qu'une répartition précédente a déjà pris sur les îles (passe de rattrapage).
+- `cumulerBudgets` (function, L120) [2] : Cumule les budgets pris par deux répartitions successives.
+- `repartir` (function, L137) [3]
+- `nomDuBien` (const, L267) [1]
+- `SuggestionAchat` (interface, L271) [1]
+- `suggererAchats` (function, L293) [1] : Les îles à acheter qui couvriraient le plus de ce qui manque — choisies l'une après l'autre : la deuxième est jugée sur…
 
 ## src/monde/sauvegarde
 

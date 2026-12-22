@@ -9,7 +9,7 @@ import type { CommandeRequete } from "../commande/planifierWorker";
 import type { ResultatCommande } from "../commande/planifier";
 import { FACTEUR_CONSOMMATION, FACTEUR_ENTRETIEN, FACTEUR_TAXE, palierParDefaut, provinceDe, type ConfigurationMonde, type IleDuMonde } from "./configuration";
 import {
-  besoinsDuDevis, cumulerBudgets, devisIle, fertilitesPourMoteur, nomDuBien, repartir, suggererAchats,
+  besoinsDuDevis, cumulerBudgets, devisIle, fertilitesPourMoteur, nomDuBien, repartir, suggererAchats, type Repartition,
   type BienDebit, type BudgetsPris, type IleProductrice, type OptionsRepartition, type SuggestionAchat,
 } from "./repartition";
 
@@ -471,14 +471,34 @@ export async function calculerMonde(c: ConfigurationMonde, o: OptionsCalcul): Pr
   const mines = new Map<string, number>();
   for (const i of principalesFinales) ajouter(mines, i.produit);
   const iles: IleCalculee[] = [...principalesFinales];
-  const { rep, stable } = repartirTout(mines);
+  let { rep, stable } = repartirTout(mines);
+  // PAS DE SUPERFLU PROMIS AUX OUVRIERS QUAND IL MANQUE. Leurs maisons réclamaient au monde des toges
+  // et des bijoux qu'il ne sait pas fournir, au détriment de la ville. Un bien en manque n'est plus
+  // compté pour celles dont le palier tient sans lui ; on recommence, et on garde le moindre manque.
+  const manqueDe = (r: Repartition) => r.nonCouvert.reduce((t, x) => t + x.parMinute, 0);
+  let privations: string[] = [];
+  let dernier = rep;
+  for (let tour = 0; tour < 6; tour++) {
+    const essai = [...new Set([...(opts.privations ?? []), ...dernier.nonCouvert.map((x) => x.good)])];
+    if (essai.length === (opts.privations?.length ?? 0)) break;
+    opts.privations = essai;
+    const r = repartirTout(mines);
+    dernier = r.rep;
+    if (manqueDe(r.rep) < manqueDe(rep)) { ({ rep, stable } = r); privations = essai; }
+  }
+  opts.privations = privations;
+  const prives = privations.filter((g) => economy.tiers.some((t) => t.goods.some((x) => x.good === g)));
+  if (prives.length) {
+    avertissements.push(`Le monde manque de ${prives.map(nomDuBien).join(", ")} : ces biens ne sont pas comptés`
+      + " pour les maisons d'ouvriers des îles de production dont le palier tient sans eux");
+  }
   if (!stable) avertissements.push("La répartition n'a pas convergé en cinq tours : les besoins des îles de production sont approchés");
 
   // ─── 3. POSE RÉELLE, PUIS UN RATTRAPAGE ─────────────────────────────────────────────
   const affectation = new Map(Object.entries(rep.affectation));
   const empreinteProd = (p: IleProductrice) => JSON.stringify({
     v: VERSION_CALCUL, n: o.catalog.length, i: c.iles.find((x) => x.cle === p.cle)!.ileId, e: c.iles.find((x) => x.cle === p.cle)!.emplacementsInactifs,
-    f: p.fertilites, d: p.dieu, ...reglagesProd, a: affectation.get(p.cle),
+    f: p.fertilites, d: p.dieu, ...reglagesProd, ...(privations.length ? { p: privations } : {}), a: affectation.get(p.cle),
   });
   const empreintes = new Map<string, string>();
   const poser = async (cles: string[]) => {
@@ -507,6 +527,7 @@ export async function calculerMonde(c: ConfigurationMonde, o: OptionsCalcul): Pr
           ...(p.dieu ? { dieu: p.dieu } : {}),
           ...(kEntretien !== 1 ? { facteurEntretien: kEntretien } : {}),
           ...comptoir,
+          ...(privations.length ? { privations } : {}),
         },
       });
       recalculees++;
@@ -598,6 +619,8 @@ export async function calculerMonde(c: ConfigurationMonde, o: OptionsCalcul): Pr
   };
   for (const i of iles) { noter(offre, i.cle, i.produit); noter(besoin, i.cle, i.consomme); }
   const flux: Flux[] = [];
+  // les îles principales se servent d'abord : c'est pour elles que le monde produit
+  const villes = new Set(principales.map((i) => i.cle));
   const deficits: Deficit[] = [];
   const surplus = new Map<string, number>();
   /** Pourquoi ce bien manque : ce que dit la répartition, sinon l'île qui n'a pas tenu sa pose. */
@@ -620,7 +643,7 @@ export async function calculerMonde(c: ConfigurationMonde, o: OptionsCalcul): Pr
       if (pris > 0) { prod.set(cle, p - pris); cons.set(cle, v - pris); }
     }
     const producteurs = [...prod].filter(([, v]) => v > 0.005).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-    for (const [vers, v0] of [...cons].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))) {
+    for (const [vers, v0] of [...cons].sort((a, b) => +villes.has(b[0]) - +villes.has(a[0]) || b[1] - a[1] || a[0].localeCompare(b[0]))) {
       let v = v0;
       for (const p of producteurs) {
         if (v <= 0.005) break;

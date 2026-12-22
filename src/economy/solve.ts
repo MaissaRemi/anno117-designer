@@ -41,6 +41,8 @@ export interface SolveOptions {
    * matière dont elle n'a ni la fertilité ni assez d'emplacements (`commande/nomenclature.ts`).
    */
   plafonds?: Record<string, number>;
+  /** Biens non livrés aux maisons d'un palier (`biensPrives`, `needsModel.ts`) : hors de la demande. */
+  prives?: (tierGuid: string) => ReadonlySet<string>;
 }
 
 export interface TierProfile {
@@ -182,7 +184,7 @@ export function solve(targets: PopTarget[], opts: SolveOptions, extraDemand: Ext
       // lieu de `houses` — un seul point de bascule, le reste de la cascade suit.
       const consumers = opts.consumptionUnit === "resident" ? p : houses;
       for (const g of pr.goods) {
-        if (!g.good) continue;
+        if (!g.good || opts.prives?.(tier.guid).has(g.good)) continue;
         demand[g.good] = (demand[g.good] || 0) + consumers * g.rate;
         noteRegion(g.good, worldOf(tier.region));
       }

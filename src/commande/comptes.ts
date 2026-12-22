@@ -1,6 +1,6 @@
 import type { BuildingDef, PlacedBuilding } from "../model/types";
 import { cityStatusAttrs, economy, effectOf, residentialChainExtended, tierByGuid } from "../economy/economy";
-import { compileTierEvaluator } from "../economy/needsModel";
+import { biensPrives, compileTierEvaluator } from "../economy/needsModel";
 import { VITAL_ATTRS } from "../economy/attributes";
 import { verdictViable } from "../optimizer/viability";
 import type { Nomenclature } from "./nomenclature";
@@ -24,10 +24,11 @@ type Tier = NonNullable<ReturnType<typeof tierByGuid>>;
  */
 export function evaluateurDeMaison(
   paliers: readonly Tier[], types: readonly { def: BuildingDef; institution: boolean }[],
+  privations: readonly string[] = [],
 ): (couvrants: readonly string[]) => Option[] {
   const evals = paliers.map((t) => {
     const chaine = residentialChainExtended(t.guid);
-    return { t, chaine, ev: compileTierEvaluator(chaine, { goodsMet: true }) };
+    return { t, chaine, ev: compileTierEvaluator(chaine, { goodsMet: true, prives: biensPrives(chaine, privations) }) };
   });
   const insts = types.filter((t) => t.institution).map((t) => ({ id: t.def.id, fx: effectOf(t.def.id) }));
   return (couvrants) => evals.flatMap(({ t, chaine, ev }): Option[] => {

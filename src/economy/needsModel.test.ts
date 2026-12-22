@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import rawCatalog from "../data/catalog.generated.json";
 import { economy, residentialChain, residentialChainExtended, type Tier } from "./economy";
-import { compileTierEvaluator } from "./needsModel";
+import { biensPrives, compileTierEvaluator } from "./needsModel";
 
 /**
  * Tests de FIDÉLITÉ AUX RÈGLES DU JEU, dérivés directement de `economy.generated.json`.
@@ -134,5 +134,25 @@ describe("compileTierEvaluator — palier atteint", () => {
   it("mémoïsation : même masque → même objet (chemin chaud des moteurs)", () => {
     const m = maskOf(ev, ev.serviceIds.slice(0, 3));
     expect(ev.evaluate(m)).toBe(ev.evaluate(m));
+  });
+});
+
+describe("biensPrives : ce dont une maison se passe sans perdre son palier", () => {
+  it("un Equite se passe des biens de son seul palier, pas de ce qui l'a fait monter", () => {
+    const equites = residentialChainExtended(tierByName("Equites").guid);
+    const guid = (nom: string) => Object.keys(economy.goodNames).find((g) => economy.goodNames[g] === nom)!;
+    expect([...biensPrives(equites, [guid("Toges"), guid("Verres précieux")])]).toEqual([guid("Toges"), guid("Verres précieux")]);
+    // privé de tout : chaque ancêtre garde de quoi franchir son seuil, par catégorie
+    const prives = biensPrives(equites, equites.flatMap((t) => t.goods.map((g) => g.good!)));
+    for (const t of equites.slice(0, -1)) {
+      for (const [c, seuil] of Object.entries(t.upgradeThresholds)) {
+        const biens = t.goods.filter((g) => g.category === c);
+        const somme = (l: typeof biens) => l.reduce((s, g) => s + g.weight, 0);
+        expect(somme(biens.filter((g) => !prives.has(g.good!))), `${t.name} ${c}`).toBeGreaterThanOrEqual(Math.min(seuil, somme(biens)));
+      }
+    }
+    // la capacité suit : une maison sans toges loge moins de monde
+    const ev = compileTierEvaluator(equites, { goodsMet: true, prives: new Set([guid("Toges")]) });
+    expect(ev.reference(equites.length - 1).cap).toBeLessThan(compileTierEvaluator(equites, { goodsMet: true }).reference(equites.length - 1).cap);
   });
 });
