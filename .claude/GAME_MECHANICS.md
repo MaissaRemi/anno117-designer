@@ -547,7 +547,10 @@ Détail, mesures et code : `docs/REPRISE.md`. Verdicts comme plus haut.
 - **[FICHIERS]** `Taxes/LandTaxFactor` : Spare (absent, ×1), Medium 1,5, Plenty 2.
   C'est la TAXE FONCIÈRE (« Land Taxes ») : elle multiplie `LandTaxPerRegion`, un montant par
   île selon sa taille (Latium / Albion : Small 25/20, Medium 50/40, Large et XL 100/80,
-  Continental 300/240), pas l'argent des maisons. Non appliquée par l'outil.
+  Continental 300/240), pas l'argent des maisons.
+- **[SAUVEGARDES, 22/12/2026]** Elle est prélevée par MINUTE et par île possédée, selon la taille du
+  nom de l'île : lu dans `MetaMoneyManager/…/MoneyByCategoryData` (15e catégorie), joueurs et
+  rivaux de neuf parties. Toutes à impôts Spare : ×1,5 et ×2 ne sont lus que dans les fichiers.
 - **[FICHIERS]** Préréglage Medium (141149) : tout en Medium, sauf la consommation, en High ; profils humains `AvailableHumans` : 41,
   600069, 600070, 42 (Profile_Human_00 à 03).
 

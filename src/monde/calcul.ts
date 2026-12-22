@@ -7,7 +7,7 @@ import { economy, priceOf, tierByGuid, upkeepOf } from "../economy/economy";
 import type { IslandPlanRequest, IslandPlanResult } from "../optimizer/islandPlan";
 import type { CommandeRequete } from "../commande/planifierWorker";
 import type { ResultatCommande } from "../commande/planifier";
-import { FACTEUR_CONSOMMATION, FACTEUR_ENTRETIEN, palierParDefaut, provinceDe, type ConfigurationMonde, type IleDuMonde } from "./configuration";
+import { FACTEUR_CONSOMMATION, FACTEUR_ENTRETIEN, FACTEUR_TAXE, palierParDefaut, provinceDe, type ConfigurationMonde, type IleDuMonde } from "./configuration";
 import {
   besoinsDuDevis, cumulerBudgets, devisIle, fertilitesPourMoteur, nomDuBien, repartir, suggererAchats,
   type BienDebit, type BudgetsPris, type IleProductrice, type OptionsRepartition, type SuggestionAchat,
@@ -83,7 +83,8 @@ export interface ResultatMonde {
   iles: IleCalculee[];
   flux: Flux[];
   deficits: Deficit[];
-  bilan: { habitants: number; argent: number; maisons: number; surplus: BienDebit[] };
+  /** `argent` : taxe foncière déduite. `taxe` absente d'un résultat calculé avant qu'elle soit comptée. */
+  bilan: { habitants: number; argent: number; taxe?: number; maisons: number; surplus: BienDebit[] };
   /** Îles achetables qui couvriraient le plus de ce qui manque. */
   suggestions?: SuggestionAchat[];
   /** Îles reprises du calcul précédent, et îles recalculées. */
@@ -240,27 +241,39 @@ export function sansEmplacementsInactifs(g: GridShape, inactifs: readonly string
 const facteurs = (c: ConfigurationMonde) => ({
   kConso: FACTEUR_CONSOMMATION[c.reglages.consommation] ?? 1,
   kEntretien: FACTEUR_ENTRETIEN[c.reglages.entretien] ?? 1,
+  // absent au cran par défaut des moteurs : les empreintes des mondes déjà calculés restent valables
+  comptoir: c.reglages.ouvriersComptoir === "medium" ? {} : { ouvriersComptoir: c.reglages.ouvriersComptoir },
 });
+
+const TAILLES: Record<string, string> = { small: "Small", medium: "Medium", large: "Large", extralarge: "XL", continental: "Continental" };
+/**
+ * Taxe foncière d'une île, par minute, au cran Faible. La taille est celle du nom de l'île : vérifié
+ * sur la comptabilité de neuf sauvegardes (22/12/2026), tous joueurs et rivaux.
+ */
+export function taxeFonciere(ile: Pick<IleDuMonde, "ileId">): number {
+  const taille = /island_([a-z]+)_/.exec(ile.ileId)?.[1] ?? "";
+  return economy.landTax[provinceDe(ile)]?.[TAILLES[taille]] ?? 0;
+}
 
 /** Empreinte des entrées d'une île principale : son plan ne change que si elles changent. */
 function empreintePrincipale(c: ConfigurationMonde, ile: IleDuMonde, catalog: BuildingDef[]): string {
-  const { kConso, kEntretien } = facteurs(c);
+  const { kConso, kEntretien, comptoir } = facteurs(c);
   return JSON.stringify({
     v: VERSION_CALCUL, n: catalog.length, i: ile.ileId, tierGuid: ile.palier ?? palierParDefaut(provinceDe(ile)),
-    f: ile.fertilites, d: ile.dieu, o: c.reglages.objectif, r: c.reglages.routes, e: ile.emplacementsInactifs, k: kConso, m: kEntretien,
+    f: ile.fertilites, d: ile.dieu, o: c.reglages.objectif, r: c.reglages.routes, e: ile.emplacementsInactifs, k: kConso, m: kEntretien, ...comptoir,
   });
 }
 
 /** Planifie une île en île principale : des maisons, tous les services, l'objectif de la partie. */
 async function planifierPrincipale(c: ConfigurationMonde, ile: IleDuMonde, grid: GridShape, o: OptionsCalcul): Promise<IleCalculee> {
-  const { kConso, kEntretien } = facteurs(c);
+  const { kConso, kEntretien, comptoir } = facteurs(c);
   const f = ile.fertilites;
   const r = await o.executeurs.principale({
     catalog: o.catalog, grid, tierGuid: ile.palier ?? palierParDefaut(provinceDe(ile)),
     coverageFloor: 0.8, needMode: "all", objectif: c.reglages.objectif, roadType: c.reglages.routes,
     // une mine ne se pose que sur un gisement déclaré : sans fertilité cochée, aucune
     exploitSlots: !!f?.length, ...(f?.length ? { islandFertilities: f } : {}),
-    ...(ile.dieu ? { dieu: ile.dieu } : {}), devotionSelonFoi: true,
+    ...(ile.dieu ? { dieu: ile.dieu } : {}), devotionSelonFoi: true, ...comptoir,
   });
   const produit = new Map<string, number>();
   for (const e of r.exploited) if (e.served) produit.set(e.good, (produit.get(e.good) ?? 0) + e.perMin);
@@ -394,9 +407,9 @@ export async function calculerMonde(c: ConfigurationMonde, o: OptionsCalcul): Pr
   let reutilisees = 0, recalculees = 0;
   // RÉGLAGES DE LA PARTIE. Les données extraites sont au cran Faible : la consommation multiplie
   // les biens des maisons, l'entretien l'argent d'entretien et la main-d'œuvre des bâtiments.
-  const { kConso, kEntretien } = facteurs(c);
+  const { kConso, kEntretien, comptoir } = facteurs(c);
   const reglagesProd = {
-    routes: c.reglages.routes, productiviteGlobale: c.reglages.productiviteGlobale, consommation: kConso, facteurEntretien: kEntretien,
+    routes: c.reglages.routes, productiviteGlobale: c.reglages.productiviteGlobale, consommation: kConso, facteurEntretien: kEntretien, ...comptoir,
   };
 
   // ─── 1. ÎLES PRINCIPALES ────────────────────────────────────────────────────────────
@@ -493,6 +506,7 @@ export async function calculerMonde(c: ConfigurationMonde, o: OptionsCalcul): Pr
           ...(c.reglages.productiviteGlobale ? { productivite: { globale: c.reglages.productiviteGlobale } } : {}),
           ...(p.dieu ? { dieu: p.dieu } : {}),
           ...(kEntretien !== 1 ? { facteurEntretien: kEntretien } : {}),
+          ...comptoir,
         },
       });
       recalculees++;
@@ -638,6 +652,7 @@ export async function calculerMonde(c: ConfigurationMonde, o: OptionsCalcul): Pr
     )
     : [];
 
+  const taxe = Math.round(miennes.reduce((s, i) => s + taxeFonciere(i), 0) * (FACTEUR_TAXE[c.reglages.taxe] ?? 1));
   return {
     calculeLe: new Date().toISOString(),
     iles,
@@ -645,7 +660,8 @@ export async function calculerMonde(c: ConfigurationMonde, o: OptionsCalcul): Pr
     deficits,
     bilan: {
       habitants: Math.round(iles.reduce((s, i) => s + i.habitants, 0)),
-      argent: Math.round(iles.reduce((s, i) => s + (i.argent ?? 0), 0)),
+      argent: Math.round(iles.reduce((s, i) => s + (i.argent ?? 0), 0)) - taxe,
+      taxe,
       maisons: iles.reduce((s, i) => s + i.maisons, 0),
       surplus: versListe(surplus),
     },

@@ -302,9 +302,8 @@ chargés de produits finis).
 6. **Réglages dans les outils d'une île** : « Remplir l'île » et « Île de production » sont au
    cran Faible ; une partie standard (Moyen) consomme 25 % de plus et demande 22 % de
    main-d'œuvre et d'entretien en plus.
-7. **Taxe foncière** (`SetupTaxes` × `LandTaxPerRegion`) : 20 à 300 par île selon sa taille, ×1 à
-   ×2 selon la partie ; absente du bilan d'argent. De même, le comptoir est toujours compté au
-   cran Moyen (`SetupDistributionWorkforce`) : 50 ouvriers au niveau 3, 65 au cran Plenty.
+7. ~~**Taxe foncière et ouvriers du comptoir**~~ : fait le 22/12 dans le calcul du monde (réglages lus
+   à l'import ; une configuration importée avant est au cran Moyen, la réimporter ou la régler).
 8. **Reconnaissance par la minimap** : mise de côté par Rémi (voir la section de l'import).
 9. **Noms des villes** dans l'import (`CityNameGuid`).
 

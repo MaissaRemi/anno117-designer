@@ -4,7 +4,7 @@ import { cityStatusAttrs, economy, pickProducerInWorld, residentialChainExtended
 import { devotionDeFoi, dieuParId, effetsDuDieu, nomDuDieu, productiviteDuDieu } from "../economy/dieux";
 import { compileTierEvaluator } from "../economy/needsModel";
 import { prodRatePerMin, solve } from "../economy/solve";
-import { workforceGrant } from "../economy/workforce";
+import { workforceGrant, type Difficulty } from "../economy/workforce";
 import { institutionDefs, SHRINE_TYPE } from "../economy/attributes";
 import { candidateRecipes } from "../optimizer/recipes";
 import { pickKontorDef } from "../optimizer/kontor";
@@ -102,6 +102,8 @@ export interface Commande {
    * main-d'œuvre). Les données extraites sont au cran Faible (100 %). Défaut 1.
    */
   facteurEntretien?: number;
+  /** Réglage de la partie : ouvriers donnés par le comptoir. Défaut `medium`. */
+  ouvriersComptoir?: Difficulty;
   /** Fertilités et gisements déclarés de l'île (GUIDs). Absent ou vide : tous supposés présents. */
   fertilites?: string[];
   /**
@@ -423,7 +425,7 @@ export function nomenclature(commande: Commande, catalog: BuildingDef[], lookup:
   // à son palier. Si un palier ouvrier n'est pas ouvert, sa recette minimale rejoint les
   // services, et l'on recommence — sauf liste explicite du joueur, qui est respectée et signalée.
   const kontor = pickKontorDef(catalog, commande.region);
-  const offreComptoir = workforceGrant(kontor?.id);
+  const offreComptoir = workforceGrant(kontor?.id, commande.ouvriersComptoir);
   const ouvriers = new Map<string, number>();
   let lignesServices: LigneNomenclature[] = [];
   let lignesInstitutions: LigneNomenclature[] = [];

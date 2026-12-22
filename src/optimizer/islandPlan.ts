@@ -17,7 +17,7 @@ import { blockMountains, needsWater, planWater, type WaterConsumerReport, type W
 import { connectKontor, keepMainLandmass, pickKontorDef, repairRoadConnectivity, reserveKontor } from "./kontor";
 import { planSlots, type ExploitedSlot } from "./slotPlan";
 import { WorkforceLedger } from "./workforceLedger";
-import { workforceGrant } from "../economy/workforce";
+import { workforceGrant, type Difficulty } from "../economy/workforce";
 import { netOf, planLocalProduction, type LocalWorkshop } from "./localProd";
 import { regionOfIsland } from "../data/islands";
 // LA RÈGLE DE VIABILITÉ NE VIT QU'À UN ENDROIT (cf. `viability.ts`) : le verdict tolérant et
@@ -50,6 +50,8 @@ export interface IslandPlanRequest {
    *  d'eau n'a PAS consommés : mines, carrières, argile… plus les entrepôts nécessaires
    *  pour que leur production sorte. L'eau reste prioritaire. Défaut false. */
   exploitSlots?: boolean;
+  /** Réglage de la partie : ouvriers donnés par le comptoir. Défaut `medium`. */
+  ouvriersComptoir?: Difficulty;
   /** Produire une partie des biens SUR L'ÎLE au lieu de tout importer. Les ateliers sont
    *  posés tant que le bilan d'attributs de l'île reste positif — le surplus de Santé et
    *  d'Argent est exactement le budget qu'ils dépensent. Défaut false. */
@@ -1216,7 +1218,7 @@ export function planIslandImport(
     // guichet : ils sont facturés en bloc, sans droit de refus. C'est la seule source de
     // déficit préexistant que le devis doive tolérer.
     const aliveUids = new Set(buildings.map((b) => b.uid));
-    const grants = workforceGrant(kontorDef?.id);
+    const grants = workforceGrant(kontorDef?.id, req.ouvriersComptoir);
     const ledger = new WorkforceLedger(
       (dist.plots ?? []).filter((p) => aliveUids.has(p.uid)), grants, islandRegion,
     );

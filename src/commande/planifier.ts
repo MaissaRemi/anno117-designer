@@ -9,7 +9,7 @@ import { disposerQuartiers } from "./ilots";
 import { disposerCarres } from "./carres";
 import { disposerProduction, type PlanProduction } from "./production";
 import { economy, tierByGuid, upkeepOf } from "../economy/economy";
-import { workforceGrant } from "../economy/workforce";
+import { workforceGrant, type Difficulty } from "../economy/workforce";
 
 /** L'entretien se compte sur les bâtiments réellement posés, comme pour une île principale. */
 function argentDe(impots: number, buildings: Layout["buildings"]): Argent {
@@ -27,11 +27,12 @@ export interface MainOeuvre { demande: Record<string, number>; offre: Record<str
  */
 export function mainOeuvrePosee(
   buildings: Layout["buildings"], habitantsParPalier: Record<string, number>, facteurEntretien = 1,
+  ouvriersComptoir?: Difficulty,
 ): MainOeuvre {
   const demande: Record<string, number> = {}, offre: Record<string, number> = {}, manque: Record<string, number> = {};
   for (const b of buildings) {
     for (const w of economy.buildingWorkforce[b.defId] ?? []) demande[w.tier] = (demande[w.tier] ?? 0) + w.amount * facteurEntretien;
-    for (const [g, n] of Object.entries(workforceGrant(b.defId))) offre[g] = (offre[g] ?? 0) + n;
+    for (const [g, n] of Object.entries(workforceGrant(b.defId, ouvriersComptoir))) offre[g] = (offre[g] ?? 0) + n;
   }
   for (const [g, pop] of Object.entries(habitantsParPalier)) offre[g] = (offre[g] ?? 0) + pop * (tierByGuid(g)?.factor ?? 0);
   for (const [g, d] of Object.entries(demande)) {
@@ -155,7 +156,7 @@ export function planifierCommande(
 
   // La main-d'œuvre se lit sur ce qui est posé. « Loger » promettait de la loger : ce qui manque
   // est un manque du plan ; « signaler » demandait seulement de le dire.
-  const mainOeuvre = mainOeuvrePosee(layout.buildings, q.habitantsParPalier, commande.facteurEntretien);
+  const mainOeuvre = mainOeuvrePosee(layout.buildings, q.habitantsParPalier, commande.facteurEntretien, commande.ouvriersComptoir);
   const avertissements = [...q.avertissements, ...p.avertissements];
   for (const [g, m] of Object.entries(mainOeuvre.manque)) {
     const texte = `Main-d'œuvre ${tierByGuid(g)?.name ?? g} : ${m} manquante(s) pour ce qui est posé (${Math.round(mainOeuvre.offre[g] ?? 0)} pour ${Math.round(mainOeuvre.demande[g])})`;

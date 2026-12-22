@@ -1,5 +1,6 @@
 import { islandById, regionOfIsland, type WorldRegion } from "../data/islands";
 import { economy, tierByGuid, worldOf } from "../economy/economy";
+import type { Difficulty } from "../economy/workforce";
 import { dieuParId } from "../economy/dieux";
 import type { RoadType } from "../engine/roads";
 import type { ResultatMonde } from "./calcul";
@@ -72,6 +73,12 @@ export const FACTEUR_CONSOMMATION: Record<CranConsommation, number> = { faible: 
 /** `DifficultySettings/Maintenance/MaintenancePercentage` : argent ET main-d'œuvre d'entretien. */
 export const FACTEUR_ENTRETIEN: Record<Cran, number> = { faible: 1, moyen: 1.22, eleve: 1.4 };
 
+/** `DifficultySettings/Taxes/LandTaxFactor` : la taxe foncière de chaque île possédée. */
+export const FACTEUR_TAXE: Record<Cran, number> = { faible: 1, moyen: 1.5, eleve: 2 };
+/** `DCDistributionWorkforce` (0 à 2) : les ouvriers que donne le comptoir. */
+export const OUVRIERS_COMPTOIR: readonly Difficulty[] = ["plenty", "medium", "spare"];
+export const LIBELLES_OUVRIERS_COMPTOIR: Record<Difficulty, string> = { plenty: "Beaucoup", medium: "Moyen", spare: "Peu" };
+
 export interface ReglagesMonde {
   objectif: ObjectifPrincipale;
   routes: RoadType;
@@ -80,9 +87,11 @@ export interface ReglagesMonde {
   /** Réglages de la partie (lus dans une sauvegarde) ; défaut : le préréglage standard (GUID 141149). */
   consommation: CranConsommation;
   entretien: Cran;
+  taxe: Cran;
+  ouvriersComptoir: Difficulty;
 }
 export const reglagesParDefaut = (): ReglagesMonde => ({
-  objectif: "argent", routes: "pavee", productiviteGlobale: 0, consommation: "eleve", entretien: "moyen",
+  objectif: "argent", routes: "pavee", productiviteGlobale: 0, consommation: "eleve", entretien: "moyen", taxe: "moyen", ouvriersComptoir: "medium",
 });
 
 export interface ConfigurationMonde {
@@ -172,6 +181,8 @@ export function normaliserConfiguration(brut: unknown): ConfigurationMonde | nul
       ? Math.max(-90, Math.min(500, g.productiviteGlobale)) : 0,
     consommation: CRANS_CONSOMMATION.includes(g.consommation as CranConsommation) ? (g.consommation as CranConsommation) : defaut.consommation,
     entretien: CRANS.includes(g.entretien as Cran) ? (g.entretien as Cran) : defaut.entretien,
+    taxe: CRANS.includes(g.taxe as Cran) ? (g.taxe as Cran) : defaut.taxe,
+    ouvriersComptoir: OUVRIERS_COMPTOIR.includes(g.ouvriersComptoir as Difficulty) ? (g.ouvriersComptoir as Difficulty) : defaut.ouvriersComptoir,
   };
   // le résultat d'un calcul n'est gardé que s'il a sa forme : un fichier abîmé ne doit pas
   // faire tomber l'écran qui l'affiche

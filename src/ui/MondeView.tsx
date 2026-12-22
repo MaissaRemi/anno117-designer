@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { useStore } from "../state/store";
+import type { Difficulty } from "../economy/workforce";
 import { islandById, WORLDS } from "../data/islands";
 import { dieux, nomDuDieu } from "../economy/dieux";
 import {
-  CRANS, CRANS_CONSOMMATION, LIBELLES_CRAN, LIBELLES_OBJECTIF, LIBELLES_PROPRIETE, type Cran, type CranConsommation, nouvelleConfiguration, palierParDefaut, paliersDeLaProvince, provinceDe,
+  CRANS, CRANS_CONSOMMATION, OUVRIERS_COMPTOIR, LIBELLES_CRAN, LIBELLES_OUVRIERS_COMPTOIR, LIBELLES_OBJECTIF, LIBELLES_PROPRIETE, type Cran, type CranConsommation, nouvelleConfiguration, palierParDefaut, paliersDeLaProvince, provinceDe,
   type ConfigurationMonde, type IleDuMonde, type ObjectifPrincipale,
 } from "../monde/configuration";
 import { fertilitesLisibles } from "../monde/fertilites";
@@ -241,6 +242,18 @@ export function MondeView() {
                   <span>Entretien (partie)</span>
                   <select value={c.reglages.entretien} onChange={(e) => modifier((x) => ({ ...x, reglages: { ...x.reglages, entretien: e.target.value as Cran } }))}>
                     {CRANS.map((k) => <option key={k} value={k}>{LIBELLES_CRAN[k]}</option>)}
+                  </select>
+                </label>
+                <label className="field" title="Réglage de la partie : Faible ×1, Moyen ×1,5, Élevé ×2 sur la taxe que coûte chaque île possédée, selon sa taille. Lu dans la sauvegarde à l'import.">
+                  <span>Taxe foncière (partie)</span>
+                  <select value={c.reglages.taxe} onChange={(e) => modifier((x) => ({ ...x, reglages: { ...x.reglages, taxe: e.target.value as Cran } }))}>
+                    {CRANS.map((k) => <option key={k} value={k}>{LIBELLES_CRAN[k]}</option>)}
+                  </select>
+                </label>
+                <label className="field" title="Réglage de la partie : les ouvriers que donne le comptoir de chaque île. Lu dans la sauvegarde à l'import.">
+                  <span>Ouvriers du comptoir (partie)</span>
+                  <select value={c.reglages.ouvriersComptoir} onChange={(e) => modifier((x) => ({ ...x, reglages: { ...x.reglages, ouvriersComptoir: e.target.value as Difficulty } }))}>
+                    {OUVRIERS_COMPTOIR.map((k) => <option key={k} value={k}>{LIBELLES_OUVRIERS_COMPTOIR[k]}</option>)}
                   </select>
                 </label>
               </div>

@@ -43,23 +43,23 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `LigneMaisons` (interface, L39) [1]
 - `ChoixServices` (type, L44) [1]
 - `Commande` (interface, L46) [18]
-- `LigneObjectif` (interface, L119) [1] : Un bien de l'objectif : demandé, et ce que l'île en produit (le reste est importé).
-- `ImportObjectif` (interface, L128) [1]
-- `RoleLigne` (type, L135) [0]
-- `LigneNomenclature` (interface, L137) [0]
-- `Nomenclature` (interface, L148) [4]
-- `copiesPourCouvrir` (function, L173) [2] : Copies d'un service à portée-rue pour couvrir une zone : pavage en diamants L1 de rayon effectif `portée − pas du peign…
-- `nomenclature` (function, L185) [24] : La nomenclature d'une commande.
+- `LigneObjectif` (interface, L121) [1] : Un bien de l'objectif : demandé, et ce que l'île en produit (le reste est importé).
+- `ImportObjectif` (interface, L130) [1]
+- `RoleLigne` (type, L137) [0]
+- `LigneNomenclature` (interface, L139) [0]
+- `Nomenclature` (interface, L150) [4]
+- `copiesPourCouvrir` (function, L175) [2] : Copies d'un service à portée-rue pour couvrir une zone : pavage en diamants L1 de rayon effectif `portée − pas du peign…
+- `nomenclature` (function, L187) [24] : La nomenclature d'une commande.
 ### `src/commande/planifier.ts`
 - `MainOeuvre` (interface, L20) [0]
 - `mainOeuvrePosee` (function, L28) [1] : La main-d'œuvre du plan POSÉ, par palier : ce que réclament les bâtiments posés, ce qu'offrent les maisons posées et le…
-- `ObjectifPose` (interface, L54) [0] : Un bien de l'objectif, et le débit que le plan POSÉ en tire.
-- `Argent` (interface, L59) [9]
-- `PlanCommande` (interface, L61) [1]
-- `compterEmplacements` (function, L83) [0] : Emplacements de terrain de l'île, par type.
-- `planifierCommande` (function, L89) [10]
-- `ResultatCommande` (interface, L195) [6] : Ce qui traverse la frontière du worker : le plan à poser et le rapport, sans les masques de grille (zone, île) qui pèse…
-- `resumer` (function, L218) [3]
+- `ObjectifPose` (interface, L55) [0] : Un bien de l'objectif, et le débit que le plan POSÉ en tire.
+- `Argent` (interface, L60) [9]
+- `PlanCommande` (interface, L62) [1]
+- `compterEmplacements` (function, L84) [0] : Emplacements de terrain de l'île, par type.
+- `planifierCommande` (function, L90) [10]
+- `ResultatCommande` (interface, L196) [6] : Ce qui traverse la frontière du worker : le plan à poser et le rapport, sans les masques de grille (zone, île) qui pèse…
+- `resumer` (function, L219) [3]
 ### `src/commande/planifierWorker.ts`
 - `CommandeRequete` (interface, L9) [2]
 - `CommandeMsg` (type, L17) [1]
@@ -145,22 +145,22 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `Patron` (interface, L132) [6] : DIVINITÉ TUTÉLAIRE — une par île, choisie par le joueur.
 - `BuildingEffect` (interface, L150) [0]
 - `CityStatusStep` (interface, L181) [0] : PALIER DE RANG DE CITÉ (`EconomyFeature7/CityStatusFeature`).
-- `chainFertilities` (function, L228) [3] : Fertilités/gisements requis par la chaîne de production d'un bien (récursif).
-- `economy` (const, L245) [71]
-- `tiers` (const, L247) [44]
-- `upkeepOf` (const, L248) [5]
-- `tierByGuid` (const, L252) [13]
-- `residentialChain` (function, L271) [3] : Chaîne résidentielle menant au tier-cible : ses ANCÊTRES dans le graphe de montée, du plus bas à la cible.
-- `residentialChainExtended` (function, L305) [8] : CHAÎNE ÉTENDUE — la chaîne résidentielle, plus les LIGNÉES PARALLÈLES du même monde.
-- `goodName` (const, L321) [12]
-- `priceOf` (const, L325) [6] : Valeur marchande de référence d'un bien (BasePrice), 0 si inconnu.
-- `effectOf` (const, L329) [6] : Effet de zone d'un bâtiment, ou undefined s'il n'en porte pas.
-- `cityStatusAttrs` (function, L336) [6] : Malus/bonus de RANG DE CITÉ pour une population donnée, appliqués à chaque résidence.
-- `worldOf` (const, L351) [21] : MONDE d'une culture de population.
-- `cityStatusLadder` (function, L358) [2] : Échelle des rangs de cité telle que la subit une CULTURE donnée : les seuils de population viennent du MONDE (40 rangs…
-- `regionOf` (const, L367) [2] : Région d'un bâtiment ("Roman"/"Celtic"/undefined).
-- `pickProducer` (function, L374) [8] : Producteur d'un bien.
-- `pickProducerInWorld` (function, L396) [5] : Producteur CONSTRUCTIBLE dans un monde donné, ou `undefined`.
+- `chainFertilities` (function, L230) [3] : Fertilités/gisements requis par la chaîne de production d'un bien (récursif).
+- `economy` (const, L247) [71]
+- `tiers` (const, L249) [44]
+- `upkeepOf` (const, L250) [5]
+- `tierByGuid` (const, L254) [13]
+- `residentialChain` (function, L273) [3] : Chaîne résidentielle menant au tier-cible : ses ANCÊTRES dans le graphe de montée, du plus bas à la cible.
+- `residentialChainExtended` (function, L307) [8] : CHAÎNE ÉTENDUE — la chaîne résidentielle, plus les LIGNÉES PARALLÈLES du même monde.
+- `goodName` (const, L323) [12]
+- `priceOf` (const, L327) [6] : Valeur marchande de référence d'un bien (BasePrice), 0 si inconnu.
+- `effectOf` (const, L331) [6] : Effet de zone d'un bâtiment, ou undefined s'il n'en porte pas.
+- `cityStatusAttrs` (function, L338) [6] : Malus/bonus de RANG DE CITÉ pour une population donnée, appliqués à chaque résidence.
+- `worldOf` (const, L353) [21] : MONDE d'une culture de population.
+- `cityStatusLadder` (function, L360) [2] : Échelle des rangs de cité telle que la subit une CULTURE donnée : les seuils de population viennent du MONDE (40 rangs…
+- `regionOf` (const, L369) [2] : Région d'un bâtiment ("Roman"/"Celtic"/undefined).
+- `pickProducer` (function, L376) [8] : Producteur d'un bien.
+- `pickProducerInWorld` (function, L398) [5] : Producteur CONSTRUCTIBLE dans un monde donné, ou `undefined`.
 ### `src/economy/needsModel.ts` — MODÈLE DE PALIER ET DE CAPACITÉ — la mécanique réelle d'Anno 117.
 - `TierReach` (interface, L34) [0]
 - `EvaluatorOptions` (interface, L44) [0]
@@ -188,7 +188,7 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `DEFAULT_PERMITS` (const, L39) [2] : PERMIS DÉTENUS par défaut, par GUID.
 - `uniqueCap` (function, L42) [5] : Combien d'exemplaires de ce bâtiment l'île accepte, tous porteurs du même type confondus.
 ### `src/economy/workforce.ts` — MAIN-D'ŒUVRE — le pool d'ouvriers d'une île.
-- `Difficulty` (type, L26) [0] : Réglage de difficulté de la partie — le comptoir n'offre pas autant dans les trois.
+- `Difficulty` (type, L26) [6] : Réglage de difficulté de la partie — le comptoir n'offre pas autant dans les trois.
 - `workforceGrant` (function, L37) [4] : Main-d'œuvre NETTE offerte par un bâtiment, par palier.
 - `workforceDemand` (function, L56) [2] : Main-d'œuvre réclamée par un ensemble de bâtiments posés, par palier.
 - `workforceDeficit` (function, L67) [1] : Ce qui manque, palier par palier.
@@ -321,43 +321,47 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `Flux` (interface, L78) [0]
 - `Deficit` (interface, L79) [0]
 - `ResultatMonde` (interface, L81) [2]
-- `OptionsCalcul` (interface, L95) [0]
-- `VERSION_CALCUL` (const, L110) [1] : VERSION DES MOTEURS, dans l'empreinte de chaque île.
-- `capaciteCote` (function, L154) [3] : Combien d'exemplaires d'un bâtiment côtier la côte de l'île accueille, posés seuls et serrés : la règle de terrain de l…
-- `versProductrice` (function, L193) [0] : Une île en île de production : ce que la répartition et la pose savent d'elle.
-- `sansEmplacementsInactifs` (function, L233) [1] : L'île telle qu'elle est DANS LA PARTIE : sans les emplacements que le générateur de carte n'a pas activés (lus dans une…
-- `reaffecterMines` (function, L296) [1] : LES MINES DES ÎLES PRINCIPALES SUIVENT CE QUI MANQUE AU MONDE
-- `ConseilPrincipale` (interface, L340) [1]
-- `conseillerPrincipales` (function, L360) [2] : CONSEILLER L'ÎLE PRINCIPALE (exigence E5)
-- `calculerMonde` (function, L379) [3]
-- `nomIle` (const, L660) [0] : Nom lisible d'une île de la configuration.
-- `nomPalier` (const, L661) [0]
+- `OptionsCalcul` (interface, L96) [0]
+- `VERSION_CALCUL` (const, L111) [1] : VERSION DES MOTEURS, dans l'empreinte de chaque île.
+- `capaciteCote` (function, L155) [3] : Combien d'exemplaires d'un bâtiment côtier la côte de l'île accueille, posés seuls et serrés : la règle de terrain de l…
+- `versProductrice` (function, L194) [0] : Une île en île de production : ce que la répartition et la pose savent d'elle.
+- `sansEmplacementsInactifs` (function, L234) [1] : L'île telle qu'elle est DANS LA PARTIE : sans les emplacements que le générateur de carte n'a pas activés (lus dans une…
+- `taxeFonciere` (function, L253) [1] : Taxe foncière d'une île, par minute, au cran Faible.
+- `reaffecterMines` (function, L309) [1] : LES MINES DES ÎLES PRINCIPALES SUIVENT CE QUI MANQUE AU MONDE
+- `ConseilPrincipale` (interface, L353) [1]
+- `conseillerPrincipales` (function, L373) [2] : CONSEILLER L'ÎLE PRINCIPALE (exigence E5)
+- `calculerMonde` (function, L392) [3]
+- `nomIle` (const, L676) [0] : Nom lisible d'une île de la configuration.
+- `nomPalier` (const, L677) [0]
 ### `src/monde/configuration.ts` — CONFIGURATION D'UN MONDE
-- `Propriete` (type, L20) [2] : À qui est l'île.
-- `PROPRIETES` (const, L21) [0]
-- `LIBELLES_PROPRIETE` (const, L22) [2]
-- `RoleIle` (type, L27) [0] : Rôle voulu par le joueur ; « auto » laisse le moteur décider (production, pour une île à lui).
-- `ROLES` (const, L28) [3]
-- `IleDuMonde` (interface, L30) [7]
-- `ObjectifPrincipale` (type, L58) [1] : Ce que maximisent les îles principales.
-- `LIBELLES_OBJECTIF` (const, L59) [1]
-- `Cran` (type, L64) [2] : Cran d'un réglage de partie (`datasets.xml` : Low 0, Medium 1, High 2).
-- `CRANS` (const, L65) [2]
-- `CranConsommation` (type, L67) [2] : La consommation a un cran de plus que l'entretien (`DCNeedConsumption` : VeryHigh 3).
-- `CRANS_CONSOMMATION` (const, L68) [2]
-- `LIBELLES_CRAN` (const, L69) [1]
-- `FACTEUR_CONSOMMATION` (const, L71) [1] : `DifficultySettings/NeedConsumption/ConsumptionFactor` : les biens consommés par les maisons.
-- `FACTEUR_ENTRETIEN` (const, L73) [1] : `DifficultySettings/Maintenance/MaintenancePercentage` : argent ET main-d'œuvre d'entretien.
-- `ReglagesMonde` (interface, L75) [0]
-- `reglagesParDefaut` (const, L84) [0]
-- `ConfigurationMonde` (interface, L88) [7]
-- `paliersDeLaProvince` (const, L101) [1] : Paliers résidentiels d'une province, du plus dense au moins dense.
-- `palierParDefaut` (const, L104) [2]
-- `nouvelId` (const, L108) [1] : Identifiant court, unique dans la session (horodatage + compteur).
-- `nouvelleConfiguration` (function, L111) [5]
-- `nouvelleIle` (function, L117) [4]
-- `provinceDe` (const, L122) [4] : Province d'une île de la configuration.
-- `normaliserConfiguration` (function, L134) [3]
+- `Propriete` (type, L21) [2] : À qui est l'île.
+- `PROPRIETES` (const, L22) [0]
+- `LIBELLES_PROPRIETE` (const, L23) [2]
+- `RoleIle` (type, L28) [0] : Rôle voulu par le joueur ; « auto » laisse le moteur décider (production, pour une île à lui).
+- `ROLES` (const, L29) [3]
+- `IleDuMonde` (interface, L31) [7]
+- `ObjectifPrincipale` (type, L59) [1] : Ce que maximisent les îles principales.
+- `LIBELLES_OBJECTIF` (const, L60) [1]
+- `Cran` (type, L65) [1] : Cran d'un réglage de partie (`datasets.xml` : Low 0, Medium 1, High 2).
+- `CRANS` (const, L66) [2]
+- `CranConsommation` (type, L68) [1] : La consommation a un cran de plus que l'entretien (`DCNeedConsumption` : VeryHigh 3).
+- `CRANS_CONSOMMATION` (const, L69) [2]
+- `LIBELLES_CRAN` (const, L70) [1]
+- `FACTEUR_CONSOMMATION` (const, L72) [1] : `DifficultySettings/NeedConsumption/ConsumptionFactor` : les biens consommés par les maisons.
+- `FACTEUR_ENTRETIEN` (const, L74) [1] : `DifficultySettings/Maintenance/MaintenancePercentage` : argent ET main-d'œuvre d'entretien.
+- `FACTEUR_TAXE` (const, L77) [1] : `DifficultySettings/Taxes/LandTaxFactor` : la taxe foncière de chaque île possédée.
+- `OUVRIERS_COMPTOIR` (const, L79) [2] : `DCDistributionWorkforce` (0 à 2) : les ouvriers que donne le comptoir.
+- `LIBELLES_OUVRIERS_COMPTOIR` (const, L80) [1]
+- `ReglagesMonde` (interface, L82) [1]
+- `reglagesParDefaut` (const, L93) [0]
+- `ConfigurationMonde` (interface, L97) [7]
+- `paliersDeLaProvince` (const, L110) [1] : Paliers résidentiels d'une province, du plus dense au moins dense.
+- `palierParDefaut` (const, L113) [2]
+- `nouvelId` (const, L117) [1] : Identifiant court, unique dans la session (horodatage + compteur).
+- `nouvelleConfiguration` (function, L120) [5]
+- `nouvelleIle` (function, L126) [4]
+- `provinceDe` (const, L131) [4] : Province d'une île de la configuration.
+- `normaliserConfiguration` (function, L143) [3]
 ### `src/monde/fertilites.ts` — FERTILITÉS D'UNE ÎLE, rangées comme le joueur les lit en jeu : terrestres, maritimes, minières, de rivière (et, en Albion, de marais et de prairie).
 - `CategorieFertilite` (type, L16) [0]
 - `LIBELLES_CATEGORIE` (const, L18) [0]
@@ -365,21 +369,21 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `fertilitesDeLaProvince` (function, L50) [2] : Fertilités qu'un bâtiment de la province exige, groupées par catégorie, dans l'ordre d'affichage.
 - `fertilitesLisibles` (const, L78) [2] : Les fertilités d'une île, en clair (« lin, olives, Gisement de fer »).
 ### `src/monde/repartition.ts` — RÉPARTIR LA DEMANDE D'UN MONDE ENTRE SES ÎLES DE PRODUCTION
-- `BienDebit` (interface, L20) [1]
-- `IleProductrice` (interface, L22) [2]
-- `OptionsRepartition` (interface, L37) [2]
-- `AUCUNE_FERTILITE` (const, L54) [0] : Les moteurs d'île lisent une liste de fertilités VIDE comme « tout est présent » (convention de « Remplir l'île », où l…
-- `fertilitesPourMoteur` (const, L55) [2]
-- `devisIle` (function, L77) [2] : Le devis d'une île pour un objectif : bâtiments, ouvriers, biens de leurs maisons, imports.
-- `terreDuDevis` (const, L88) [0] : Terre consommée par l'objectif : production et quartiers des ouvriers.
-- `besoinsDuDevis` (function, L92) [2] : Ce qu'il faut AUSSI fournir à l'île pour qu'elle tienne son objectif : les biens de ses ouvriers et les matières premiè…
-- `Repartition` (interface, L100) [0]
-- `BudgetsPris` (type, L110) [1] : Ce qu'une répartition précédente a déjà pris sur les îles (passe de rattrapage).
-- `cumulerBudgets` (function, L113) [2] : Cumule les budgets pris par deux répartitions successives.
-- `repartir` (function, L130) [3]
-- `nomDuBien` (const, L260) [1]
-- `SuggestionAchat` (interface, L264) [1]
-- `suggererAchats` (function, L286) [1] : Les îles à acheter qui couvriraient le plus de ce qui manque — choisies l'une après l'autre : la deuxième est jugée sur…
+- `BienDebit` (interface, L21) [1]
+- `IleProductrice` (interface, L23) [2]
+- `OptionsRepartition` (interface, L38) [2]
+- `AUCUNE_FERTILITE` (const, L57) [0] : Les moteurs d'île lisent une liste de fertilités VIDE comme « tout est présent » (convention de « Remplir l'île », où l…
+- `fertilitesPourMoteur` (const, L58) [2]
+- `devisIle` (function, L80) [2] : Le devis d'une île pour un objectif : bâtiments, ouvriers, biens de leurs maisons, imports.
+- `terreDuDevis` (const, L92) [0] : Terre consommée par l'objectif : production et quartiers des ouvriers.
+- `besoinsDuDevis` (function, L96) [2] : Ce qu'il faut AUSSI fournir à l'île pour qu'elle tienne son objectif : les biens de ses ouvriers et les matières premiè…
+- `Repartition` (interface, L104) [0]
+- `BudgetsPris` (type, L114) [1] : Ce qu'une répartition précédente a déjà pris sur les îles (passe de rattrapage).
+- `cumulerBudgets` (function, L117) [2] : Cumule les budgets pris par deux répartitions successives.
+- `repartir` (function, L134) [3]
+- `nomDuBien` (const, L264) [1]
+- `SuggestionAchat` (interface, L268) [1]
+- `suggererAchats` (function, L290) [1] : Les îles à acheter qui couvriraient le plus de ce qui manque — choisies l'une après l'autre : la deuxième est jugée sur…
 
 ## src/monde/sauvegarde
 
@@ -402,11 +406,11 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `PROFILS_HUMAINS` (const, L30) [0] : Les profils humains d'une partie (assets.xml : `Profile_Human_00` à `_03`).
 - `joueursDeLaPartie` (function, L36) [2] : Les joueurs humains qui possèdent des îles : plus d'un, la partie est à plusieurs et il faut savoir lequel est l'utilis…
 - `IleLue` (interface, L43) [0]
-- `PartieLue` (interface, L56) [2]
-- `ilesDeLaSession` (function, L68) [0] : Les îles d'une province, depuis le FileDB de sa session.
-- `reglagesDeLaPartie` (function, L125) [1] : Réglages de la partie qui changent l'économie, dans `GameSetupManager/Setup…/value@id`.
-- `lirePartie` (function, L136) [2] : Lit une sauvegarde `.a8s` entière.
-- `configurationDepuisPartie` (function, L172) [2] : La configuration d'un monde tirée d'une partie lue : îles, fertilités, propriétaires.
+- `PartieLue` (interface, L58) [2]
+- `ilesDeLaSession` (function, L70) [0] : Les îles d'une province, depuis le FileDB de sa session.
+- `reglagesDeLaPartie` (function, L127) [1] : Réglages de la partie qui changent l'économie, dans `GameSetupManager/Setup…/value@id`.
+- `lirePartie` (function, L140) [2] : Lit une sauvegarde `.a8s` entière.
+- `configurationDepuisPartie` (function, L176) [2] : La configuration d'un monde tirée d'une partie lue : îles, fertilités, propriétaires.
 ### `src/monde/sauvegarde/rda.ts` — ARCHIVE RDA « Resource File V2.2 » — le conteneur d'une sauvegarde `.a8s` (et des archives du jeu).
 - `FichierRda` (interface, L23) [0]
 - `inflerZlib` (function, L40) [1] : Décompresse un flux zlib (RFC 1950), dans le navigateur comme sous Node.
@@ -455,10 +459,10 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `groupByRule` (function, L328) [1] : Regroupe des violations par règle, pour l'inventaire.
 ### `src/optimizer/islandPlan.ts` — Choix des services à poser : - "auto" (défaut) : RECHERCHE DE RECETTE — on énumère les sous-ensembles minimaux qui franchissent les seuils du palier,…
 - `IslandPlanRequest` (interface, L34) [8]
-- `ImportGood` (interface, L187) [0]
-- `IslandPlanResult` (interface, L193) [8]
-- `planIsland` (function, L293) [3] : Point d'entrée UNIQUE du plan d'île.
-- `planIslandImport` (function, L541) [18]
+- `ImportGood` (interface, L189) [0]
+- `IslandPlanResult` (interface, L195) [8]
+- `planIsland` (function, L295) [3] : Point d'entrée UNIQUE du plan d'île.
+- `planIslandImport` (function, L543) [18]
 ### `src/optimizer/islandPlanWorker.ts`
 - `IslandPlanMsg` (type, L5) [1]
 ### `src/optimizer/kontor.ts` — COMPTOIR (kontor) — racine du réseau de routes et point d'entrée des marchandises.
@@ -509,7 +513,7 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `PRIX_DU_BILAN` (const, L12) [2]
 ### `src/optimizer/recipes.ts` — CHOIX DE LA RECETTE DE SERVICES.
 - `Recipe` (interface, L40) [0]
-- `landTax` (function, L60) [1] : Taxe foncière d'un service : fraction d'île qu'occupent ses copies quand il pave l'île.
+- `landTax` (function, L60) [3] : Taxe foncière d'un service : fraction d'île qu'occupent ses copies quand il pave l'île.
 - `RecipeOptions` (interface, L69) [0]
 - `candidateRecipes` (function, L124) [3] : Recettes candidates pour un palier cible, triées par population ESTIMÉE décroissante.
 ### `src/optimizer/roadCleanup.ts` — ÉLAGAGE DES CULS-DE-SAC
@@ -704,7 +708,7 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 ### `src/ui/Modal.tsx` — Coquille de modale partagée : backdrop, stop-propagation, fermeture au clic backdrop, Escape, rôle/aria-modal et focus à l'ouverture.
 - `Modal` (function, L15) [6]
 ### `src/ui/MondeView.tsx` — ONGLET MONDE — la planification globale d'une partie.
-- `MondeView` (function, L46) [1]
+- `MondeView` (function, L47) [1]
 ### `src/ui/PlanifierView.tsx`
 - `PlanifierView` (function, L22) [1] : Écran Planifier : un seul point d'entrée pour planifier une île, avec trois façons de le faire (commande à la main, rem…
 ### `src/ui/ProductionPlanner.tsx` — ÎLE DE PRODUCTION — le joueur demande des biens et un débit, le moteur de la commande pose.

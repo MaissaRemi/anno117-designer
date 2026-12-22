@@ -195,6 +195,8 @@ interface EconomyData {
   buildingEffects: Record<string, BuildingEffect>;
   /** région → échelle des rangs de cité, par population croissante. */
   cityStatus: Record<string, CityStatusStep[]>;
+  /** région → taille d'île (`Small`, `Medium`, `Large`, `XL`, `Continental`) → taxe foncière par minute. */
+  landTax: Record<string, Record<string, number>>;
   producers: Record<string, string[]>; // goodGuid -> [defId]
   buildingProd: Record<string, BProd>;
   buildingWorkforce: Record<string, { tier: string; amount: number }[]>;

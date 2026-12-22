@@ -1,6 +1,6 @@
 import { economy } from "../../economy/economy";
 import { islandById } from "../../data/islands";
-import { CRANS, CRANS_CONSOMMATION, nouvelleConfiguration, nouvelId, type ConfigurationMonde, type Cran, type CranConsommation, type IleDuMonde, type Propriete } from "../configuration";
+import { CRANS, CRANS_CONSOMMATION, OUVRIERS_COMPTOIR, nouvelleConfiguration, nouvelId, type ConfigurationMonde, type IleDuMonde, type Propriete, type ReglagesMonde } from "../configuration";
 import { extraireRda, fichierDeSauvegarde, lireIndexRda } from "./rda";
 import { attribut, attributs, chemin, enfant, enfants, entier, entier64Texte, entiers32, filtreChemins, lireFileDb, texteUtf16, type NoeudFileDb } from "./filedb";
 
@@ -53,10 +53,12 @@ export interface IleLue {
   emplacementsInactifs: string[];
 }
 
+type ReglagesLus = Pick<ReglagesMonde, "consommation" | "entretien"> & Partial<Pick<ReglagesMonde, "taxe" | "ouvriersComptoir">>;
+
 export interface PartieLue {
   iles: IleLue[];
   /** Réglages de la partie (`gamesetup.a7s`), quand ils sont lus. */
-  reglages?: { consommation: CranConsommation; entretien: Cran };
+  reglages?: ReglagesLus;
   /** Îles de la sauvegarde absentes de notre catalogue (hors comptoirs tiers et décors). */
   inconnues: string[];
 }
@@ -119,17 +121,19 @@ export function ilesDeLaSession(session: NoeudFileDb, numeroSession: number): { 
 /**
  * Réglages de la partie qui changent l'économie, dans `GameSetupManager/Setup…/value@id`. Les
  * numéros de cran viennent de `datasets.xml` : DCNeedConsumption et DCMaintenance, Low 0,
- * Medium 1, High 2, et VeryHigh 3 pour la consommation. Les impôts (`SetupTaxes`) ne sont PAS
- * lus : c'est une taxe foncière par île, sans effet sur l'argent des maisons.
+ * Medium 1, High 2, et VeryHigh 3 pour la consommation. À l'envers, DCTaxes : Plenty 0,
+ * Medium 1, Spare 2 ; DCDistributionWorkforce : Plenty 0, Medium 1, Spare 2.
  */
-export function reglagesDeLaPartie(racine: NoeudFileDb): { consommation: CranConsommation; entretien: Cran } | undefined {
+export function reglagesDeLaPartie(racine: NoeudFileDb): ReglagesLus | undefined {
   const gm = enfant(racine, "GameSetupManager");
   const cran = <T,>(nom: string, crans: readonly T[]): T | undefined => {
     const id = entier(attribut(chemin(gm, nom, "value"), "id"));
     return id === undefined ? undefined : crans[id];
   };
   const consommation = cran("SetupNeedConsumption", CRANS_CONSOMMATION), entretien = cran("SetupMaintenance", CRANS);
-  return consommation && entretien ? { consommation, entretien } : undefined;
+  const taxe = cran("SetupTaxes", [...CRANS].reverse()), ouvriersComptoir = cran("SetupDistributionWorkforce", OUVRIERS_COMPTOIR);
+  return consommation && entretien
+    ? { consommation, entretien, ...(taxe ? { taxe } : {}), ...(ouvriersComptoir ? { ouvriersComptoir } : {}) } : undefined;
 }
 
 /** Lit une sauvegarde `.a8s` entière. */

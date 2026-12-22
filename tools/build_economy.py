@@ -178,6 +178,7 @@ def main():
     # Bonheur/Sante/Incendie, bonus en Croyance/Connaissance/Prestige. L'echelle vit dans
     # EconomyFeature7/CityStatusFeature ; les effets, dans les assets CityStatus.
     cs_effects = {}      # GUID CityStatus -> {attrs}
+    land_tax = {}        # region -> {taille d'ile: taxe fonciere par minute}
     cs_ladder = {}       # region -> [{status, population}]
     wf_grants = {}       # GUID comptoir -> {deltas, maint, population}
     unique_types = {}    # UniqueType -> {scope, allowed?, permit?}
@@ -230,6 +231,9 @@ def main():
             el.clear(); continue
 
         if tpl == "EconomyFeature":
+            for size in vals.findall("./EconomyFeature7/ConstructionAreaSizes/*"):
+                for reg in size.findall("./LandTaxPerRegion/*"):
+                    land_tax.setdefault(reg.tag, {})[size.tag] = int(reg.text)
             feat = vals.find("./EconomyFeature7/CityStatusFeature/Region")
             if feat is not None:
                 for reg in feat:
@@ -978,6 +982,7 @@ def main():
         "tiers": tiers,
         "buildingEffects": building_effects,
         "cityStatus": city_status,
+        "landTax": land_tax,
         "producers": producers,
         "buildingProd": bprod,
         "buildingWorkforce": building_workforce,

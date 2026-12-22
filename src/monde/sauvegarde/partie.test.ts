@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { configurationDepuisPartie, joueursDeLaPartie, lirePartie, reglagesDeLaPartie, type PartieLue } from "./partie";
 import type { NoeudFileDb } from "./filedb";
 import { normaliserConfiguration } from "../configuration";
-import { sansEmplacementsInactifs } from "../calcul";
+import { sansEmplacementsInactifs, taxeFonciere } from "../calcul";
 import { buildIslandGrid } from "../../data/islandGrid";
 import type { GridShape } from "../../model/types";
 
@@ -45,7 +45,9 @@ describe.skipIf(!existsSync(SAUVEGARDE))("import d'une vraie sauvegarde (Maximil
     expect(p.iles.filter((i) => i.proprietaire === 41).length).toBe(10);
 
     // réglages de la partie (préréglage Facile) : consommation et entretien au cran Faible
-    expect(p.reglages).toEqual({ consommation: "faible", entretien: "faible" });
+    expect(p.reglages).toEqual({ consommation: "faible", entretien: "faible", taxe: "faible", ouvriersComptoir: "plenty" });
+    // taxe foncière lue dans la comptabilité de cette sauvegarde : 1 040 par minute pour mes 10 îles
+    expect(p.iles.filter((i) => i.proprietaire === 41).reduce((s, i) => s + taxeFonciere(i), 0)).toBe(1040);
 
     const c = normaliserConfiguration(configurationDepuisPartie("Maximilia Maxima 1", p))!;
     expect(c.reglages).toMatchObject({ consommation: "faible", entretien: "faible" });

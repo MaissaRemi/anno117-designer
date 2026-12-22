@@ -49,7 +49,7 @@ const ile = (ileId: string, extra: Partial<IleDuMonde>): IleDuMonde => ({ ...nou
 function monde(...iles: IleDuMonde[]): ConfigurationMonde {
   const c = nouvelleConfiguration("Orchestration");
   // réglages de la partie au cran Faible : les chiffres des moteurs factices passent tels quels
-  c.reglages = { ...c.reglages, consommation: "faible", entretien: "faible" };
+  c.reglages = { ...c.reglages, consommation: "faible", entretien: "faible", taxe: "faible" };
   c.iles = iles;
   return c;
 }
@@ -70,7 +70,7 @@ describe("orchestration du calcul d'un monde", () => {
     // l'argent des îles de production compte : 50 par île posée, en plus des 500 de la principale
     const posees = r.iles.filter((i) => i.role === "production").length;
     expect(posees).toBe(2);
-    expect(r.bilan).toMatchObject({ habitants: 1200, argent: 500 + 50 * posees });
+    expect(r.bilan).toMatchObject({ habitants: 1200, argent: 500 + 50 * posees - 230, taxe: 230 }); // taxe foncière : 50 + 100 + 80
     expect(r.suggestions).toEqual([]);
   });
 
@@ -89,6 +89,20 @@ describe("orchestration du calcul d'un monde", () => {
     expect(principale.argent).toBe(478);
     expect(r.iles.filter((i) => i.role === "production").every((i) => i.argent === 43)).toBe(true);
     expect(r.flux.filter((f) => f.good === BIERE).reduce((s, f) => s + f.parMinute, 0)).toBeCloseTo(5, 1);
+  });
+
+  it("la taxe foncière et les ouvriers du comptoir suivent la partie", async () => {
+    const { executeurs } = factices();
+    const recus: unknown[] = [];
+    const c = monde(ile("roman_island_medium_01", { role: "principale" }), ile("celtic_island_large_02", { fertilites: [ORGE] }));
+    c.reglages = { ...c.reglages, taxe: "eleve", ouvriersComptoir: "plenty" };
+    const r = await calculerMonde(c, { catalog, executeurs: {
+      principale: (q) => { recus.push(q.ouvriersComptoir); return executeurs.principale(q); },
+      production: (q) => { recus.push(q.commande.ouvriersComptoir); return executeurs.production(q); },
+    } });
+    expect(r.bilan.taxe).toBe(2 * (50 + 80));
+    expect(new Set(recus)).toEqual(new Set(["plenty"]));
+    expect(recus.length).toBeGreaterThanOrEqual(2);
   });
 
   it("le calcul suivant reprend les îles inchangées, et ne recalcule que ce qui a changé", async () => {

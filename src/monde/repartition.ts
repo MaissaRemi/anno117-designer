@@ -1,5 +1,6 @@
 import type { BuildingDef } from "../model/types";
 import type { DefLookup } from "../engine/rules";
+import type { Difficulty } from "../economy/workforce";
 import type { RoadType } from "../engine/roads";
 import { economy, goodName } from "../economy/economy";
 import { nomenclature, type Nomenclature } from "../commande/nomenclature";
@@ -43,6 +44,8 @@ export interface OptionsRepartition {
   consommation?: number;
   /** Facteur d'entretien : main-d'œuvre des bâtiments (réglage de la partie). Défaut 1. */
   facteurEntretien?: number;
+  /** Ouvriers donnés par le comptoir (réglage de la partie). Défaut `medium`. */
+  ouvriersComptoir?: Difficulty;
 }
 
 /**
@@ -81,6 +84,7 @@ export function devisIle(ile: IleProductrice, objectif: BienDebit[], o: OptionsR
     ...(o.productiviteGlobale ? { productivite: { globale: o.productiviteGlobale } } : {}),
     ...(ile.dieu ? { dieu: ile.dieu } : {}),
     ...(o.facteurEntretien && o.facteurEntretien !== 1 ? { facteurEntretien: o.facteurEntretien } : {}),
+    ...(o.ouvriersComptoir ? { ouvriersComptoir: o.ouvriersComptoir } : {}),
   }, o.catalog, o.lookup);
 }
 
