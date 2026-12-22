@@ -192,3 +192,11 @@ documents datés de `docs/superpowers/`. Les plus récentes en premier.
 - **Sept seuils en cliquet échouent et attendent Rémi** (règle : lui seul les relâche) : pire
   espacement ou pâtés de « Remplir l'île » (medium_01 pavée et terre, small_06), les trois cas de
   « Ma commande » en îlots, et le pain maximal de medium_01 (43,83 pour 43,9).
+- **Neuf îles, route pavée, « Remplir l'île », total avant → après** : maisons au palier
+  4 847 → 5 710 (+18 %, en hausse sur les neuf), services 654 → 641. Deux îles perdent des
+  habitants, en Albion, mais leur pire déficit par maison baisse : celtic_large_07 5,3 → 3,3,
+  celtic_medium_04 2,7 → 0,6.
+- **Écarté : mener les cinq meilleures recettes jusqu'au plan livré** avant de choisir (au lieu de
+  trancher sur les plans nus). Trois îles d'Albion gagnent 1 à 10 % d'habitants, mais
+  celtic_large_07 perd 78 maisons au palier, medium_01 passe de 31 à 43 % de services en pâté, et
+  le temps est multiplié par 2 à 3.
