@@ -3,7 +3,7 @@ import type { DefLookup } from "../engine/rules";
 import type { Difficulty } from "../economy/workforce";
 import type { RoadType } from "../engine/roads";
 import { economy, goodName } from "../economy/economy";
-import { nomenclature, type Nomenclature } from "../commande/nomenclature";
+import { nomenclature, type Nomenclature, ROUTES_PRODUCTION } from "../commande/nomenclature";
 
 /**
  * ═══ RÉPARTIR LA DEMANDE D'UN MONDE ENTRE SES ÎLES DE PRODUCTION ══════════════════════
@@ -32,6 +32,8 @@ export interface IleProductrice {
    *  `capaciteCote`, `calcul.ts`). Un pourcentage de la bande d'eau par province promettait
    *  30 marais salants là où 18 tiennent, et 9 ramasseurs de coques pour 3. */
   capaciteCote: (defId: string) => number;
+  /** La recherche pose ses côtiers entièrement sur l'eau : ils ne prennent plus de terre. */
+  surEau?: boolean;
   dieu?: string;
 }
 
@@ -59,12 +61,10 @@ export interface OptionsRepartition {
 export const AUCUNE_FERTILITE = "0";
 export const fertilitesPourMoteur = (f: string[] | null): string[] => (f && f.length ? f : [AUCUNE_FERTILITE]);
 
-/** Part de la terre qu'une île de production peut vraiment bâtir : routes, côte, formes. 0,65
- *  jusqu'au 12/11 : la pose tenait alors moins (champs en morceaux, lots seuls). Monde d'essai,
- *  terre prise par la pose à 0,65 : 65 à 69 %, toutes les îles bornées par la terre ; à 0,75 :
- *  déficits 68,0 → 55,7 u/min, 99,5 % de l'affecté posé (0,7 : 55,5 en 20 lignes ; 0,8 : 61,6
- *  et la pose ne tient plus que 96,8 %, des cultivateurs de lavande sans place). */
-const REMPLISSAGE = 0.75;
+/** Part de la terre qu'une île de production peut vraiment bâtir : routes, côte, formes. Mesuré le
+ *  22/12/2026, demande de la ville servie / affecté posé : à 0,70, 81,8 / 99,4 % ; à 0,75,
+ *  83,3 / 98,3 %. 0,75 sert mieux, mais la pose tient moins que le seuil de `calcul.test.ts`. */
+const REMPLISSAGE = 0.7;
 /** Emplacements dont le nombre borne une exploitation (le marais ne borne rien). */
 const LIMITANTS = ["mountain", "river"] as const;
 const EPS = 1e-6;
@@ -133,7 +133,25 @@ export function cumulerBudgets(a: BudgetsPris, b: BudgetsPris): Required<Budgets
   };
 }
 
+/**
+ * Quel bien se sert le premier : celui que le moins d'îles savent faire, ou celui qui demande le
+ * moins de terre. Le premier ordre protège les biens rares ; le second sert le plus quand la terre
+ * manque. Mesuré le 22/12/2026 : la recherche qui ouvre la mer faisait BAISSER la demande servie
+ * (78 → 68 %), les biens de luxe délivrés de la côte prenant la terre du pain et du vin.
+ */
+type Ordre = "rarete" | "terre";
+
+/** Répartit la demande : l'ordre qui laisse le moins de manque, à égalité le plus rare d'abord. */
 export function repartir(
+  demande: Record<string, number>, iles: IleProductrice[], o: OptionsRepartition, dejaPris?: BudgetsPris, pleines?: ReadonlySet<string>,
+): Repartition {
+  const [rarete, terre] = (["rarete", "terre"] as const).map((ordre) => repartirDans(ordre, demande, iles, o, dejaPris, pleines));
+  const manque = (r: Repartition) => r.nonCouvert.reduce((s, b) => s + b.parMinute, 0);
+  return manque(terre) < manque(rarete) - 0.01 ? terre : rarete;
+}
+
+function repartirDans(
+  ordre: Ordre,
   demande: Record<string, number>,
   iles: IleProductrice[],
   o: OptionsRepartition,
@@ -176,15 +194,17 @@ export function repartir(
       const produit = n.objectif[0]?.produit ?? 0;
       const cotiers = new Map<string, number>();
       const pl: Record<string, number> = {};
+      let surLEau = 0;
       for (const l of n.lignes) {
         if (l.role !== "production") continue;
         const d = o.lookup(l.defId);
+        if (ile.surEau && d?.surEau) surLEau += l.nombre * l.emprise * (1 + ROUTES_PRODUCTION);
         if (d?.partieEau) cotiers.set(d.id, (cotiers.get(d.id) ?? 0) + l.nombre);
         if (d?.slotType && (LIMITANTS as readonly string[]).includes(d.slotType)) pl[d.slotType] = (pl[d.slotType] ?? 0) + l.nombre;
       }
       const u = produit > EPS ? 1 / produit : Infinity;
       e = {
-        produit, parUnite: terreDuDevis(n) * u,
+        produit, parUnite: (terreDuDevis(n) - surLEau) * u,
         cotiers: [...cotiers].map(([id, nb]) => ({ parUnite: nb * u, capacite: ile.capaciteCote(id) })),
         places: Object.fromEntries(Object.entries(pl).map(([t, v]) => [t, v * u])),
       };
@@ -196,7 +216,9 @@ export function repartir(
   const biens = Object.entries(demande).filter(([, v]) => v > EPS);
   const capables = new Map(biens.map(([g, v]) => [g, iles.filter((i) => estimer(i, g, v).produit > EPS)]));
   const eligibles = new Map(biens.map(([g]) => [g, capables.get(g)!.filter((i) => !pleines.has(`${i.cle}|${g}`))]));
-  biens.sort((a, b) => eligibles.get(a[0])!.length - eligibles.get(b[0])!.length || b[1] - a[1] || a[0].localeCompare(b[0]));
+  const terreParUnite = new Map(biens.map(([g, v]) => [g, Math.min(Infinity, ...eligibles.get(g)!.map((i) => estimer(i, g, v).parUnite))]));
+  biens.sort((a, b) => (ordre === "terre" ? terreParUnite.get(a[0])! - terreParUnite.get(b[0])! || 0 : 0)
+    || eligibles.get(a[0])!.length - eligibles.get(b[0])!.length || b[1] - a[1] || a[0].localeCompare(b[0]));
 
   for (const [good, total] of biens) {
     let reste = total;

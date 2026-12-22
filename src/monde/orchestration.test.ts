@@ -117,6 +117,10 @@ describe("orchestration du calcul d'un monde", () => {
     const sain = essai(1000, { Knowledge: 0 }), savant = essai(1000, { Knowledge: 500 }), risque = essai(1100, { FireSafety: -500 });
     expect(meilleurDieu([sain, savant, risque], "argent")).toBe(savant); // −5 d'incendie par maison coûte plus que 10 % de gains
     expect(meilleurDieu([sain, essai(2000, {})], "argent").argent).toBe(2000);
+    // Mercure n'agit que sur les navires : à égalité, un dieu qui agit sur l'île passe devant
+    const mercure = { ...essai(1002, { Prestige: 90 }), dieu: { id: dieux().find((d) => d.name.startsWith("Mercur"))!.id, devotion: 2304 } };
+    const minerve = { ...essai(1000, {}), dieu: { id: MINERVE, devotion: 2304 } };
+    expect(meilleurDieu([mercure, minerve], "argent")).toBe(minerve);
   });
 
   it("île de production : le dieu dont les ateliers servent ce qu'on lui demande, sauf dieu imposé", async () => {

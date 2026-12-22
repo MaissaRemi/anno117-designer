@@ -19,6 +19,9 @@ const bits = (v: number): number => {
   return (((v + (v >>> 4)) & 0x0f0f0f0f) * 0x01010101) >>> 24;
 };
 
+/** Combien de maisons de `parmi` sont dans `vues`. */
+export const maisonsVues = (vues: Uint32Array, parmi: Uint32Array): number => vues.reduce((n, v, m) => n + bits(v & parmi[m]), 0);
+
 export function couvrirAuMoindreCout(
   candidats: readonly Candidat[], aCouvrir: Uint32Array, copie: number,
   /** Deux positions qui ne peuvent pas être retenues ensemble. */

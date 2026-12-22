@@ -51,6 +51,8 @@ export interface BuildingDef {
    * est à terre. Extrait par `tools/extraire_quais.py`.
    */
   partieQuai?: { x: number; y: number; w: number; h: number }[];
+  /** Se pose aussi entièrement sur l'eau, une fois la technologie acquise (`AllowWaterPlacement`). */
+  surEau?: boolean;
   transporterRange?: number; // prod : distance-rue max vers un entrepôt (défaut 30)
   template?: string; // template du jeu (SlotFactoryBuilding7 = mines, Warehouse…)
   freeArea?: { radius: number; area: number }; // prod ∝ cases libres dans le rayon
@@ -143,6 +145,8 @@ export interface GridShape {
   /** Optionnel : cases réservées à la route, sans bâtiment (façade d'un emplacement de montagne). */
   voies?: boolean[];
   slots?: GridSlot[]; // optionnel : slots de ressource (mines, argile, source d'aqueduc)
+  /** Technologie de pose sur l'eau acquise : quais et routes des bâtiments `surEau` vont sur `water` (cf. engine/mer). */
+  surEau?: boolean;
   islandId?: string; // optionnel : île d'origine (accès aux données terrain — hauteurs)
   cellsPerTile?: number; // ½-tuile (2) pour la grille vivante ; absent/1 = tuile (optimiseur). cf. geometry.ts
 }

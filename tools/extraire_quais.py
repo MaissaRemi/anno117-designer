@@ -41,6 +41,10 @@ BASES = ["graphics_roman.rda", "graphics_celtic.rda", "graphics_roman_celtic.rda
          "cdlc02_graphics.rda", "cdlc03_graphics.rda"]
 
 
+# GUID des batiments que la recherche permet de poser sur l'eau (`AllowWaterPlacement`)
+SUR_EAU = set()
+
+
 def assets_par_guid(path, voulus):
     """guid -> (cfg, base) pour les GUID voulus et leurs parents."""
     texte = open(path, encoding="utf-8", errors="replace").read()
@@ -53,6 +57,8 @@ def assets_par_guid(path, voulus):
             continue
         debut = texte.rfind("<Asset>", 0, m.start())
         bloc = texte[debut:texte.find("</Asset>", m.end())]
+        if "<AllowWaterPlacement>" in bloc:
+            SUR_EAU.add(g)
         cfg = re.search(r"<Filename>([^<]*\.cfg)</Filename>", bloc)
         base = re.search(r"<BaseAssetGUID>(\d+)</BaseAssetGUID>", bloc)
         out[g] = (cfg.group(1) if cfg else None, base.group(1) if base else None)
@@ -183,6 +189,8 @@ def main():
                   file=sys.stderr)
             continue
         b["partieQuai"] = z["quai"]
+        if str(b["guid"]) in SUR_EAU:
+            b["surEau"] = True
         ecrits += 1
         print(f"  {b['id']} {b['name']} : quai {z['quai']} eau {z['eau']} emprise {b['size']}", file=sys.stderr)
     json.dump(cat, open(CATALOG, "w", encoding="utf-8", newline="\n"), ensure_ascii=False, indent=2)

@@ -296,7 +296,8 @@ précédente. Monde d'essai, les deux changements ensemble : ville servie 83 %, 
 - **Connaissance et prestige** sont un minimum (`GAME_MECHANICS.md`, § 3) : l'écran le dit.
 - **Les deux nouveaux objectifs ne changent guère que le dieu** (et le conseil d'île principale) : avec tous
   les services, medium_01 et celtic medium_01 rendent le même plan pour l'argent, la connaissance et le
-  prestige. L'Hippodrome (+8 Prestige par maison de Patriciens, facultatif) n'est posé par aucun moteur.
+  prestige. L'Hippodrome (+8 Prestige par maison de Patriciens, facultatif) ne se pose que si le joueur le
+  demande (bâtiments voulus, ci-dessous).
 
 Monde d'essai, pose réelle ; « réel » retire ce que rapporteraient les biens qui n'arrivent pas :
 
@@ -309,3 +310,48 @@ Monde d'essai, pose réelle ; « réel » retire ce que rapporteraient les biens
 
 La ville reçoit plus, mais elle est plus grande : la part servie baisse. Seuil de `calcul.test.ts`
 abaissé de 83 à 74 % avec l'accord de Rémi.
+
+## Bâtiments voulus par le joueur (22/12/2026)
+
+- **Un seul type, `Voulu` (`economy/voulus.ts`)** : un bâtiment, et un nombre d'exemplaires ou « pour toute la
+  ville ». Compris par les îlots, les carrés, « Remplir l'île » et les îles principales du monde.
+- **Aucune maison n'en dépend** : un voulu ne compte pas dans le palier. Un nombre fixe se pose là où il
+  touche le plus de maisons ; ce qui n'a pas pu être posé est un manque du plan.
+- Déjà posé d'office (« Tous les services »), il ne s'ajoute pas en double.
+
+## Recherche maritime (22/12/2026)
+
+- **Deux réglages de la partie**, `zoneMer` et `surEau`, lus dans la sauvegarde (`TechCompleted`), réglables à
+  la main ailleurs. Avant, l'outil supposait la zone maximale, la dernière technologie, sans le dire.
+- **L'éditeur accepte tout** ce que la recherche peut ouvrir ; seuls les planificateurs s'y limitent.
+- **Pose côtière** : un bâtiment n'est posé qu'avec un entrepôt à portée. Part de la capacité posée sans puis
+  avec la pose sur l'eau : huîtres small_06 6/7 → 20/27, sel large_03 18/21 → 69/78, coques medium_01
+  1/2 → 20/23 (`COTE_TENUE_SUR_EAU` = 0,5).
+- **Non géré** : chantiers navals, dépôts et tours sur l'eau. Le reste de l'arbre (productivité) se saisit à la main.
+
+## Quel bien la répartition sert d'abord (22/12/2026)
+
+Le bien le plus rare passait toujours d'abord. Ouvrir la mer faisait alors BAISSER la demande servie : le luxe,
+délivré de la côte, prenait la terre du pain. `repartir` essaie aussi l'ordre « le moins de terre d'abord » et
+garde celui qui laisse le moins de manque. Un côtier posé sur l'eau ne compte plus de terre.
+
+| Monde, ville servie / affecté posé | Avant (0,80) | Ordre au choix, terre à 0,75 | Ordre au choix, 0,70 (retenu) |
+|---|---|---|---|
+| Monde d'essai, toute l'eau | 77,8 / 98,9 % | 83,3 / 98,3 % | 81,8 / 99,4 % |
+| Monde d'essai, 21 cases et pose sur l'eau | 68,3 / 99,1 % | 89,5 / 99,0 % | 85,9 / 98,2 % |
+| Autre monde, toute l'eau | 51,0 / 96,8 % | 71,1 / 96,3 % | 68,8 / 97,0 % |
+
+0,70 est retenu parce que 0,75 passe sous le seuil d'affecté posé du test (99 %), que seul Rémi peut relâcher.
+
+## Carrés en diagonale : écarté (22/12/2026)
+
+« Ma commande » en carrés, dans le repère tourné de 45°, pavée. Toutes les commandes sont tenues en droit :
+
+| Île | Maisons, droit → diagonal | Services |
+|---|---|---|
+| medium_01 | 450 → 354 | 37 → 60 |
+| small_06 | 200 → 140 | 18 → 32 |
+| small_07 | 200 → 148 | 16 → 23 |
+| celtic_large_07 | 700 → 600 | 44 → 81 |
+
+La diagonale contredit les deux premières priorités de Rémi (peu de services, bien placés) ; la décoration vient après.

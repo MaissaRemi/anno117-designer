@@ -3,7 +3,7 @@ import { useStore } from "../state/store";
 import { tiers, worldOf } from "../economy/economy";
 import { makeLookup } from "../engine/rules";
 import { regionOfIsland } from "../data/islands";
-import { facteursDePartie } from "../monde/configuration";
+import { facteursDePartie, grilleDePartie } from "../monde/configuration";
 import { gridWithObstacles } from "../optimizer/halfTileAdapter";
 import { isProducer } from "../prodlayout/chain";
 import { nomenclature, type ChoixServices, type Commande } from "../commande/nomenclature";
@@ -14,6 +14,8 @@ import { RunPanel } from "./components/RunPanel";
 import { PlanPreview } from "./components/PlanPreview";
 import { RoadTypeSelect } from "./components/RoadTypeSelect";
 import { DieuSelect, type ChoixDevotion } from "./components/DieuSelect";
+import { BatimentsVoulus } from "./components/BatimentsVoulus";
+import type { Voulu } from "../economy/voulus";
 import type { RoadType } from "../engine/roads";
 
 /**
@@ -64,6 +66,8 @@ export function CommandePlanner() {
   const [services, setServices] = useState<"minimal" | "complet">("minimal");
   const [institutions, setInstitutions] = useState(true);
   const [production, setProduction] = useState<LigneProd[]>([]);
+  const [voulus, setVoulus] = useState<Voulu[]>([]);
+  useEffect(() => setVoulus([]), [region]); // un bâtiment ne se construit que dans sa province
   const [completer, setCompleter] = useState(true);
   const [biens, setBiens] = useState<"importer" | "produire">("importer");
   const [mainOeuvre, setMainOeuvre] = useState<"loger" | "signaler">("loger");
@@ -82,6 +86,7 @@ export function CommandePlanner() {
     maisons: maisons.filter((l) => l.maisons > 0),
     services: services as ChoixServices,
     institutions,
+    ...(voulus.length ? { voulus } : {}),
     production: production.filter((l) => l.count > 0),
     completerProduction: completer,
     biensDesMaisons: biens,
@@ -92,7 +97,7 @@ export function CommandePlanner() {
     ...facteursDePartie(reglages),
     ...(dieu ? { dieu } : {}),
     ...(devotion === "foi" ? {} : { devotion }),
-  }), [region, maisons, services, institutions, production, completer, biens, mainOeuvre, routes, trame, islandId, terre, dieu, devotion, reglages]);
+  }), [region, maisons, services, institutions, voulus, production, completer, biens, mainOeuvre, routes, trame, islandId, terre, dieu, devotion, reglages]);
   const devis = useMemo(() => nomenclature(commande, catalog, lookup), [commande, catalog, lookup]);
 
   const [running, setRunning] = useState(false);
@@ -106,7 +111,7 @@ export function CommandePlanner() {
     setRunning(true); setError(null); setResult(null);
     cancelRef.current?.();
     const locked = s.layout.buildings.filter((b) => b.locked);
-    const g = gridWithObstacles(s.layout.grid, locked, makeLookup(s.catalog));
+    const g = gridWithObstacles(grilleDePartie(s.layout.grid, s.reglagesPartie), locked, makeLookup(s.catalog));
     const { promise, cancel } = runPlanifier({ grid: g, commande, catalog: s.catalog });
     cancelRef.current = cancel;
     promise
@@ -167,6 +172,9 @@ export function CommandePlanner() {
         </label>
         <RoadTypeSelect value={routes} onChange={setRoutes} />
         <DieuSelect dieu={dieu} onDieu={setDieu} devotion={devotion} onDevotion={setDevotion} vide="aucun" />
+
+        <h4>Bâtiments voulus</h4>
+        <BatimentsVoulus catalog={catalog} province={region} dieu={dieu} voulus={voulus} onChange={setVoulus} />
 
         <h4>Production</h4>
         <input type="search" placeholder="Ajouter un bâtiment de production…" value={recherche}

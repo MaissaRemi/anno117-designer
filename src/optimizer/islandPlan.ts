@@ -31,6 +31,8 @@ import { regroupement } from "./planQuality";
 export { PRIX_DU_BILAN } from "./prixDuBilan";
 import type { RoadType } from "../engine/roads";
 
+import { voulable, type Voulu } from "../economy/voulus";
+
 export interface IslandPlanRequest {
   catalog: BuildingDef[];
   grid: GridShape;
@@ -46,6 +48,8 @@ export interface IslandPlanRequest {
   /** Nombre de recettes évaluées avec le moteur réel en mode "auto" (défaut 8).
    *  Chaque évaluation coûte 80 à 400 ms selon la taille de l'île. */
   recipeCount?: number;
+  /** Bâtiments ajoutés par le joueur, que la recette ne demande pas (`economy/voulus.ts`). */
+  voulus?: Voulu[];
   /** Exploiter les emplacements de terrain (montagne, rivière, marais) que le réseau
    *  d'eau n'a PAS consommés : mines, carrières, argile… plus les entrepôts nécessaires
    *  pour que leur production sorte. L'eau reste prioritaire. Défaut false. */
@@ -618,6 +622,7 @@ export function planIslandImport(
     instCands = instCands.filter((i) => i.uniqueType !== SHRINE_TYPE || siens.has(i.defId));
   }
   const institutions = instCands.filter((i) => i.uniqueType !== SHRINE_TYPE).map((i) => i.defId);
+  const voulus = (req.voulus ?? []).filter((v) => { const d = lookup(v.id); return !!d && voulable(d, islandRegion, req.dieu); });
   const kontorDef = pickKontorDef(req.catalog, islandRegion);
   const kontor = kontorDef ? reserveKontor(req.grid, kontorDef) : null;
 
@@ -752,7 +757,15 @@ export function planIslandImport(
   // qui pose toutes ses maisons avant de router l'eau et ne laisse plus aucun corridor.
   const WATER_VIABLE = 0.15;
   const waterViable = (e: Evaluated): boolean => e.waterPct >= WATER_VIABLE;
+  /** Exemplaires voulus par le joueur qui manquent à un plan. */
+  const voulusAbsents = (l: readonly PlacedBuilding[]) => voulus.map((v) => {
+    const n = l.filter((b) => b.defId === v.id).length;
+    return { v, n, manque: Math.max(0, (lookup(v.id)?.unique ? 1 : v.copies ?? 1) - n) };
+  });
+  const manqueVoulu = (l: readonly PlacedBuilding[]) => voulusAbsents(l).reduce((s, x) => s + x.manque, 0);
   const better = (a: Evaluated, b: Evaluated): boolean => {
+    const va = manqueVoulu(a.buildings), vb = manqueVoulu(b.buildings);
+    if (va !== vb) return va < vb;
     if (waterViable(a) !== waterViable(b)) return waterViable(a);
     // VIABILITÉ DE L'ÎLE : un bilan négatif en Bonheur, Argent, Santé ou Sécurité incendie
     // déclenche émeutes, incendies et maladies, et maximiser la population sans cette
@@ -802,17 +815,22 @@ export function planIslandImport(
   /** Tous les plans NUS évalués — le vivier dans lequel les finalistes sont pris. */
   const cands: Evaluated[] = [];
   let pick: Evaluated | null = null;
-  const runLattice = (serviceIds: string[] | undefined, floor: number, g: GridShape = planGrid): Evaluated =>
-    evaluate(
+  const runLattice = (serviceIds: string[] | undefined, floor: number, g: GridShape = planGrid): Evaluated => {
+    const essai = (voulusDAbord: boolean) => evaluate(
       planLattice(g, req.tierGuid, lookup, {
         coverageFloor: floor, serviceIds, water: true, heights: req.heights,
-        institutions: patron ? [...institutions, patron] : institutions,
+        institutions: patron ? [...institutions, patron] : institutions, voulus, voulusDAbord,
         patronAttrs: deityAttrs, ancrage, decalage, aligner: decalage.a, cale: decalage.c,
         permits: req.permits, reserved: kontorRect, tolerance: req.tolerance,
         viabilityGate: regle.strict, roadType: req.roadType,
       }),
       serviceIds ? new Set(serviceIds) : null,
     );
+    const ev = essai(false);
+    if (!manqueVoulu(ev.buildings)) return ev;
+    const force = essai(true);
+    return manqueVoulu(force.buildings) < manqueVoulu(ev.buildings) ? force : ev;
+  };
   let bestTrial: string[] | undefined;
   const recetteDe = new Map<Evaluated, string[] | undefined>();
   for (let i = 0; i < trials.length; i++) {
@@ -1606,6 +1624,10 @@ export function planIslandImport(
     // TROUS. Ordre délibéré : d'abord ce qui BLOQUE (l'UI n'affiche que les premiers),
     // ensuite les trous de couverture qui ne sont que du best-effort.
     const gaps: string[] = [...kontorGaps];
+    for (const { v, n, manque } of voulusAbsents(layout.buildings)) {
+      if (manque) gaps.push(`${lookup(v.id)!.name} : ${n ? `${n} posé(s) sur ${v.copies} voulus` : "voulu, mais aucune place trouvée"}`);
+    }
+    for (const v of req.voulus ?? []) if (!voulus.includes(v)) gaps.push(`Bâtiment voulu impossible ici : ${lookup(v.id)?.name ?? v.id}`);
     for (const id of deadTypes) {
       const d = lookup(id);
       gaps.push(`${d?.name ?? id} sans eau (aucun raccordé) → maisons plafonnées au palier inférieur`);
@@ -1748,6 +1770,8 @@ export function planIslandImport(
   // Le verdict porte sur le plan LIVRÉ : jouable d'abord, bilan d'île tenu ensuite, puis
   // habitants. Pas de bande d'égalité ici — ce ne sont plus des estimations.
   const betterFinal = (a: IslandPlanResult, b: IslandPlanResult): boolean => {
+    const va = manqueVoulu(a.buildings), vb = manqueVoulu(b.buildings);
+    if (va !== vb) return va < vb;
     if (a.feasible !== b.feasible) return a.feasible;
     // Même escompte continu que le pré-tri : le drapeau reste juste et s'affiche, mais il ne
     // décide plus seul d'un facteur quatre de population.

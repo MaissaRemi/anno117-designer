@@ -11,7 +11,7 @@ import { planQuality } from "../optimizer/planQuality";
 import { nomenclature, type Commande } from "./nomenclature";
 import type { DispositionOpts, PlanQuartiers } from "./disposition";
 import { compterVille, evaluateurDeMaison, type Option } from "./comptes";
-import { couvrirAuMoindreCout, type Candidat } from "./couvrir";
+import { couvrirAuMoindreCout, maisonsVues, type Candidat } from "./couvrir";
 import { routeVersReseau } from "./ilots";
 import { COTE, remplirCarre, type Remplissage } from "./remplissage";
 
@@ -34,7 +34,8 @@ import { COTE, remplirCarre, type Remplissage } from "./remplissage";
  * TOUTES les maisons posées reçoivent TOUS les services de la recette, ouvriers compris.
  */
 
-interface Service { def: BuildingDef; w: number; h: number; portee: number }
+/** `copies` : bâtiment voulu en nombre fixe, qu'aucune maison n'exige. */
+interface Service { def: BuildingDef; w: number; h: number; portee: number; copies?: number }
 interface Rect { x: number; y: number; w: number; h: number }
 interface Pose extends Rect { service: Service }
 
@@ -45,6 +46,8 @@ interface Ville {
   rues: RoadTile[];
   aqueducs: AqueductTile[];
   sources: PlacedBuilding[];
+  /** Les bâtiments voulus en nombre fixe qui servent chaque maison. */
+  voulus: Map<number, string[]>;
 }
 
 interface Terrain {
@@ -59,6 +62,8 @@ interface Terrain {
 const PAS = COTE + 1;
 /** Prix d'une copie de service de plus, en maisons laissées découvertes. */
 const PRIX_COPIE = 6;
+/** Ce que vaut, pour un bâtiment voulu, une maison servie de plus contre une place de maison perdue. */
+const PLACE_CONTRE_SERVIE = 3;
 /** Plans calculés par commande : davantage sur les petites villes, plus rapides et plus variables. */
 const nombreDEssais = (maisons: number) => Math.max(12, Math.min(60, Math.round(2_400_000 / Math.max(1, maisons * maisons))));
 /** Quartier d'ouvriers d'une île de production : un monde en pose une dizaine par calcul. */
@@ -178,7 +183,7 @@ function batirVille(terrain: Terrain, services: Service[], cible: number, graine
     for (const m of utiles) { const n = remplir(m, rue).maisons.length; if (n) capacite.set(m, n); }
   }
   if (!capacite.size) return null;
-  const solDesGrands = services.reduce((s, v) => s + (grand(v) ? v.w * v.h : 0), 0);
+  const solDesGrands = services.reduce((s, v) => s + (grand(v) ? v.w * v.h * (v.copies ?? 1) : 0), 0);
   // la marge paie les services, l'eau et les maisons abandonnées au bord ; tirée, car elle varie
   const besoin = cible * (1.08 + 0.22 * hasard()) + solDesGrands / 12;
   let region = [...capacite.keys()];
@@ -243,6 +248,17 @@ function batirVille(terrain: Terrain, services: Service[], cible: number, graine
   const abandonnees = new Set<number>(); // déjà hors de portée d'un type : inutile de payer pour elles
   const dansRegion = new Set(region);
   const auxAbords = new Set(region.flatMap((m) => [m, m - 1, m + 1, m - 2, m - 3, m - nI, m + nI, m - 2 * nI, m - 3 * nI]).filter((m) => m >= 0 && m < nI * nJ));
+  /** Un très grand bâtiment voulu (Hippodrome, 28 × 60) borde la région par son côté le plus lointain. */
+  const abordsDe = (s: Service) => {
+    const k = Math.ceil((Math.max(s.w, s.h) + 1) / PAS);
+    if (!s.copies || k <= 3) return auxAbords;
+    const l = new Set(auxAbords);
+    for (const m of region) for (let a = 0; a <= k; a++) for (let b = 0; b <= k; b++) {
+      if (m % nI >= a && m - a - b * nI >= 0) l.add(m - a - b * nI);
+    }
+    return l;
+  };
+  const obligatoires = services.filter((s) => !s.copies);
   for (const s of ordre) {
     const rue = tracerRues(region, bloque);
     if (!rue) return null;
@@ -285,10 +301,27 @@ function batirVille(terrain: Terrain, services: Service[], cible: number, graine
       candidats.push({ vues, perte });
     };
     const cale = (place: number, cote: number) => new Set([0, place - cote, ...(cote <= 3 ? [3] : []), ...(cote <= 2 ? [4] : [])]);
-    for (const m of grand(s) ? auxAbords : dansRegion) for (const [w, h] of s.w === s.h ? [[s.w, s.h]] : [[s.w, s.h], [s.h, s.w]]) {
+    for (const m of grand(s) ? abordsDe(s) : dansRegion) for (const [w, h] of s.w === s.h ? [[s.w, s.h]] : [[s.w, s.h], [s.h, s.w]]) {
       const { x, y } = coin(m);
       const pw = Math.ceil((w + 1) / PAS) * PAS - 1, ph = Math.ceil((h + 1) / PAS) * PAS - 1;
       for (const dx of cale(pw, w)) for (const dy of cale(ph, h)) proposer({ x: x + dx, y: y + dy, w, h }, m);
+    }
+    if (s.copies) {
+      const reste = new Uint32Array(mots).fill(0xffffffff);
+      const pris: number[] = [];
+      while (pris.length < s.copies) {
+        let mieux = -1, valeur = -Infinity;
+        candidats.forEach((k, i) => {
+          if (pris.some((j) => ecart(rects[i], rects[j]) <= 1)) return;
+          const v = maisonsVues(k.vues, reste) - PLACE_CONTRE_SERVIE * k.perte;
+          if (v > valeur) { valeur = v; mieux = i; }
+        });
+        if (mieux < 0) break;
+        pris.push(mieux);
+        candidats[mieux].vues.forEach((v, m) => { reste[m] &= ~v; });
+      }
+      for (const k of pris) { poses.push({ ...rects[k], service: s }); tamponner(bloque, rects[k], 1); }
+      continue;
     }
     if (!candidats.length) return null;
     const { choix, decouvertes } = couvrirAuMoindreCout(candidats, vivantes, PRIX_COPIE, (a, b) => ecart(rects[a], rects[b]) <= 1, hasard);
@@ -332,10 +365,10 @@ function batirVille(terrain: Terrain, services: Service[], cible: number, graine
   };
   const vue = new Map(gardes.map((p) => [p, vueDe(p, rues)]));
   const copiesDe = (s: Service) => gardes.filter((p) => p.service === s);
-  if (services.some((s) => !copiesDe(s).length)) return null;
+  if (obligatoires.some((s) => !copiesDe(s).length)) return null;
   const contacts = (c: number) => bord(carreDe(c));
   const voit = (p: Pose, cs: number[]) => cs.some((c) => vue.get(p)![c]);
-  const complete = (c: number) => { const cs = contacts(c); return services.every((s) => copiesDe(s).some((p) => voit(p, cs))); };
+  const complete = (c: number) => { const cs = contacts(c); return obligatoires.every((s) => copiesDe(s).some((p) => voit(p, cs))); };
   const voisines = (c: number, set: ReadonlySet<number>) => {
     const l: number[] = [];
     for (let d = -2; d <= 2; d++) for (const v of [d * W + 3, d * W - 3, 3 * W + d, d - 3 * W]) if (set.has(c + v)) l.push(c + v);
@@ -378,6 +411,7 @@ function batirVille(terrain: Terrain, services: Service[], cible: number, graine
     let retire: Pose | null = null, seul = Infinity;
     const cs = maisons.map(contacts);
     for (const p of gardes) {
+      if (p.service.copies) continue;
       const autres = copiesDe(p.service).filter((q) => q !== p);
       if (!autres.length) continue;
       const n = cs.filter((c) => voit(p, c) && !autres.some((q) => voit(q, c))).length;
@@ -427,7 +461,7 @@ function batirVille(terrain: Terrain, services: Service[], cible: number, graine
     parcourir([...bordComptoir], rues, N);
     if (atteintes.length !== rues.reduce((a, b) => a + b, 0)) return false;
     const apres = new Map(gardes.map((p) => [p, vueDe(p, rues)]));
-    return maisons.every((m) => { const cs = contacts(m); return services.every((s) => copiesDe(s).some((p) => cs.some((c) => apres.get(p)![c]))); });
+    return maisons.every((m) => { const cs = contacts(m); return obligatoires.every((s) => copiesDe(s).some((p) => cs.some((c) => apres.get(p)![c]))); });
   };
   if (!intacte()) return null;
   const vus = new Uint8Array(N);
@@ -441,7 +475,13 @@ function batirVille(terrain: Terrain, services: Service[], cible: number, graine
     if (!intacte()) for (const k of troncon) rues[k] = 1;
   }
   elaguer(rues, (c) => degre(mur, c) > 0);
+  const voulus = new Map<number, string[]>();
+  for (const p of gardes) if (p.service.copies) {
+    const v = vueDe(p, rues);
+    for (const c of maisons) if (contacts(c).some((r) => v[r])) voulus.set(c, [...(voulus.get(c) ?? []), p.service.def.id]);
+  }
   return {
+    voulus,
     services: gardes, maisons, rues: enListe(rues), sources: eau?.sources ?? [],
     aqueducs: (eau?.aqueducts ?? []).filter((a) => conduite[a.y * W + a.x]),
   };
@@ -466,15 +506,18 @@ export function disposerCarres(
   const comptoir = { uid: uid("kontor"), defId: kontor.def.id, x: kontor.x, y: kontor.y, rotation: kontor.rotation, locked: false, ...footprintSize(kontor.def, kontor.rotation) };
   const types = nom.lignes
     .filter((l) => l.role === "service" || l.role === "institution")
-    .map((l) => ({ def: lookup(l.defId)!, institution: l.role === "institution" }))
+    .map((l) => ({ def: lookup(l.defId)!, institution: l.role === "institution", copies: l.copies }))
     .filter((t) => !!t.def && planningRange(t.def, commande.routes) > 0);
-  const services = types.map((t): Service => ({ def: t.def, w: t.def.size.w, h: t.def.size.h, portee: planningRange(t.def, commande.routes) }));
+  const services = types.map((t): Service => ({ def: t.def, w: t.def.size.w, h: t.def.size.h, portee: planningRange(t.def, commande.routes), copies: t.copies }));
 
   let ville: Ville | null = null;
   // d'abord loger la commande (exigence E3), puis le moins de copies (E1) et de pâtés (E2), puis
   // le moins de rues
   const enPate = (v: Ville) => v.services.filter((a) => v.services.filter((b) => b !== a && ecart(a, b) <= 1).length > 1).length;
-  const note = (v: Ville) => v.maisons.length * 10 - v.services.length - enPate(v) / 2 - v.rues.length / 1000;
+  const demandes = services.reduce((n, s) => n + (s.copies ?? 0), 0);
+  /** Un bâtiment voulu absent est une commande non tenue ; servi par peu de maisons, il départage. */
+  const manqueVoulu = (v: Ville) => (demandes - v.services.filter((p) => p.service.copies).length) * 200 - (5 * v.voulus.size) / Math.max(1, v.maisons.length);
+  const note = (v: Ville) => v.maisons.length * 10 - manqueVoulu(v) - v.services.length - enPate(v) / 2 - v.rues.length / 1000;
   const essais = commande.objectif?.length ? Math.min(ESSAIS_OUVRIERS, nombreDEssais(cible)) : nombreDEssais(cible);
   for (let g = 0; g < essais; g++) {
     const v = batirVille({ grid, base, heights: opts.heights, lookup, comptoir }, services, cible, 7919 * g + 13);
@@ -491,7 +534,13 @@ export function disposerCarres(
 
   // ─── QUI HABITE OÙ ──────────────────────────────────────────────────────────────────
   const paliers = [...new Set(demandees.map((l) => l.defId))].map((id) => tierByGuid(economy.tiers.find((t) => t.residenceId === id)!.guid)!);
-  const options = evaluateurDeMaison(paliers, types, commande.privations)(types.map((t) => t.def.id));
+  const evaluer = evaluateurDeMaison(paliers, types, commande.privations);
+  const communs = types.filter((t) => !t.copies).map((t) => t.def.id);
+  const options = evaluer(communs);
+  const optionDe = (c: number, defId: string) => {
+    const siens = ville!.voulus.get(c);
+    return (siens ? evaluer([...communs, ...new Set(siens)]) : options).find((o) => o.defId === defId)!;
+  };
   const centre = {
     x: Math.round(ville.maisons.reduce((s, c) => s + (c % W), 0) / ville.maisons.length),
     y: Math.round(ville.maisons.reduce((s, c) => s + Math.floor(c / W), 0) / ville.maisons.length),
@@ -513,7 +562,7 @@ export function disposerCarres(
     for (const c of prises) {
       const b: PlacedBuilding = { uid: uid("carre"), defId: l.defId, x: c % W, y: Math.floor(c / W), rotation: 0, locked: false };
       buildings.push(b);
-      attribution.set(b.uid, o!);
+      attribution.set(b.uid, optionDe(c, l.defId));
     }
     if (prises.length < l.nombre) manques.push(`${l.nombre - prises.length} ${l.nom} non logée(s) à leur palier sur ${l.nombre}`);
   }

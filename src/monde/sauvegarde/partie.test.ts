@@ -50,7 +50,8 @@ describe.skipIf(!existsSync(SAUVEGARDE))("import d'une vraie sauvegarde (Maximil
     expect(p.iles.filter((i) => i.proprietaire === 41).reduce((s, i) => s + taxeFonciere(i), 0)).toBe(1040);
 
     const c = normaliserConfiguration(configurationDepuisPartie("Maximilia Maxima 1", p))!;
-    expect(c.reglages).toMatchObject({ consommation: "faible", entretien: "faible" });
+    // recherche maritime de cette partie : zone à 21 cases, pose sur l'eau dans les deux provinces
+    expect(c.reglages).toMatchObject({ consommation: "faible", entretien: "faible", zoneMer: "agrandie", surEau: "deux" });
     expect(c.iles.length).toBe(40);
     expect(c.iles.filter((i) => i.propriete === "moi").length).toBe(10);
     expect(c.iles.find((i) => i.ileId === "celtic_island_large_05")).toMatchObject({ propriete: "achetable", rotation: 1 });
@@ -81,6 +82,7 @@ describe("réglages de la partie", () => {
 describe("partie à plusieurs", () => {
   const partie: PartieLue = {
     inconnues: [],
+    recherche: new Map([[600070, { zoneMer: "maximale", surEau: "Roman" }]]),
     iles: [
       { ileId: "roman_island_medium_01", rotation: 0, position: { x: 0, y: 0 }, fertilites: [], proprietaire: 41, emplacementsInactifs: [] },
       { ileId: "roman_island_large_03", rotation: 2, position: { x: 9, y: 9 }, fertilites: ["2209"], proprietaire: 600070, emplacementsInactifs: [] },
@@ -100,6 +102,7 @@ describe("partie à plusieurs", () => {
     const c = configurationDepuisPartie("Multi", partie, 600070);
     expect(c.iles.map((i) => i.propriete)).toEqual(["indisponible", "moi", "indisponible", "achetable"]);
     expect(c.iles.map((i) => i.rotation)).toEqual([0, 2, 1, 3]);
+    expect(c.reglages).toMatchObject({ zoneMer: "maximale", surEau: "Roman" }); // SA recherche, pas celle du voisin
     expect(configurationDepuisPartie("Seul", partie).iles[0].propriete).toBe("moi");
   });
 });

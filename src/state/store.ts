@@ -304,8 +304,9 @@ export const useStore = create<State>((set, get) => {
     },
 
     loadIsland: (id) => {
-      const grid = buildIslandGrid(id); // grille ½-tuile partagée (éditeur + multi-îles)
-      if (!grid) return;
+      const jeu = buildIslandGrid(id); // grille ½-tuile partagée (éditeur + multi-îles)
+      if (!jeu) return;
+      const grid = { ...jeu, surEau: true }; // l'éditeur accepte tout ce que la recherche peut ouvrir en mer
       set({
         layout: { grid, buildings: [], fields: [], roads: [] },
         // charger une île bascule le monde : on ne planifie pas l'Albion sur une île du Latium

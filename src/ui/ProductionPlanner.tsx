@@ -3,7 +3,7 @@ import { useStore } from "../state/store";
 import { economy, pickProducerInWorld, worldOf } from "../economy/economy";
 import { makeLookup } from "../engine/rules";
 import { regionOfIsland } from "../data/islands";
-import { facteursDePartie } from "../monde/configuration";
+import { facteursDePartie, grilleDePartie } from "../monde/configuration";
 import { gridWithObstacles } from "../optimizer/halfTileAdapter";
 import { nomenclature, type Commande } from "../commande/nomenclature";
 import { resumeEffets } from "../economy/dieux";
@@ -111,7 +111,7 @@ export function ProductionPlanner() {
     setRunning(true); setError(null); setResult(null);
     cancelRef.current?.();
     const locked = s.layout.buildings.filter((b) => b.locked);
-    const g = gridWithObstacles(s.layout.grid, locked, makeLookup(s.catalog));
+    const g = gridWithObstacles(grilleDePartie(s.layout.grid, s.reglagesPartie), locked, makeLookup(s.catalog));
     const { promise, cancel } = runPlanifier({ grid: g, commande, catalog: s.catalog, maximum });
     cancelRef.current = cancel;
     promise

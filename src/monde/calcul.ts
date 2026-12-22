@@ -9,8 +9,8 @@ import type { CommandeRequete } from "../commande/planifierWorker";
 import type { ResultatCommande } from "../commande/planifier";
 import { PRIX_DU_BILAN } from "../optimizer/prixDuBilan";
 import { BRUIT_VITAL, severiteVitale } from "../optimizer/viability";
-import { dieux } from "../economy/dieux";
-import { FACTEUR_ENTRETIEN, FACTEUR_TAXE, facteursDePartie, palierParDefaut, provinceDe, type ConfigurationMonde, type IleDuMonde, type ObjectifPrincipale } from "./configuration";
+import { dieuParId, dieux, effetsDuDieu } from "../economy/dieux";
+import { FACTEUR_ENTRETIEN, FACTEUR_TAXE, facteursDePartie, palierParDefaut, provinceDe, grilleDePartie, type ConfigurationMonde, type IleDuMonde, type ObjectifPrincipale } from "./configuration";
 import {
   besoinsDuDevis, cumulerBudgets, devisIle, fertilitesPourMoteur, nomDuBien, repartir, suggererAchats, type Repartition,
   type BienDebit, type BudgetsPris, type IleProductrice, type OptionsRepartition, type SuggestionAchat,
@@ -116,7 +116,7 @@ export interface OptionsCalcul {
  * ce qu'il pose : sans elle un monde déjà calculé reprenait ses anciens plans, et une correction
  * du moteur semblait ne pas avoir pris.
  */
-export const VERSION_CALCUL = 9;
+export const VERSION_CALCUL = 11;
 /** Tours de rattrapage après la première pose. Chacun repose les îles qui reçoivent du travail. */
 const TOURS_RATTRAPAGE = 3;
 
@@ -197,6 +197,8 @@ export function capaciteCote(grid: GridShape, d: BuildingDef): number {
  * salants 18 sur 21, cabanes à maquereaux 26 sur 32, salicorne 16 sur 20).
  */
 const COTE_TENUE = 0.75;
+/** Sur l'eau, il faut en plus la route et un entrepôt à portée : 52 à 88 % mesurés le 22/12/2026 (six cas, trois îles). */
+const COTE_TENUE_SUR_EAU = 0.5;
 
 /** Une île en île de production : ce que la répartition et la pose savent d'elle. */
 export function versProductrice(i: IleDuMonde, g: GridShape, lookup: DefLookup): IleProductrice {
@@ -210,12 +212,13 @@ export function versProductrice(i: IleDuMonde, g: GridShape, lookup: DefLookup):
       let n = capacites.get(id);
       if (n === undefined) {
         const d = lookup(id);
-        n = d ? Math.floor(capaciteCote(tuile ??= downscaleGrid(g), d) * COTE_TENUE) : 0;
+        n = d ? Math.floor(capaciteCote(tuile ??= downscaleGrid(g), d) * (g.surEau && d.surEau ? COTE_TENUE_SUR_EAU : COTE_TENUE)) : 0;
         capacites.set(id, n);
       }
       return n;
     },
     ...(i.dieu ? { dieu: i.dieu } : {}),
+    ...(g.surEau ? { surEau: true } : {}),
   };
 }
 
@@ -262,7 +265,7 @@ export function taxeFonciere(ile: Pick<IleDuMonde, "ileId">): number {
 function empreintePrincipale(c: ConfigurationMonde, ile: IleDuMonde, catalog: BuildingDef[]): string {
   return JSON.stringify({
     v: VERSION_CALCUL, n: catalog.length, i: ile.ileId, tierGuid: ile.palier ?? palierParDefaut(provinceDe(ile)),
-    f: ile.fertilites, d: ile.dieu, o: c.reglages.objectif, r: c.reglages.routes, e: ile.emplacementsInactifs, s: ile.services, ...facteursDePartie(c.reglages),
+    f: ile.fertilites, d: ile.dieu, o: c.reglages.objectif, r: c.reglages.routes, e: ile.emplacementsInactifs, s: ile.services, b: ile.voulus, m: [c.reglages.zoneMer, c.reglages.surEau], ...facteursDePartie(c.reglages),
   });
 }
 
@@ -288,7 +291,7 @@ const DIEUX_EGAUX = 0.005;
 /**
  * LE DIEU D'UNE ÎLE PRINCIPALE : le meilleur de ses plans, un par dieu, selon l'objectif de la
  * partie, escompté du risque comme dans les moteurs (`PRIX_DU_BILAN`). À égalité, celui qui donne
- * le plus de connaissance, de prestige et d'habitants.
+ * un effet à la dévotion de l'île, puis celui qui donne le plus de connaissance, de prestige et d'habitants.
  */
 export function meilleurDieu(essais: IleCalculee[], objectif: ObjectifPrincipale): IleCalculee {
   const note = (i: IleCalculee) => {
@@ -297,8 +300,16 @@ export function meilleurDieu(essais: IleCalculee[], objectif: ObjectifPrincipale
     return v > 0 ? v * Math.max(0, 1 - risque) : v;
   };
   const reste = (i: IleCalculee) => (i.bilan?.Knowledge ?? 0) + (i.bilan?.Prestige ?? 0) + i.habitants;
+  const agit = (i: IleCalculee) => {
+    const d = dieuParId(i.dieu?.id);
+    if (!d) return false;
+    const e = effetsDuDieu(d, i.dieu!.devotion);
+    return Object.values(e.residence).some((v) => v > 0) || e.mainDoeuvrePct > 0;
+  };
   const max = Math.max(...essais.map(note));
-  return essais.filter((i) => note(i) >= max - Math.abs(max) * DIEUX_EGAUX).reduce((a, b) => (reste(b) > reste(a) ? b : a));
+  const egaux = essais.filter((i) => note(i) >= max - Math.abs(max) * DIEUX_EGAUX);
+  const utiles = egaux.filter(agit);
+  return (utiles.length ? utiles : egaux).reduce((a, b) => (reste(b) > reste(a) ? b : a));
 }
 
 /**
@@ -318,7 +329,7 @@ async function principaleAuNecessaire(c: ConfigurationMonde, ile: IleDuMonde, gr
       region: provinceDe(ile), maisons: [{ tierGuid, maisons: 1 }], remplir: true, trame: "carres", services: "minimal",
       routes: c.reglages.routes, production: [...mines].map(([defId, count]) => ({ defId, count })),
       ...(ile.fertilites?.length ? { fertilites: ile.fertilites } : {}), ...(ile.dieu ? { dieu: ile.dieu } : {}),
-      ...facteursDePartie(c.reglages),
+      ...(ile.voulus ? { voulus: ile.voulus } : {}), ...facteursDePartie(c.reglages),
     },
   });
   const maisons = Object.values(r.maisonsParPalier).reduce((a, b) => a + b, 0);
@@ -344,7 +355,7 @@ async function principaleComplete(c: ConfigurationMonde, ile: IleDuMonde, grid: 
     coverageFloor: 0.8, needMode: "all", objectif: c.reglages.objectif, roadType: c.reglages.routes,
     // une mine ne se pose que sur un gisement déclaré : sans fertilité cochée, aucune
     exploitSlots: !!f?.length, ...(f?.length ? { islandFertilities: f } : {}),
-    ...(ile.dieu ? { dieu: ile.dieu } : {}), devotionSelonFoi: true, ...facteursDePartie(c.reglages),
+    ...(ile.dieu ? { dieu: ile.dieu } : {}), devotionSelonFoi: true, ...(ile.voulus ? { voulus: ile.voulus } : {}), ...facteursDePartie(c.reglages),
   });
   const produit = new Map<string, number>();
   for (const e of r.exploited) if (e.served) produit.set(e.good, (produit.get(e.good) ?? 0) + e.perMin);
@@ -444,8 +455,10 @@ export interface ConseilPrincipale {
  */
 export async function conseillerPrincipales(c: ConfigurationMonde, o: OptionsCalcul): Promise<ConseilPrincipale[]> {
   const candidates = c.iles.filter((i) => i.propriete === "moi")
-    .map((ile) => ({ ile, grid: buildIslandGrid(ile.ileId) }))
-    .filter((x): x is { ile: IleDuMonde; grid: GridShape } => !!x.grid);
+    .flatMap((ile) => {
+      const g = buildIslandGrid(ile.ileId);
+      return g ? [{ ile, grid: grilleDePartie(g, c.reglages) }] : [];
+    });
   let faites = 0;
   const plans = await parallele(candidates.map(({ ile, grid }) => async () => {
     const r = await planifierPrincipale(c, ile, sansEmplacementsInactifs(grid, ile.emplacementsInactifs), o);
@@ -471,7 +484,7 @@ export async function calculerMonde(c: ConfigurationMonde, o: OptionsCalcul): Pr
   const grilles = new Map<string, GridShape>();
   for (const i of c.iles) {
     const g = buildIslandGrid(i.ileId);
-    if (g) grilles.set(i.cle, sansEmplacementsInactifs(g, i.emplacementsInactifs));
+    if (g) grilles.set(i.cle, sansEmplacementsInactifs(grilleDePartie(g, c.reglages), i.emplacementsInactifs));
   }
   if (!principales.length) avertissements.push("Aucune île principale : choisis-en au moins une parmi tes îles");
   const avant = new Map((o.precedent?.iles ?? []).filter((i) => i.empreinte).map((i) => [`${i.cle}|${i.empreinte}`, i]));
@@ -588,7 +601,7 @@ export async function calculerMonde(c: ConfigurationMonde, o: OptionsCalcul): Pr
   const affectation = new Map(Object.entries(rep.affectation));
   const empreinteProd = (p: IleProductrice) => JSON.stringify({
     v: VERSION_CALCUL, n: o.catalog.length, i: c.iles.find((x) => x.cle === p.cle)!.ileId, e: c.iles.find((x) => x.cle === p.cle)!.emplacementsInactifs,
-    f: p.fertilites, d: p.dieu, ...reglagesProd, ...(privations.length ? { p: privations } : {}), a: affectation.get(p.cle),
+    m: [c.reglages.zoneMer, c.reglages.surEau], f: p.fertilites, d: p.dieu, ...reglagesProd, ...(privations.length ? { p: privations } : {}), a: affectation.get(p.cle),
   });
   const empreintes = new Map<string, string>();
   const poser = async (cles: string[]) => {

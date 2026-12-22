@@ -41,6 +41,7 @@ export function resizeGridShape(g: GridShape, w: number, h: number): GridShape {
     rivers: clip(g.rivers, false),
     slots: g.slots?.filter((s) => s.x < w && s.y < h),
     islandId: g.islandId,
+    ...(g.surEau ? { surEau: true } : {}),
     cellsPerTile: g.cellsPerTile,
   };
 }

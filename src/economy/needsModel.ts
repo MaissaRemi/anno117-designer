@@ -49,6 +49,8 @@ export interface EvaluatorOptions {
   relevant?: Set<string>;
   /** Biens NON livrés à ces maisons : ni points de besoin, ni habitants, ni argent. */
   prives?: ReadonlySet<string>;
+  /** Besoins facultatifs du jeu (Hippodrome) à compter comme les autres : ceux que le plan pose. */
+  facultatifs?: ReadonlySet<string>;
 }
 
 export interface TierEvaluator {
@@ -143,6 +145,8 @@ interface CompiledTier {
 export function compileTierEvaluator(chain: Tier[], opts: EvaluatorOptions = {}): TierEvaluator {
   const goodsMet = opts.goodsMet !== false;
   const relevant = opts.relevant;
+  const servicesDe = (t: Tier) => (opts.facultatifs?.size && t.optionalServices
+    ? [...t.services, ...t.optionalServices.filter((s) => s.building && opts.facultatifs!.has(s.building))] : t.services);
 
   // index de bit par service, index par catégorie
   const bitOf = new Map<string, number>();
@@ -154,7 +158,7 @@ export function compileTierEvaluator(chain: Tier[], opts: EvaluatorOptions = {})
     return i;
   };
   for (const t of chain) {
-    for (const s of t.services) {
+    for (const s of servicesDe(t)) {
       if (!s.building || (relevant && !relevant.has(s.building))) continue;
       if (!bitOf.has(s.building)) { bitOf.set(s.building, serviceIds.length); serviceIds.push(s.building); }
       catOf(s.category);
@@ -177,7 +181,7 @@ export function compileTierEvaluator(chain: Tier[], opts: EvaluatorOptions = {})
     }
     const services: CompiledTier["services"] = [];
     let fullMask = 0;
-    for (const s of tier.services) {
+    for (const s of servicesDe(tier)) {
       if (!s.building) continue;
       const bit = bitOf.get(s.building);
       if (bit === undefined) continue; // écarté par `relevant`
@@ -241,7 +245,7 @@ export function compileTierEvaluator(chain: Tier[], opts: EvaluatorOptions = {})
       for (const [k, v] of Object.entries(from)) acc[k] = (acc[k] ?? 0) + v;
     };
     if (goodsMet) for (const g of t.goods) if (!g.good || !opts.prives?.has(g.good)) add(g.attrs);
-    for (const s of t.services) {
+    for (const s of servicesDe(t)) {
       if (!s.building) continue;
       const b = bitOf.get(s.building);
       if (b !== undefined && (mask & (1 << b))) add(s.attrs);

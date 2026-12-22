@@ -35,6 +35,8 @@ On a small, cut-up island, the old engine could not even fit the order:
 | **Getting there** | Final state only | Build order, tier by tier |
 | **Game settings** | World tab only | Consumption, upkeep and trading-post workers in every planner, land tax in the world |
 | **Scarce luxury goods** | Promised to workers too | Kept for the main city |
+| **Extra buildings** | Only what the engine chose | Any building you ask for (a Theatre, a Hippodrome…) is added to the plan |
+| **Maritime research** | Last technology silently assumed | Building zone at sea and production on water, read from the save game |
 
 The model is checked against real save games: consumption, money, workforce and inhabitants per house match what the game records, apart from local bonuses it does not model.
 
@@ -326,7 +328,7 @@ What works: the extraction pipeline, the rule engine, the editor, the three isla
 What is missing before this can be called finished:
 
 - **In-game validation** — several rules have been checked in game (diagonal roads, service range as a travel length, productivity bonuses adding up), but no full layout has been rebuilt yet. Open checks: whether a house keeps its tier when a luxury good is missing, the direction of an imported island's rotation, and whether an inactive mountain slot accepts an aqueduct source (`.claude/GAME_MECHANICS.md`).
-- **World planning, next steps** — quantities and building materials for each development stage, the optional Hippodrome for prestige, and more coast for the goods that run short ([`.claude/ROADMAP.md`](.claude/ROADMAP.md)).
+- **World planning, next steps** — quantities and building materials for each development stage, and more land and mountain slots for the goods that run short ([`.claude/ROADMAP.md`](.claude/ROADMAP.md)).
 - **Exact footprints** — sizes come from `.ifo` bounding boxes and are accurate to ±1 tile. They are editable in-app, but they are not yet correct by default for every building.
 - **Deposits** — which ore a mountain holds is not in the extracted data: a gold mine may land on an iron mountain. A save import at least removes the slots the map generator never activated.
 

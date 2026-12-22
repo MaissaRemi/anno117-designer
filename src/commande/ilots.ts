@@ -364,7 +364,7 @@ function disposer(
   const rangeOf = (d: BuildingDef) => planningRange(d, commande.routes);
   const types = nom.lignes
     .filter((l) => l.role === "service" || l.role === "institution")
-    .map((l) => ({ def: lookup(l.defId)!, institution: l.role === "institution" }))
+    .map((l) => ({ def: lookup(l.defId)!, institution: l.role === "institution", copies: l.copies }))
     .filter((t) => !!t.def && rangeOf(t.def) > 0);
 
   const besoinIlots = Math.ceil(totalMaisons / ILOT.maisons);
@@ -858,7 +858,9 @@ function disposer(
   };
 
   /** Pose les copies d'un type tant qu'elles couvrent plus de maisons qu'elles n'en délogent. */
+  const fixes = new Map(types.filter((t) => t.copies).map((t) => [t.def.id, t.copies!]));
   const couvrir = (d: BuildingDef) => {
+    const fixe = fixes.get(d.id);
     const grand = besoinEnIlots(d);
     const unique = !!d.unique;
     // UNE COPIE DE PLUS DOIT VALOIR SA PORTÉE (exigence E1). Acceptée dès un gain positif, une
@@ -874,7 +876,8 @@ function disposer(
       const manquantes = lesMaisons.filter((m) => !couverte(m, cov));
       const deja = posesDe(d.id).length;
       if (unique && deja >= 1) return;
-      if (!manquantes.length && deja >= 1) return;
+      if (fixe && deja >= fixe) return;
+      if (!manquantes.length && deja >= 1 && !fixe) return;
       let best: { c: Candidat; score: number; d: number } | null = null;
       const essayer = (c: Candidat | null) => {
         if (!c) return;
@@ -897,7 +900,7 @@ function disposer(
       const b = best as { c: Candidat; score: number } | null;
       // La première copie se pose même à perte : un service absent laisse toute la ville
       // sous son palier. Les suivantes doivent rapporter.
-      if (!b || (deja >= 1 && b.score <= seuil)) return;
+      if (!b || (deja >= 1 && b.score <= seuil && !fixe)) return;
       appliquer(d, b.c);
     }
   };
@@ -920,7 +923,7 @@ function disposer(
   // Maisons commandées au palier le plus dense : ce sont elles qui exigent TOUS les services.
   const auSommet = besoins.filter((b) => b.tierGuid === sommet?.guid && b.role === "residence")
     .reduce((s, b) => s + b.nombre, 0);
-  const servicesDuPalier = types.filter((t) => !t.institution).map((t) => t.def);
+  const servicesDuPalier = types.filter((t) => !t.institution && !t.copies).map((t) => t.def);
   /**
    * Maisons couvertes par TOUS les services du palier, en ne comptant que les copies actives —
    * celles que le réseau d'eau `w` raccorde. C'est le juge du routage : une citerne sèche coûte
@@ -1023,6 +1026,7 @@ function disposer(
   const elaguerDoublons = (): number => {
     let retires = 0;
     for (const t of ordreTypes) {
+      if (t.copies) continue; // voulu en nombre fixe
       const lesMaisons = maisons();
       const copies: { o: { groupe?: Groupe; cle?: number; petit?: PetitService }; x: number; y: number; rot: 0 | 90 }[] = [];
       for (const g of groupes) if (g.def.id === t.def.id) copies.push({ o: { groupe: g }, x: g.x, y: g.y, rot: g.rot });
@@ -1050,7 +1054,7 @@ function disposer(
   const recouvrir = () => {
     for (const t of ordreTypes) {
       const d = t.def;
-      if (d.unique || needsWater(d)) continue;
+      if (d.unique || t.copies || needsWater(d)) continue;
       const copiesDe = (): { o: { groupe?: Groupe; cle?: number; petit?: PetitService }; c: Candidat }[] => [
         ...groupes.filter((g) => g.def.id === d.id).map((g) => {
           const cles: number[] = [];
@@ -1180,6 +1184,7 @@ function disposer(
     const gardeesM = maisonB.filter((x) => attribution.has(x.b.uid)).map((x) => x.m);
     const enTrop = new Set<string>();
     for (const t of ordreTypes) {
+      if (t.copies) continue;
       const copies = services.filter((s) => s.def.id === t.def.id);
       const vues = copies.map((s) => maisonsVues(s.def, s.b.x, s.b.y, s.b.rotation as 0 | 90, gardeesM));
       for (const k of copiesEnTrop(vues, gardeesM.length)) enTrop.add(copies[k].b.uid);

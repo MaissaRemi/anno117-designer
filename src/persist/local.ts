@@ -93,7 +93,7 @@ function refreshFromGameData(persisted: Catalog): Catalog {
 function refreshGrid(persisted: GridShape): GridShape {
   if (!persisted.islandId) return persisted;
   const jeu = buildIslandGrid(persisted.islandId);
-  return jeu && jeu.w === persisted.w && jeu.h === persisted.h ? jeu : persisted;
+  return jeu && jeu.w === persisted.w && jeu.h === persisted.h ? { ...jeu, surEau: true } : persisted;
 }
 
 export function loadState(): Persisted | null {

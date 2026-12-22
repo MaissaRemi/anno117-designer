@@ -59,6 +59,8 @@ export interface PartieLue {
   iles: IleLue[];
   /** Réglages de la partie (`gamesetup.a7s`), quand ils sont lus. */
   reglages?: ReglagesLus;
+  /** Recherche maritime acquise, par profil (`MetaTechHandler/TechCompleted`). */
+  recherche: Map<number, Pick<ReglagesMonde, "zoneMer" | "surEau">>;
   /** Îles de la sauvegarde absentes de notre catalogue (hors comptoirs tiers et décors). */
   inconnues: string[];
 }
@@ -136,6 +138,25 @@ export function reglagesDeLaPartie(racine: NoeudFileDb): ReglagesLus | undefined
     ? { consommation, entretien, ...(taxe ? { taxe } : {}), ...(ouvriersComptoir ? { ouvriersComptoir } : {}) } : undefined;
 }
 
+/** Technologies maritimes (GUID d'`assets.xml`), cf. `engine/mer.ts`. */
+const TECH = { agrandie: 37859, maximale: 80779, Roman: 81193, Celtic: 81190 };
+
+/** Ce que chaque joueur a cherché en mer : la zone de construction et la pose sur l'eau. */
+export function rechercheMaritime(racine: NoeudFileDb): PartieLue["recherche"] {
+  const out: PartieLue["recherche"] = new Map();
+  for (const joueur of enfants(chemin(racine, "MetaGameManager", "MetaGameObjectManager", "MetaObjectMap"), "#1")) {
+    const guid = entier(attribut(joueur, "ParticipantGUID")), acquises = chemin(joueur, "MetaTechHandler", "TechCompleted");
+    if (guid === undefined || !acquises) continue;
+    const a = new Set(attributs(acquises, "#8000").map(entier));
+    const latium = a.has(TECH.Roman), albion = a.has(TECH.Celtic);
+    out.set(guid, {
+      zoneMer: a.has(TECH.maximale) ? "maximale" : a.has(TECH.agrandie) ? "agrandie" : "depart",
+      surEau: latium && albion ? "deux" : latium ? "Roman" : albion ? "Celtic" : "aucune",
+    });
+  }
+  return out;
+}
+
 /** Lit une sauvegarde `.a8s` entière. */
 export async function lirePartie(sauvegarde: Uint8Array): Promise<PartieLue> {
   const index = await lireIndexRda(sauvegarde);
@@ -145,8 +166,9 @@ export async function lirePartie(sauvegarde: Uint8Array): Promise<PartieLue> {
   const racine = lireFileDb(data, filtreChemins(
     ["MetaGameManager", "GameSessions", "*", "SessionData"],
     ["MetaGameManager", "GameSessions", "*", "SessionDesc"],
+    ["MetaGameManager", "MetaGameObjectManager", "MetaObjectMap", "*", "MetaTechHandler", "TechCompleted"],
   ));
-  const out: PartieLue = { iles: [], inconnues: [] };
+  const out: PartieLue = { iles: [], inconnues: [], recherche: rechercheMaritime(racine) };
   for (const s of enfants(chemin(racine, "MetaGameManager", "GameSessions"), "#1")) {
     const binaire = attribut(enfant(s, "SessionData"), "BinaryData");
     if (!binaire) continue;
@@ -176,7 +198,7 @@ export async function lirePartie(sauvegarde: Uint8Array): Promise<PartieLue> {
 export function configurationDepuisPartie(nom: string, p: PartieLue, moi = PROFIL_JOUEUR): ConfigurationMonde {
   const proprieteDe = (x: number | undefined): Propriete => (x === undefined ? "achetable" : x === moi ? "moi" : "indisponible");
   const c = nouvelleConfiguration(nom);
-  if (p.reglages) c.reglages = { ...c.reglages, ...p.reglages };
+  c.reglages = { ...c.reglages, ...p.reglages, ...p.recherche.get(moi) };
   c.iles = p.iles.map((i): IleDuMonde => ({
     cle: nouvelId("ile"),
     ileId: i.ileId,

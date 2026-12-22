@@ -79,4 +79,15 @@ describe("répartir la demande d'un monde", () => {
     expect(r.nonCouvert[0]).toMatchObject({ good: PAIN });
     expect(r.nonCouvert[0].raison).toMatch(/place/);
   });
+
+  it("ouvrir la mer à la production ne fait jamais moins servir la demande", () => {
+    const demande = { [SEL]: 60, [PAIN]: 60 };
+    const servi = (i: IleProductrice) => 120 - repartir(demande, [i], o).nonCouvert.reduce((s, b) => s + b.parMinute, 0);
+    const base = ile("a", "Roman", [], 6000);
+    const avant = servi({ ...base, capaciteCote: () => 5 }), apres = servi({ ...base, capaciteCote: () => 40, surEau: true });
+    expect(avant).toBeLessThan(119); // la terre et la côte bornent bien l'île
+    expect(apres).toBeGreaterThan(avant);
+    // ses marais flottent : à côte égale, l'île a plus de terre pour le pain
+    expect(servi({ ...base, capaciteCote: () => 40 })).toBeLessThan(apres);
+  });
 });

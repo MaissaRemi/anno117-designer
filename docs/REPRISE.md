@@ -277,6 +277,14 @@ objectifs. Monde d'essai : argent réel +7 %, habitants réels +8 %, mais demand
 83 → 74 % car la ville est plus grande (seuil de `calcul.test.ts` abaissé avec l'accord de Rémi).
 Mesures : `.claude/decisions.md`. `VERSION_CALCUL` = 9.
 
+**Bâtiments voulus, recherche maritime, répartition** le même jour : le joueur ajoute à une île un bâtiment
+que le plan ne poserait pas (Théâtre, Hippodrome, Caserne…), dans « Ma commande », « Remplir l'île » et les îles
+principales du monde. Zone de construction en mer (14 cases, 21, maximale) et production posée sur l'eau sont des
+réglages de la partie, lus dans la sauvegarde. La répartition choisit entre deux ordres : demande de la ville
+servie 74 → 82 % sur le monde d'essai. Carrés en diagonale essayés et écartés. Mesures :
+`.claude/decisions.md`. `VERSION_CALCUL` = 11. Défaut connu, antérieur : small_06 en île principale, tous les
+services, Minerve, objectif gains : Forum sans eau et 123 maisons seulement.
+
 ## Ce qui reste à faire, par intérêt (12/11/2026)
 
 Feuille de route détaillée : `.claude/ROADMAP.md`.

@@ -26,9 +26,10 @@ export function evaluateurDeMaison(
   paliers: readonly Tier[], types: readonly { def: BuildingDef; institution: boolean }[],
   privations: readonly string[] = [],
 ): (couvrants: readonly string[]) => Option[] {
+  const facultatifs = new Set(types.filter((t) => !t.institution).map((t) => t.def.id));
   const evals = paliers.map((t) => {
     const chaine = residentialChainExtended(t.guid);
-    return { t, chaine, ev: compileTierEvaluator(chaine, { goodsMet: true, prives: biensPrives(chaine, privations) }) };
+    return { t, chaine, ev: compileTierEvaluator(chaine, { goodsMet: true, prives: biensPrives(chaine, privations), facultatifs }) };
   });
   const insts = types.filter((t) => t.institution).map((t) => ({ id: t.def.id, fx: effectOf(t.def.id) }));
   return (couvrants) => evals.flatMap(({ t, chaine, ev }): Option[] => {
@@ -91,5 +92,9 @@ export function compterVille(
     });
   const absents = lignes.filter((l) => (l.role === "service" || l.role === "institution") && l.pose === 0)
     .map((l) => `${l.nom} : aucun exemplaire posé`);
+  for (const v of nom.lignes) {
+    const pose = v.copies ? poses.get(v.defId) ?? 0 : 0;
+    if (pose && pose < v.copies!) absents.push(`${v.nom} : ${pose} posé(s) sur ${v.copies} voulus`);
+  }
   return { maisonsParPalier, habitantsParPalier, habitants, impots: Math.round(impots), bilan, viable: verdictViable(bilan, nMaisons, 0), lignes, absents };
 }

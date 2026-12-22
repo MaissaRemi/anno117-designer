@@ -16,6 +16,8 @@ import {
 } from "../engine/reseauRoutier";
 
 
+import type { Voulu } from "../economy/voulus";
+
 export interface LatticeOpts {
   coverageFloor?: number; // 0..1, défaut 1
   serviceIds?: string[]; // restreint les services (mode seuils)
@@ -35,6 +37,10 @@ export interface LatticeOpts {
    * positifs ; avec elles, la recette complète tient jusqu'à 260 000.
    */
   institutions?: string[];
+  /** Bâtiments ajoutés par le joueur (`economy/voulus.ts`), en plus de `serviceIds` et `institutions`. */
+  voulus?: readonly Voulu[];
+  /** Les poser avant tout service, l'Amphithéâtre compris : quand ils ne tiennent pas autrement. */
+  voulusDAbord?: boolean;
   /** Arrêter de bâtir quand le BILAN DE L'ÎLE passerait sous zéro sur un attribut vital.
    *  Défaut true. */
   viabilityGate?: boolean;
@@ -197,14 +203,22 @@ export function planLattice(
   // Portée de PLANIFICATION = streetRange (distance le long des rues, cf.
   // GAME_MECHANICS.md §1) au type de route du plan ; radius.range en repli.
   const rangeOf = (d: BuildingDef): number => planningRange(d, opts.roadType);
-  const wanted = opts.serviceIds ? new Set(opts.serviceIds) : null;
   const tierSvcIds = new Set(tier.services.map((s) => s.building).filter((b): b is string => !!b));
+  const facultatifs = new Set((tier.optionalServices ?? []).map((s) => s.building));
+  // un bâtiment voulu que la recette pose déjà n'y ajoute rien ; un besoin du palier compte pour les
+  // maisons qu'il sert, tout autre bâtiment agit par son effet de zone, comme une institution
+  const voulus = (opts.voulus ?? []).filter((v) => !opts.institutions?.includes(v.id)
+    && !(tierSvcIds.has(v.id) && (!opts.serviceIds || opts.serviceIds.includes(v.id))));
+  const besoinsVoulus = voulus.map((v) => v.id).filter((id) => tierSvcIds.has(id) || facultatifs.has(id));
+  const wanted = opts.serviceIds ? new Set([...opts.serviceIds, ...besoinsVoulus]) : null;
+  /** Bâtiments voulus en nombre fixe : ni densifiés, ni retirés comme doublons. */
+  const fixes = new Map(voulus.flatMap((v) => (v.copies || lookup(v.id)?.unique ? [[v.id, lookup(v.id)?.unique ? 1 : v.copies!] as const] : [])));
   // Les institutions sont traitées comme des types de service SUPPLÉMENTAIRES : même
   // lattice, même BFS de portée-rue. Elles n'entrent simplement pas dans l'évaluateur de
   // palier (aucun bit), donc elles ne peuvent pas faire monter une maison de rang.
-  const instIds = (opts.institutions ?? []).filter((id) => !tierSvcIds.has(id));
+  const instIds = [...(opts.institutions ?? []), ...voulus.map((v) => v.id)].filter((id) => !tierSvcIds.has(id) && !besoinsVoulus.includes(id));
   const viabilityGate = opts.viabilityGate !== false;
-  const svcDefs = [...new Set([...tierSvcIds].filter((id) => !wanted || wanted.has(id)).concat(instIds))]
+  const svcDefs = [...new Set([...tierSvcIds].filter((id) => !wanted || wanted.has(id)).concat(besoinsVoulus, instIds))]
     .map((id) => lookup(id))
     .filter((d): d is BuildingDef => !!d && rangeOf(d) > 0)
     .sort((a, b) => rangeOf(b) - rangeOf(a)); // grand → petit (espace contigu d'abord)
@@ -323,7 +337,8 @@ export function planLattice(
    */
   const uniqueUsed = new Map<string, number>();
   const remainingQuota = (d: BuildingDef): number =>
-    uniqueCap(d, opts.permits) - (d.uniqueType ? (uniqueUsed.get(d.uniqueType) ?? 0) : 0);
+    Math.min(uniqueCap(d, opts.permits) - (d.uniqueType ? (uniqueUsed.get(d.uniqueType) ?? 0) : 0),
+      (fixes.get(d.id) ?? Infinity) - (servicesPlaced[d.id] ?? 0));
 
   // ═══ UN GRAND BÂTIMENT NE MURE PAS UNE PARTIE DE L'ÎLE ══════════════════════════════════
   //
@@ -570,10 +585,15 @@ export function planLattice(
         anchors = [...anchors].sort((a, b) => versSource(a) - versSource(b));
       }
     }
+    // un très grand bâtiment voulu couvre l'île d'où qu'il soit : au bord, il ne coupe pas la ville
+    if (fixes.has(d.id) && d.size.w * d.size.h >= GRANDE_EMPRISE * 4) {
+      const loin = (a: { x: number; y: number }) => Math.abs(a.x - gx) + Math.abs(a.y - gy);
+      anchors = [...anchors].sort((a, b) => loin(b) - loin(a));
+    }
     const distMap = new Int32Array(N).fill(N);
     // minGain plafonné à 30 % de la terre : un type à portée >= taille d'île (Colisée
     // 250) aurait sinon un seuil inatteignable → jamais posé
-    const minGain = Math.max(60, Math.min(Math.floor(2 * r * r * 0.25), Math.floor(landCount * 0.3)));
+    const minGain = fixes.has(d.id) ? 1 : Math.max(60, Math.min(Math.floor(2 * r * r * 0.25), Math.floor(landCount * 0.3)));
     // Le quota est PARTAGÉ entre bâtiments de même `uniqueType` : on ne borne donc pas à 1
     // par bâtiment mais au reliquat commun. Le Colisée reste à 1, les autels se partagent
     // les permis de sanctuaire.
@@ -597,8 +617,8 @@ export function planLattice(
   // Tous les petits types posés FLUSH sur la MÊME ligne du peigne → leurs graines
   // BFS coïncident → l'intersection ≈ le diamant du type le plus court. Le quinconce
   // des clusters est calé sur CE rayon-là (le minimum), gain-pruné comme les gros.
-  const bigDefs = svcDefs.filter((d) => rangeOf(d) > SMALL_RANGE_MAX);
-  const smallDefs = svcDefs.filter((d) => rangeOf(d) <= SMALL_RANGE_MAX);
+  const bigDefs = svcDefs.filter((d) => rangeOf(d) > SMALL_RANGE_MAX && !fixes.has(d.id));
+  const smallDefs = svcDefs.filter((d) => rangeOf(d) <= SMALL_RANGE_MAX && !fixes.has(d.id));
   // strip atomique : tous les petits types D'UNE TRANCHE alternés dessus/dessous d'une ligne
   // du peigne (rotation pour ceux qui débordent de la poche), tout ou rien
   const tryStrip = (smallByH: BuildingDef[], cx: number, ly: number): boolean => {
@@ -684,7 +704,19 @@ export function planLattice(
     if (t && effR(d) < TRANCHE * effR(t[0])) t.push(d);
     else tranches.push([d]);
   }
-  for (const d of bigDefs) placeLattice(d); // gros : grand → petit (espace contigu)
+  const sol = (d: BuildingDef) => d.size.w * d.size.h;
+  const aPoser = svcDefs.filter((d) => fixes.has(d.id)).sort((a, b) => sol(b) - sol(a));
+  const poserVoulu = (d: BuildingDef) => {
+    placeLattice(d);
+    while (remainingQuota(d) > 0 && (placeNear(d, gx, gy, Math.max(W, H)) || placeNear(d, gx, gy, Math.max(W, H), 1)));
+  };
+  // gros : grand → petit (espace contigu) ; un bâtiment voulu passe avant les emprises plus petites
+  for (const d of bigDefs) {
+    // l'Amphithéâtre garde sa place près de l'eau : sans lui, le palier entier tombe
+    while (aPoser.length && sol(aPoser[0]) > sol(d) && (opts.voulusDAbord || !(d.unique && needsWater(d)))) poserVoulu(aPoser.shift()!);
+    placeLattice(d);
+  }
+  for (const d of aPoser) poserVoulu(d);
   // petits : une grappe par tranche, la plus longue d'abord ; dans une tranche, l'ordre
   // d'origine — une seule tranche pose alors exactement ce que posait la grappe unique
   for (const t of tranches.reverse()) placeClusterLattice(smallDefs.filter((d) => t.includes(d)));
@@ -1010,7 +1042,7 @@ export function planLattice(
     for (let i = 0; i < N; i++) if (demand[i]) origines.push(i);
     const enTrop = new Set<string>();
     for (const tc of typeCov.values()) {
-      if (needsWater(tc.def)) continue;
+      if (needsWater(tc.def) || fixes.has(tc.def.id)) continue;
       const copies = buildings.filter((b) => b.defId === tc.def.id);
       if (copies.length <= 1) continue;
       const vues = copies.map((b) => {
@@ -1108,7 +1140,7 @@ export function planLattice(
   // L'évaluateur est scopé aux services RETENUS (`wanted`) : un type écarté ne compte ni
   // pour les seuils ni pour la capacité — c'est ce qui rendait le mode « seuils »
   // insatisfiable quand le masque exigeait encore les services écartés.
-  const evaluator = compileTierEvaluator(chain, { goodsMet: true, relevant: wanted ?? undefined });
+  const evaluator = compileTierEvaluator(chain, { goodsMet: true, relevant: wanted ?? undefined, facultatifs: new Set(besoinsVoulus) });
   // consommateurs d'eau raccordés (≥1 copie) : un type d'eau MORT n'est pas actif
   const connByDef = new Map<string, number>();
   for (const c of water?.consumers ?? []) {

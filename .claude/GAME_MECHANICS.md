@@ -544,6 +544,18 @@ Détail, mesures et code : `docs/REPRISE.md`. Verdicts comme plus haut.
   (`QuayArea`, polygone, à terre ; celui du ramasseur de coques est en U), la partie dans l'eau
   (`WaterBlocker`) et le reste. Le reste peut se trouver AU LARGE (marais salants, coques).
   **[OUVERT in-game]** le reste accepte-t-il indifféremment terre et eau constructible ?
+- **[FICHIERS]** Zone de construction en mer (`HarborAreaDistanceStart` 14, `HarborAreaDistanceHalf`
+  21) : 14 cases du rivage au départ ; 21 avec « Excellence portuaire » (Tech 37859) ; toute l'eau
+  marquée constructible sur la carte (28 cases environ) avec « Invocation des abysses » (80779).
+- **[FICHIERS]** Pose entièrement sur l'eau (`AllowWaterPlacement`) : production côtière du Latium,
+  « Sanctuaires » (81193) ; d'Albion, « Art de la capitainerie » (81190) ; chantier naval, jetée, dépôt,
+  « Fondations plus solides » (81188) ; tours, « Salutation prudente » (82039). Le comptoir, jamais.
+- **[FICHIERS]** Une route ordinaire tracée sur l'eau devient un pont (`Style` : 30449, 80171, 80172),
+  sans technologie. « Quais » (81194) ne donne qu'un sol décoratif.
+- **[SAUVEGARDES]** (trois parties, 22/12/2026) Distance au rivage : cinq côtiers entre 13,3 et 14,0 cases sur la
+  continentale de Maximilia, jusqu'à 26 chez Galerius, qui a la zone maximale. Les dix-neuf côtiers de production
+  sans terre sous eux touchent tous une route. Recherche acquise :
+  `MetaTechHandler/TechCompleted` de chaque participant.
 
 ### Emplacements de terrain
 - **[FICHIERS]** « Slot Roman/Celtic Mountain » (2882, 5281), « Slot Roman River » (2969),

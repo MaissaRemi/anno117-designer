@@ -67,6 +67,7 @@ export function downscaleGrid(g: GridShape): GridShape {
     relief: reduce(g.relief, "or"),
     slots: g.slots?.map((s) => ({ ...s, x: Math.floor(s.x / 2), y: Math.floor(s.y / 2) })),
     islandId: g.islandId,
+    ...(g.surEau ? { surEau: true } : {}),
     // cellsPerTile absent → tuile (scale 1) côté moteurs/coverage
   };
 }

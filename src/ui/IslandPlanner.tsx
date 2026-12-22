@@ -11,7 +11,9 @@ import { PlanPreview, PlanPreviewLegend } from "./components/PlanPreview";
 import { RoadTypeSelect } from "./components/RoadTypeSelect";
 import type { RoadType } from "../engine/roads";
 import { regionOfIsland } from "../data/islands";
-import { facteursDePartie } from "../monde/configuration";
+import { facteursDePartie, grilleDePartie } from "../monde/configuration";
+import { BatimentsVoulus } from "./components/BatimentsVoulus";
+import type { Voulu } from "../economy/voulus";
 import { DieuSelect, type ChoixDevotion } from "./components/DieuSelect";
 import { resumeEffets } from "../economy/dieux";
 import { PlansAuChoix } from "./components/PlansAuChoix";
@@ -77,6 +79,7 @@ export function IslandPlanner({ onClose }: Props) {
   // dévotion suit par défaut la Foi du plan, comme en jeu (`economy/dieux.ts`).
   const [dieu, setDieu] = useState("");
   const [devotion, setDevotion] = useState<ChoixDevotion>("foi");
+  const [voulus, setVoulus] = useState<Voulu[]>([]);
   const [running, setRunning] = useState(false);
   const [progress, setProgress] = useState<{ step: number; total: number } | null>(null);
   const [brut, setBrut] = useState<AnyIslandPlanResult | null>(null);
@@ -99,6 +102,7 @@ export function IslandPlanner({ onClose }: Props) {
   const storedProfile = useStore((s) => (islandId ? s.islandProfiles[islandId] : undefined));
   const effProfile = storedProfile ?? { fertilities: [], mountainSlots: 0 };
   const islandRegion = regionOfIsland(islandId);
+  useEffect(() => setVoulus([]), [islandRegion]); // un bâtiment ne se construit que dans sa province
 
   /**
    * Ateliers proposables : du monde de l'île, hors emplacement de terrain, et dont le bien
@@ -136,7 +140,7 @@ export function IslandPlanner({ onClose }: Props) {
     setRunning(true); setBrut(null); setChoix(0); setPlaceMsg(null); setProgress(null); setError(null);
     cancelRef.current?.();
     const locked = s.layout.buildings.filter((b) => b.locked);
-    const grid = gridWithObstacles(s.layout.grid, locked, makeLookup(s.catalog));
+    const grid = gridWithObstacles(grilleDePartie(s.layout.grid, s.reglagesPartie), locked, makeLookup(s.catalog));
     const { promise, cancel } = runIslandPlan(
       {
         catalog: s.catalog, grid, tierGuid, coverageFloor: floor / 100,
@@ -152,6 +156,7 @@ export function IslandPlanner({ onClose }: Props) {
         ...(strictBilan && tolerance > 0 ? { tolerance } : {}),
         ...facteursDePartie(s.reglagesPartie),
         ...(dieu ? { dieu } : {}),
+        ...(voulus.length ? { voulus } : {}),
         ...(devotion === "foi" ? { devotionSelonFoi: true } : { devotion }),
         ...(wishes.length || Object.keys(slotWish).length
           ? { wanted: { workshops: wishes, slots: slotWish } }
@@ -233,6 +238,10 @@ export function IslandPlanner({ onClose }: Props) {
             </div>
             <RoadTypeSelect value={roadType} onChange={setRoadType} />
             <DieuSelect dieu={dieu} onDieu={setDieu} devotion={devotion} onDevotion={setDevotion} vide="choisi par le moteur" />
+            <div className="field" style={{ display: "block" }}>
+              <span>Bâtiments à ajouter</span>
+              <BatimentsVoulus catalog={catalog} province={islandRegion} dieu={dieu} voulus={voulus} onChange={setVoulus} />
+            </div>
             <details className="avance">
               <summary>Options avancées</summary>
               <label className="checkbox" title="Mines, carrières, argile… sur les emplacements de montagne, rivière et marais que les aqueducs n'utilisent pas — l'eau reste prioritaire. Pose aussi les entrepôts nécessaires pour que la production sorte.">

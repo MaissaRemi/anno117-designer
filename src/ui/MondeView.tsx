@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useStore } from "../state/store";
 import { islandById, WORLDS } from "../data/islands";
 import { dieux, nomDuDieu } from "../economy/dieux";
+import { BatimentsVoulus } from "./components/BatimentsVoulus";
 import {
   CRANS, LIBELLES_CRAN, LIBELLES_OBJECTIF, LIBELLES_PROPRIETE, type Cran, nouvelleConfiguration, palierParDefaut, paliersDeLaProvince, provinceDe,
   type ConfigurationMonde, type IleDuMonde, type ObjectifPrincipale,
@@ -286,6 +287,10 @@ export function MondeView() {
                                   <option value="">Dieu conseillé</option>
                                   {dieux().map((d) => <option key={d.id} value={d.id}>{nomDuDieu(d)}</option>)}
                                 </select>
+                                {i.role === "principale" && (
+                                  <BatimentsVoulus catalog={catalog} province={w.region} dieu={i.dieu} voulus={i.voulus ?? []}
+                                    onChange={(v) => modifierIle(i.cle, (x) => ({ ...x, voulus: v.length ? v : undefined }))} />
+                                )}
                               </div>
                             )}
                           </div>

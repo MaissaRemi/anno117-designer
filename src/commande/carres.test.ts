@@ -24,8 +24,8 @@ async function planifier(ile: string, commande: Omit<Commande, "trame" | "routes
   return planifierCommande(grid, { ...commande, trame: "carres", routes: "pavee" }, catalog, lookup, { heights: heights ?? undefined });
 }
 
-/** Contrôle indépendant du moteur : tout est recalculé depuis le plan rendu. */
-function controler(l: Layout) {
+/** Contrôle indépendant du moteur : tout est recalculé depuis le plan rendu. Aucune maison n'exige les `voulus`. */
+function controler(l: Layout, voulus: readonly string[] = []) {
   const W = l.grid.w;
   const pris = new Set<number>();
   const fautes = { chevauchements: 0, horsTerre: 0, malServies: 0, isolees: 0, sansEau: 0, coupes: [] as string[] };
@@ -60,7 +60,7 @@ function controler(l: Layout) {
   const parType = new Map<string, Set<number>>();
   for (const b of l.buildings) {
     const d = lookup(b.defId)!;
-    if (roleOf(d) !== "service") continue;
+    if (roleOf(d) !== "service" || voulus.includes(d.id)) continue;
     const portee = planningRange(d, "pavee");
     const vues = parType.get(d.id) ?? new Set<number>();
     parType.set(d.id, vues);
@@ -129,6 +129,24 @@ describe("ville en carrés", () => {
       expect(r.espacement).toBeGreaterThanOrEqual(c.espacement);
     }, 120_000);
   }
+
+  // Théâtre g3618, Hippodrome g152714 (28 × 60, unique)
+  it.each([
+    ["roman_island_medium_01", 450, 1, "g3618"], ["roman_island_medium_01", 300, 2, "g3618"],
+    ["roman_island_small_06", 150, 1, "g3618"], ["roman_island_medium_01", 300, 1, "g152714"],
+  ])("bâtiment voulu : %s, %i maisons et %i × %s", async (ile, maisons, copies, id) => {
+    const commande = { region: "Roman", maisons: [{ tierGuid: PATRICIENS, maisons }] };
+    const sans = await planifier(ile, commande);
+    const p = await planifier(ile, { ...commande, voulus: [{ id, copies }] });
+    const r = regroupement(p.layout, lookup, "pavee");
+    console.log(ile, id, `${p.lignes.find((l) => l.role === "residence")!.pose}/${maisons}`, `habitants ${sans.quartiers.habitants} → ${p.quartiers.habitants}`, `prestige ${sans.quartiers.bilan.Prestige} → ${p.quartiers.bilan.Prestige}`, `${r.services} services`, `${r.enPate} %`, p.manques.join(" ; "));
+    expect(sans.layout.buildings.some((b) => b.defId === id)).toBe(false);
+    expect(p.layout.buildings.filter((b) => b.defId === id)).toHaveLength(copies);
+    expect(p.manques).toEqual([]);
+    expect(p.lignes.find((l) => l.role === "residence")!.pose).toBe(maisons);
+    expect(p.quartiers.bilan.Prestige).toBeGreaterThan(sans.quartiers.bilan.Prestige); // les maisons servies en tiennent compte
+    expect(controler(p.layout, [id])).toEqual(SAIN);
+  }, 180_000);
 
   it("deux paliers et une chaîne de pain : ouvriers logés, production raccordée", async () => {
     const p = await planifier("roman_island_medium_01", {

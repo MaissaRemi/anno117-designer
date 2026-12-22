@@ -140,12 +140,12 @@ export function terrainConvient(
   }
   const ex = x + eau.x, ey = y + eau.y;
   const dansEau = (cx: number, cy: number) => cx >= ex && cx < ex + eau.w && cy >= ey && cy < ey + eau.h;
-  const quai = partieQuaiPosee(def, rot, scale);
+  const quai = partieQuaiPosee(def, rot, scale), quaiSurEau = !!grid.surEau && !!def.surEau;
   const dansQuai = (cx: number, cy: number) =>
     !quai || quai.some((q) => cx >= x + q.x && cx < x + q.x + q.w && cy >= y + q.y && cy < y + q.y + q.h);
   for (const c of footprintCells(def, x, y, rot, scale)) {
     if (dansEau(c.x, c.y)) { if (!isWater(grid, c.x, c.y)) return false; }
-    else if (dansQuai(c.x, c.y)) { if (!isUsable(grid, c.x, c.y)) return false; }
+    else if (dansQuai(c.x, c.y)) { if (!isUsable(grid, c.x, c.y) && !(quaiSurEau && isWater(grid, c.x, c.y))) return false; }
     else if (!isUsable(grid, c.x, c.y) && !isWater(grid, c.x, c.y)) return false;
   }
   for (let j = 0; j < eau.h; j++) for (let i = 0; i < eau.w; i++) if (!isWater(grid, ex + i, ey + j)) return false;

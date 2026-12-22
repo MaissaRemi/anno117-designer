@@ -2,7 +2,10 @@ import { islandById, regionOfIsland, type WorldRegion } from "../data/islands";
 import { economy, tierByGuid, worldOf } from "../economy/economy";
 import type { Difficulty } from "../economy/workforce";
 import { dieuParId } from "../economy/dieux";
+import { avecMer, type ZoneMer } from "../engine/mer";
 import type { RoadType } from "../engine/roads";
+import type { GridShape } from "../model/types";
+import { normaliserVoulus, type Voulu } from "../economy/voulus";
 import type { ResultatMonde } from "./calcul";
 
 /**
@@ -43,6 +46,8 @@ export interface IleDuMonde {
   palier?: string;
   /** Île principale : `necessaire`, les seuls services qui tiennent le palier, ville en carrés. Absent : tous les services. */
   services?: "necessaire";
+  /** Île principale : bâtiments ajoutés par le joueur. */
+  voulus?: Voulu[];
   /** Dieu tutélaire de l'île (`Patron.id`). */
   dieu?: string;
   /** Rotation dans la partie, en quarts de tour (lue dans une sauvegarde). */
@@ -82,18 +87,35 @@ export const FACTEUR_TAXE: Record<Cran, number> = { faible: 1, moyen: 1.5, eleve
 export const OUVRIERS_COMPTOIR: readonly Difficulty[] = ["plenty", "medium", "spare"];
 export const LIBELLES_OUVRIERS_COMPTOIR: Record<Difficulty, string> = { plenty: "Beaucoup", medium: "Moyen", spare: "Peu" };
 
+/** Zone de construction en mer, selon la recherche (`engine/mer.ts`). */
+export const LIBELLES_ZONE_MER: Record<ZoneMer, string> = {
+  depart: "De départ (14 cases)", agrandie: "Excellence portuaire (21 cases)", maximale: "Invocation des abysses (maximale)",
+};
+/** Provinces où la recherche pose la production côtière entièrement sur l'eau. */
+export type SurEau = "aucune" | "Roman" | "Celtic" | "deux";
+export const LIBELLES_SUR_EAU: Record<SurEau, string> = {
+  aucune: "Non", Roman: "Latium (Sanctuaires)", Celtic: "Albion (Art de la capitainerie)", deux: "Latium et Albion",
+};
+
 /** Réglages de la partie qu'un moteur d'île applique : ceux du monde et de l'onglet Planifier. */
 export interface ReglagesPartie {
   consommation: CranConsommation;
   entretien: Cran;
   ouvriersComptoir: Difficulty;
+  zoneMer: ZoneMer;
+  surEau: SurEau;
 }
-/** Le préréglage standard du jeu (GUID 141149). */
-export const reglagesPartieParDefaut = (): ReglagesPartie => ({ consommation: "eleve", entretien: "moyen", ouvriersComptoir: "medium" });
+/** Le préréglage standard du jeu (GUID 141149), sans aucune recherche. */
+export const reglagesPartieParDefaut = (): ReglagesPartie => ({
+  consommation: "eleve", entretien: "moyen", ouvriersComptoir: "medium", zoneMer: "depart", surEau: "aucune",
+});
 /** Les facteurs, tels que les requêtes des moteurs les attendent. */
 export const facteursDePartie = (r: ReglagesPartie) => ({
   consommation: FACTEUR_CONSOMMATION[r.consommation], facteurEntretien: FACTEUR_ENTRETIEN[r.entretien], ouvriersComptoir: r.ouvriersComptoir,
 });
+/** L'île telle que la recherche de la partie la laisse bâtir en mer. */
+export const grilleDePartie = (g: GridShape, r: ReglagesPartie): GridShape =>
+  avecMer(g, r.zoneMer, r.surEau === "deux" || (!!g.islandId && r.surEau === regionOfIsland(g.islandId)));
 /** Frontière : un cran inconnu (stockage, fichier importé) revient au préréglage standard. */
 export function normaliserReglagesPartie(brut: unknown): ReglagesPartie {
   const g = (brut && typeof brut === "object" ? brut : {}) as Record<string, unknown>;
@@ -102,6 +124,8 @@ export function normaliserReglagesPartie(brut: unknown): ReglagesPartie {
     consommation: CRANS_CONSOMMATION.includes(g.consommation as CranConsommation) ? (g.consommation as CranConsommation) : defaut.consommation,
     entretien: CRANS.includes(g.entretien as Cran) ? (g.entretien as Cran) : defaut.entretien,
     ouvriersComptoir: OUVRIERS_COMPTOIR.includes(g.ouvriersComptoir as Difficulty) ? (g.ouvriersComptoir as Difficulty) : defaut.ouvriersComptoir,
+    zoneMer: Object.keys(LIBELLES_ZONE_MER).includes(String(g.zoneMer)) ? (g.zoneMer as ZoneMer) : defaut.zoneMer,
+    surEau: Object.keys(LIBELLES_SUR_EAU).includes(String(g.surEau)) ? (g.surEau as SurEau) : defaut.surEau,
   };
 }
 
@@ -178,6 +202,7 @@ export function normaliserConfiguration(brut: unknown): ConfigurationMonde | nul
     cles.add(cle);
     const fertilites = r.fertilites === null ? null
       : (Array.isArray(r.fertilites) ? r.fertilites : []).filter((f): f is string => estChaine(f) && f in economy.fertilities);
+    const voulus = normaliserVoulus(r.voulus);
     iles.push({
       cle,
       ileId: r.ileId,
@@ -188,6 +213,7 @@ export function normaliserConfiguration(brut: unknown): ConfigurationMonde | nul
       ...(estChaine(r.palier) && worldOf(tierByGuid(r.palier)?.region ?? "") === worldOf(regionOfIsland(r.ileId)) && tierByGuid(r.palier)?.residenceId
         ? { palier: r.palier } : {}),
       ...(r.services === "necessaire" ? { services: "necessaire" as const } : {}),
+      ...(voulus.length ? { voulus } : {}),
       ...(estChaine(r.dieu) && dieuParId(r.dieu) ? { dieu: r.dieu } : {}),
       ...(Number.isInteger(r.rotation) ? { rotation: (((r.rotation as number) % 4) + 4) % 4 } : {}),
       ...(positionValide(r.position) ? { position: { x: r.position.x, y: r.position.y } } : {}),

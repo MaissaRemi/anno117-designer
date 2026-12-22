@@ -8,6 +8,8 @@ import { workforceGrant, type Difficulty } from "../economy/workforce";
 import { institutionDefs, SHRINE_TYPE } from "../economy/attributes";
 import { candidateRecipes } from "../optimizer/recipes";
 import { pickKontorDef } from "../optimizer/kontor";
+import { estUnBesoin, voulable, type Voulu } from "../economy/voulus";
+import { uniqueCap } from "../economy/uniques";
 import { completeBasket } from "../prodlayout/complete";
 import { normalizeBasket, type BasketLine } from "../prodlayout/basket";
 import { planningRange, type RoadType } from "../engine/roads";
@@ -34,7 +36,7 @@ export const SURFACE_PAR_MAISON = 22;
 /** Pas du peigne horizontal (résidences 3×3) — même détour de grille que `planLattice`. */
 const PAS_PEIGNE = 7;
 /** Routes par case de production, mesurées sur les blueprints (`prodlayout`) : ~20 %. */
-const ROUTES_PRODUCTION = 0.25;
+export const ROUTES_PRODUCTION = 0.25;
 
 export interface LigneMaisons {
   tierGuid: string;
@@ -53,6 +55,8 @@ export interface Commande {
    * par maison, plus de sol. Ou une liste explicite.
    */
   services?: ChoixServices;
+  /** Bâtiments ajoutés par le joueur, que la recette ne demande pas (`economy/voulus.ts`). */
+  voulus?: Voulu[];
   /** Institutions anti-incidents (Vigiles, Medici, puits…). Défaut : oui. */
   institutions?: boolean;
   /** Bâtiments de production demandés tels quels — le panier de `prodlayout`. */
@@ -149,6 +153,8 @@ export interface LigneNomenclature {
   role: RoleLigne;
   /** Pourquoi cette ligne existe — c'est ce que le joueur lit pour comprendre le devis. */
   raison: string;
+  /** Bâtiment voulu en nombre FIXE : posé là où il sert le plus, sans être exigé de chaque maison. */
+  copies?: number;
   /** Cases par exemplaire, champs et aire libre compris. */
   emprise: number;
 }
@@ -187,7 +193,12 @@ export function copiesPourCouvrir(def: BuildingDef, surface: number, routes?: Ro
 /** Terre qu'un exemplaire immobilise : son emprise, ses champs, et l'aire qu'il lui faut LIBRE
  *  (bûcheron, rucher…). Sans elle, le devis d'une île de bûcherons était 3 à 9 fois trop bas
  *  (mesuré le 11/11/2026 : terre prise à la pose contre terre du devis). */
-const empriseDe = (d: BuildingDef): number => d.size.w * d.size.h + (d.field?.tiles ?? 0) + (d.freeArea?.area ?? 0);
+const empriseDe = (d: BuildingDef): number => {
+  // un bâtiment côtier a une partie de son emprise DANS L'EAU : ce n'est pas de la terre
+  const p = d.partieEau;
+  const eau = p ? Math.max(0, Math.min(d.size.w, p.x + p.w) - p.x) * Math.max(0, Math.min(d.size.h, p.y + p.h) - p.y) : 0;
+  return d.size.w * d.size.h - eau + (d.field?.tiles ?? 0) + (d.freeArea?.area ?? 0);
+};
 
 /** La nomenclature d'une commande. Fonction pure et déterministe. */
 export function nomenclature(commande: Commande, catalog: BuildingDef[], lookup: DefLookup): Nomenclature {
@@ -251,6 +262,20 @@ export function nomenclature(commande: Commande, catalog: BuildingDef[], lookup:
         return ok;
       });
     }
+  }
+  // ─── BÂTIMENTS VOULUS ───────────────────────────────────────────────────────────────
+  // « Pour toute la ville », un besoin rejoint la recette. En nombre fixe, c'est une ligne à part :
+  // toutes les maisons n'y ont pas accès, le devis ne compte donc pas ses habitants.
+  const instIds = commande.institutions === false ? [] : institutionDefs(commande.region)
+    .filter((i) => { const d = lookup(i.defId); return !!d && d.uniqueType !== SHRINE_TYPE; }).map((i) => i.defId);
+  const voulus: { def: BuildingDef; copies?: number }[] = [];
+  for (const v of commande.voulus ?? []) {
+    const def = lookup(v.id);
+    if (!def || !voulable(def, commande.region, commande.dieu)) { avertissements.push(`Bâtiment voulu impossible ici : ${nom(v.id)}`); continue; }
+    if (servicesIds.includes(v.id) || instIds.includes(v.id)) { avertissements.push(`${def.name} : déjà dans le plan, qui en pose autant qu'il en faut`); continue; }
+    if (!v.copies && !def.unique && estUnBesoin(v.id) && sommet) { servicesIds.push(v.id); continue; }
+    const copies = def.unique ? 1 : v.copies;
+    voulus.push({ def, ...(copies ? { copies: Math.min(copies, uniqueCap(def)) } : {}) });
   }
   const masqueDe = (ev: ReturnType<typeof compileTierEvaluator>) => {
     let m = 0;
@@ -458,6 +483,12 @@ export function nomenclature(commande: Commande, catalog: BuildingDef[], lookup:
           raison: `besoin du palier, portée ${rangeOf(d)}`, emprise: empriseDe(d),
         };
       });
+      for (const { def: d, copies } of voulus) {
+        lignesServices.push({
+          defId: d.id, nom: d.name, nombre: copies ?? copiesPourCouvrir(d, surfaceQuartiers, commande.routes),
+          role: estUnBesoin(d.id) ? "service" : "institution", raison: "voulu", emprise: empriseDe(d), ...(copies ? { copies } : {}),
+        });
+      }
       lignesInstitutions = commande.institutions === false ? [] : institutionDefs(commande.region)
         .filter((i) => { const d = lookup(i.defId); return !!d && d.uniqueType !== SHRINE_TYPE; })
         .map((i) => {

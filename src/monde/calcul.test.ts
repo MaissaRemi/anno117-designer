@@ -44,8 +44,8 @@ const LATIUM = ["2202", "2205", "2206", "2208", "2209", "2210", "4049", "4051", 
 const ALBION = ["2202", "2205", "2211", "2212", "2214", "2217", "2218", "2219", "4049", "4063", "4064", "4066", "4082", "8432", "8487", "51212"];
 const BIERE = "2154";
 /** Cliquet, comme le panneau de qualité : valeurs mesurées, à resserrer quand elles montent. */
-// Couverture : 83 → 74 le 22/12/2026, accord de Rémi (ville du dieu conseillé, plus grande).
-const SEUIL_COUVERTURE = 74, SEUIL_TENUE = 99; // 99,6 % mesuré : 100 échouerait au moindre arrondi
+// Couverture : 74 → 81 le 22/12/2026 (ordre de répartition au choix).
+const SEUIL_COUVERTURE = 81, SEUIL_TENUE = 99; // 99,6 % mesuré : 100 échouerait au moindre arrondi
 
 const mienne = (ileId: string, fertilites: string[], extra: Partial<IleDuMonde> = {}): IleDuMonde =>
   ({ ...nouvelleIle(ileId), propriete: "moi", fertilites, ...extra });
@@ -54,6 +54,7 @@ describe("calculer un monde", () => {
   it("île principale du Latium, production répartie sur les deux provinces, flux et bilan", async () => {
     const c = nouvelleConfiguration("Test");
     c.reglages.consommation = "moyen"; // cran auquel le seuil de demande servie a été mesuré
+    c.reglages.zoneMer = "maximale"; // toute l'eau de la carte, comme les moteurs avant ce réglage
     c.iles = [
       mienne("roman_island_medium_01", LATIUM, { role: "principale", palier: "1498" }),
       mienne("roman_island_large_03", LATIUM),

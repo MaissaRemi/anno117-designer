@@ -190,6 +190,7 @@ function CarteIle({ c, i, nom }: { c: ConfigurationMonde; i: IleCalculee; nom: s
   const ile = c.iles.find((x) => x.cle === i.cle);
   const dieu = dieuParId(i.dieu?.id);
   const effets = dieu && effetsDuDieu(dieu, i.dieu!.devotion);
+  const autel = dieu && i.plan?.buildings.some((b) => b.defId === dieu.shrineDefId || dieu.shrines?.includes(b.defId));
   const grille = useMemo(() => (voir && ile ? buildIslandGrid(ile.ileId) : undefined), [voir, ile]);
 
   const ouvrir = () => {
@@ -221,6 +222,7 @@ function CarteIle({ c, i, nom }: { c: ConfigurationMonde; i: IleCalculee; nom: s
         <div className="muted">
           <b>{nomDuDieu(dieu)}</b>{ile?.dieu ? "" : " (conseillé)"}, dévotion {fr(effets.devotion)} :{" "}
           {resumeEffets(effets.productivitePct, effets.ateliers.length, effets.residence, effets.mainDoeuvrePct)}
+          {autel ? " ; son sanctuaire agit aussi sur les maisons proches" : ""}
         </div>
       )}
       {i.produit.length > 0 && (

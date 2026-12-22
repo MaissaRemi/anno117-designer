@@ -43,6 +43,8 @@ const FORME_MAX = 12;
 const SEUL_MAX = 2;
 /** Route neuve, en cases, qu'un bâtiment posé seul peut se faire tracer jusqu'au réseau. */
 const ACCES_MAX = 6;
+/** Pas entre deux places de côte essayées, après un refus. */
+const REFUS_VOISIN = 4;
 /** Places de côte essayées, de la plus proche à la plus loin, avant de dire un côtier sans place. */
 const COTE_ESSAIS = 40;
 
@@ -175,10 +177,11 @@ export function disposerProduction(
   const terre: GridShape = { ...base, usable: base.usable.map((u, c) => u || route[c] === 1 || routeSeule(base, c)) };
   const dist = distancesDeCroissance(terre, graines);
 
-  /** Route la plus courte d'une case jusqu'au réseau, par des cases libres ; null sinon. */
-  const relier = (depart: number): RoadTile[] | null => {
+  /** Route la plus courte d'une case jusqu'au réseau, par des cases libres (`enMer` : ou sur l'eau constructible) ; null sinon. */
+  const relier = (depart: number, enMer = false): RoadTile[] | null => {
+    const passe = (c: number) => franchissable(c) || (enMer && !!grid.water![c] && !occ[c]);
     if (route[depart]) return [];
-    if (!libre(depart)) return null;
+    if (!libre(depart) && !(enMer && passe(depart))) return null;
     const prev = new Int32Array(N).fill(-2);
     prev[depart] = -1;
     let front = [depart];
@@ -193,7 +196,7 @@ export function disposerProduction(
             for (let cur = c; cur >= 0; cur = prev[cur]) chemin.push({ x: cur % W, y: (cur / W) | 0 });
             return chemin;
           }
-          if (!franchissable(n)) continue;
+          if (!passe(n)) continue;
           prev[n] = c;
           next.push(n);
         }
@@ -571,6 +574,9 @@ export function disposerProduction(
   // ─── BÂTIMENTS CÔTIERS ──────────────────────────────────────────────────────────────
   if (cotiers.length && grid.water) {
     const eau = grid.water;
+    // pose sur l'eau acquise : quais et routes y vont aussi, et la distance à la ville s'y mesure
+    const enMer = !!grid.surEau;
+    const distCote = enMer ? distancesDeCroissance({ ...terre, usable: terre.usable.map((u, c) => u || eau[c]) }, graines) : dist;
     const toucheMer = (x: number, y: number, w: number, h: number) => {
       for (let i = -1; i <= w; i++) for (const yy of [y - 1, y + h]) {
         const xx = x + i;
@@ -596,44 +602,74 @@ export function disposerProduction(
       let best = -1;
       for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
         if (i >= p.x && i < p.x + p.w && j >= p.y && j < p.y + p.h) continue;
-        const v = dist[(y + j) * W + x + i];
+        const v = distCote[(y + j) * W + x + i];
         if (v >= 0 && (best < 0 || v < best)) best = v;
       }
       return best;
     };
-    const aServir: PlacedBuilding[] = [];
+    // Un côtier n'expédie que si un entrepôt (ou le comptoir) est à portée de charrette : il est
+    // déjà là, ou il se pose avec le bâtiment. Faux : cette place ne produirait rien.
+    const wh = pickWarehouse(catalog, opts.region);
+    const assurerEntrepot = (b: PlacedBuilding, d: BuildingDef): boolean => {
+      const atteint = atteintes(route, W, H, b, d, d.transporterRange ?? 30);
+      if ([...ville.buildings, ...out.buildings].some((r) => {
+        const rd = lookup(r.defId);
+        return !!rd?.roadRoot && perimetre(r.x, r.y, ...dims(rd, r.rotation), W, H).some(([x, y]) => atteint.has(y * W + x));
+      })) return true;
+      reintegrer();
+      for (const c of [...atteint].sort((a, b2) => a - b2)) {
+        const cx = c % W, cy = (c / W) | 0;
+        for (const [x, y] of [[cx + 1, cy], [cx - wh.size.w, cy], [cx, cy + 1], [cx, cy - wh.size.h]] as const) {
+          if (!boiteLibre(x, y, wh.size.w, wh.size.h)) continue;
+          const e: PlacedBuilding = { uid: uid("wh"), defId: wh.id, x, y, rotation: 0, locked: false };
+          out.buildings.push(e);
+          marquer(e);
+          out.entrepots++;
+          return true;
+        }
+      }
+      return false;
+    };
     for (const l of cotiers) {
       const d = lookup(l.defId)!;
+      // Places que le TERRAIN permet, la plus proche de la ville d'abord : elles ne changent pas
+      // d'un exemplaire à l'autre, seule l'occupation se revérifie.
+      reintegrer();
+      const places: { x: number; y: number; rot: Rotation; d: number }[] = [];
+      for (const rot of (d.rotatable ? [0, 90, 180, 270] : [0]) as Rotation[]) {
+        const { w, h } = footprintSize(d, rot);
+        const partie = partieEauPosee(d, rot);
+        for (let y = 0; y + h <= H; y++) for (let x = 0; x + w <= W; x++) {
+          let dd: number;
+          if (partie) {
+            // la vraie règle du jeu : sa partie dans l'eau sur l'eau constructible, le reste à
+            // terre (le quai) ; la distance se lit sur le quai
+            if (!terrainConvient(grid, d, x, y, rot, 1)) continue;
+            dd = distanceDuQuai(x, y, w, h, partie);
+          } else {
+            if (rot === 180 || rot === 270) continue; // ancienne règle : deux orientations suffisent
+            if (!boiteLibre(x, y, w, h) || !toucheMer(x, y, w, h)) continue;
+            dd = dist[y * W + x];
+          }
+          if (dd >= 0) places.push({ x, y, rot, d: dd });
+        }
+      }
+      places.sort((a, b) => a.d - b.d || a.y - b.y || a.x - b.x);
       let n = 0;
       for (; n < l.count; n++) {
-        reintegrer();
-        const places: { x: number; y: number; rot: Rotation; d: number }[] = [];
-        for (const rot of (d.rotatable ? [0, 90, 180, 270] : [0]) as Rotation[]) {
-          const { w, h } = footprintSize(d, rot);
-          const partie = partieEauPosee(d, rot);
-          for (let y = 0; y + h <= H; y++) for (let x = 0; x + w <= W; x++) {
-            let dd: number;
-            if (partie) {
-              // la vraie règle du jeu : sa partie dans l'eau sur l'eau constructible, le reste à
-              // terre (le quai), rien d'occupé ; la distance se lit sur le quai
-              if (!terrainConvient(grid, d, x, y, rot, 1) || !libreDeTout(x, y, w, h, partie)) continue;
-              dd = distanceDuQuai(x, y, w, h, partie);
-            } else {
-              if (rot === 180 || rot === 270) continue; // ancienne règle : deux orientations suffisent
-              if (!boiteLibre(x, y, w, h) || !toucheMer(x, y, w, h)) continue;
-              dd = dist[y * W + x];
-            }
-            if (dd >= 0) places.push({ x, y, rot, d: dd });
-          }
-        }
-        // La place la plus proche d'abord ; une place d'où aucune route ne rejoint le réseau (un
-        // voisin côtier la mure, une plage coupée) est rendue, et la suivante essayée : un côtier
-        // sans route n'expédie rien (mesuré le 12/11, monde d'essai : quatre ramasseurs de coques).
-        places.sort((a, b) => a.d - b.d || a.y - b.y || a.x - b.x);
+        // Une place d'où aucune route ne rejoint le réseau (un voisin côtier la mure, une plage
+        // coupée) ou loin de tout entrepôt est rendue, et la suivante essayée : un côtier sans
+        // route n'expédie rien (mesuré le 12/11, monde d'essai : quatre ramasseurs de coques).
         let pose = false;
-        for (const best of places.slice(0, COTE_ESSAIS)) {
+        const refus: typeof places = [];
+        for (const best of places) {
+          // les voisines d'une place refusée le seraient aussi : elles épuisaient les essais
+          if (refus.some((r) => Math.abs(r.x - best.x) + Math.abs(r.y - best.y) < REFUS_VOISIN)) continue;
+          const taille = footprintSize(d, best.rot);
+          if (!libreDeTout(best.x, best.y, taille.w, taille.h, partieEauPosee(d, best.rot) ?? { x: 0, y: 0, w: 0, h: 0 })) continue;
+          if (refus.length >= COTE_ESSAIS) break;
           const b: PlacedBuilding = { uid: uid("cote"), defId: d.id, x: best.x, y: best.y, rotation: best.rot, locked: false };
-          const { w, h } = footprintSize(d, best.rot);
+          const { w, h } = taille;
           // emprise et partie dans l'eau (débordement compris : deux pêcheurs ne partagent pas
           // leur eau) marquées AVANT de chercher la route : sans cela le raccord les traversait.
           // Toutes ces cases étaient libres (`libreDeTout`, `boiteLibre`) : les rendre est sûr.
@@ -647,13 +683,17 @@ export function disposerProduction(
           for (const c of prises) occ[c] = 1;
           let chemin: RoadTile[] | null = null;
           for (const [px, py] of perimetre(best.x, best.y, w, h, W, H)) {
-            chemin = relier(py * W + px);
+            chemin = relier(py * W + px, enMer);
             if (chemin !== null) break;
           }
-          if (chemin === null) { for (const c of prises) occ[c] = 0; continue; }
+          if (chemin === null) { for (const c of prises) occ[c] = 0; refus.push(best); continue; }
+          const cases = chemin.map((r) => r.y * W + r.x);
+          for (const c of cases) { route[c] = 1; occ[c] = 1; }
+          const servi = assurerEntrepot(b, d);
+          for (const c of cases) { route[c] = 0; occ[c] = 0; }
+          if (!servi) { for (const c of prises) occ[c] = 0; refus.push(best); continue; }
           out.buildings.push(b);
           compter(d.id);
-          aServir.push(b);
           poserRoutes(chemin);
           pose = true;
           break;
@@ -661,35 +701,6 @@ export function disposerProduction(
         if (!pose) break;
       }
       if (n < l.count) { out.manques.push(`${d.name} : ${l.count - n} sur ${l.count} sans place sur la côte`); signales.add(d.id); }
-    }
-    // Un côtier n'expédie que si un entrepôt (ou le comptoir) est à portée de charrette.
-    const wh = pickWarehouse(catalog, opts.region);
-    for (const b of aServir) {
-      const d = lookup(b.defId)!;
-      const portee = d.transporterRange ?? 30;
-      const atteint = atteintes(route, W, H, b, d, portee);
-      const racines = [...ville.buildings, ...out.buildings].filter((x) => lookup(x.defId)?.roadRoot);
-      const servi = racines.some((r) => {
-        const rd = lookup(r.defId)!;
-        return perimetre(r.x, r.y, ...dims(rd, r.rotation), W, H).some(([x, y]) => atteint.has(y * W + x));
-      });
-      if (servi) continue;
-      reintegrer();
-      let pose = false;
-      for (const c of [...atteint].sort((a, b2) => a - b2)) {
-        const cx = c % W, cy = (c / W) | 0;
-        for (const [x, y] of [[cx + 1, cy], [cx - wh.size.w, cy], [cx, cy + 1], [cx, cy - wh.size.h]] as const) {
-          if (!boiteLibre(x, y, wh.size.w, wh.size.h)) continue;
-          const e: PlacedBuilding = { uid: uid("wh"), defId: wh.id, x, y, rotation: 0, locked: false };
-          out.buildings.push(e);
-          marquer(e);
-          out.entrepots++;
-          pose = true;
-          break;
-        }
-        if (pose) break;
-      }
-      if (!pose) out.manques.push(`${d.name} en (${b.x}, ${b.y}) : aucun entrepôt possible à portée de charrette`);
     }
   } else if (cotiers.length) {
     out.manques.push("L'île n'a pas de carte de la mer : bâtiments côtiers non posés");
