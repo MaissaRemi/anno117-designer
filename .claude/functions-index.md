@@ -105,37 +105,38 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 ## src/economy
 
 ### `src/economy/attributes.ts` — BILAN D'ATTRIBUTS PAR MAISON.
-- `VITAL_ATTRS` (const, L28) [9] : Attributs qui doivent rester positifs pour qu'une maison soit viable.
-- `VitalAttr` (type, L29) [0]
-- `Attrs` (type, L31) [1]
-- `addAttrs` (const, L33) [0]
-- `isViable` (const, L40) [2] : La maison tient-elle ?
-- `worstAttr` (function, L43) [3] : Attribut vital le plus déficitaire (celui qui bloque), ou null si tout va bien.
-- `needAttrs` (function, L56) [1] : Attributs apportés par les BESOINS remplis d'un palier, pour une maison dont les services couvrants sont donnés.
-- `zoneAttrs` (function, L72) [1] : Contribution des effets de zone d'un ensemble de bâtiments couvrants, en EXCLUANT ceux qui remplissent déjà un besoin d…
-- `houseAttrs` (function, L84) [1] : Bilan complet d'une maison : besoins + effets de zone + rang de cité.
-- `institutionDefs` (function, L109) [4] : Institutions anti-incidents (Vigiles, Medicus, Préfecture et leurs versions Mini).
-- `SHRINE_TYPE` (const, L129) [5] : `UniqueType` que partagent les seize autels de dieux.
-- `pickPatron` (function, L146) [2] : DIVINITÉ TUTÉLAIRE — un seul dieu par île.
-- `patronResidenceAttrs` (function, L184) [2] : Attributs qu'un patron ajoute à CHAQUE résidence de l'île, à une dévotion donnée.
-- `bestDeityAttrs` (function, L207) [2] : LA DIVINITÉ SE CHOISIT AVANT L'AUTEL, ET SUR DONNÉES SEULES.
-- `bestDeity` (function, L213) [1] : Le dieu dont `bestDeityAttrs` rend les attributs ; aucun si nul ne rend rien.
+- `VITAL_ATTRS` (const, L28) [7] : Attributs qui doivent rester positifs pour qu'une maison soit viable.
+- `ATTRS_COMPTES` (const, L30) [4] : Attributs totalisés sur l'île : les vitaux, plus ceux que le joueur accumule sans plancher.
+- `VitalAttr` (type, L31) [0]
+- `Attrs` (type, L33) [1]
+- `addAttrs` (const, L35) [0]
+- `isViable` (const, L42) [2] : La maison tient-elle ?
+- `worstAttr` (function, L45) [3] : Attribut vital le plus déficitaire (celui qui bloque), ou null si tout va bien.
+- `needAttrs` (function, L58) [1] : Attributs apportés par les BESOINS remplis d'un palier, pour une maison dont les services couvrants sont donnés.
+- `zoneAttrs` (function, L74) [1] : Contribution des effets de zone d'un ensemble de bâtiments couvrants, en EXCLUANT ceux qui remplissent déjà un besoin d…
+- `houseAttrs` (function, L86) [1] : Bilan complet d'une maison : besoins + effets de zone + rang de cité.
+- `institutionDefs` (function, L111) [4] : Institutions anti-incidents (Vigiles, Medicus, Préfecture et leurs versions Mini).
+- `SHRINE_TYPE` (const, L131) [5] : `UniqueType` que partagent les seize autels de dieux.
+- `pickPatron` (function, L148) [2] : DIVINITÉ TUTÉLAIRE — un seul dieu par île.
+- `patronResidenceAttrs` (function, L186) [2] : Attributs qu'un patron ajoute à CHAQUE résidence de l'île, à une dévotion donnée.
+- `bestDeityAttrs` (function, L209) [2] : LA DIVINITÉ SE CHOISIT AVANT L'AUTEL, ET SUR DONNÉES SEULES.
+- `bestDeity` (function, L215) [1] : Le dieu dont `bestDeityAttrs` rend les attributs ; aucun si nul ne rend rien.
 ### `src/economy/coverage.ts`
 - `ServiceCoverage` (interface, L7) [0]
 - `CoverageReport` (interface, L19) [2]
 - `analyzeCoverage` (function, L32) [3] : Analyse la couverture des services publics : pour chaque type de service requis par les tiers présents, quel % des rési…
 ### `src/economy/dieux.ts` — LES DIEUX TUTÉLAIRES : CE QU'ILS RENDENT, SELON LA DÉVOTION
-- `dieux` (function, L24) [17] : Les huit dieux, dans l'ordre alphabétique de leur nom affiché.
-- `nomDuDieu` (const, L28) [5]
-- `dieuParId` (function, L30) [5]
+- `dieux` (function, L24) [20] : Les huit dieux, dans l'ordre alphabétique de leur nom affiché.
+- `nomDuDieu` (const, L28) [6]
+- `dieuParId` (function, L30) [6]
 - `dieuDeLAutel` (function, L35) [2] : Le dieu dont `defId` est un autel, s'il y en a un.
 - `echelleA` (function, L40) [0] : Échelle atteinte à cette dévotion : celle du dernier palier franchi, 0 sous le premier.
 - `devotionDeFoi` (const, L47) [2] : Dévotion d'équilibre d'une île : sa Foi (voir l'en-tête).
 - `prochainPalier` (function, L50) [2] : Prochain palier d'effet au-dessus de cette dévotion, tous effets locaux confondus.
 - `EffetsDuDieu` (interface, L61) [0]
-- `effetsDuDieu` (function, L78) [4]
+- `effetsDuDieu` (function, L78) [5]
 - `productiviteDuDieu` (function, L111) [3] : MULTIPLICATEUR DE PRODUCTIVITÉ par atelier (defId → 1,6 pour +60 %), vide sans dieu.
-- `resumeEffets` (function, L120) [4] : Ce qu'un dieu rend, en une ligne : productivité et effet sur les maisons.
+- `resumeEffets` (function, L120) [5] : Ce qu'un dieu rend, en une ligne : productivité et effet sur les maisons.
 ### `src/economy/economy.ts`
 - `TierGood` (interface, L3) [0]
 - `TierService` (interface, L15) [0]
@@ -146,7 +147,7 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `BuildingEffect` (interface, L150) [0]
 - `CityStatusStep` (interface, L181) [0] : PALIER DE RANG DE CITÉ (`EconomyFeature7/CityStatusFeature`).
 - `chainFertilities` (function, L230) [3] : Fertilités/gisements requis par la chaîne de production d'un bien (récursif).
-- `economy` (const, L247) [74]
+- `economy` (const, L247) [75]
 - `tiers` (const, L249) [44]
 - `upkeepOf` (const, L250) [5]
 - `tierByGuid` (const, L254) [13]
@@ -316,24 +317,26 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 ## src/monde
 
 ### `src/monde/calcul.ts` — CALCULER UN MONDE
-- `Executeurs` (interface, L43) [3]
-- `PlanPose` (interface, L48) [0]
-- `IleCalculee` (interface, L56) [3]
-- `Flux` (interface, L79) [1]
-- `Deficit` (interface, L80) [0]
-- `ResultatMonde` (interface, L82) [4]
-- `OptionsCalcul` (interface, L97) [0]
-- `VERSION_CALCUL` (const, L112) [1] : VERSION DES MOTEURS, dans l'empreinte de chaque île.
-- `capaciteCote` (function, L156) [3] : Combien d'exemplaires d'un bâtiment côtier la côte de l'île accueille, posés seuls et serrés : la règle de terrain de l…
-- `versProductrice` (function, L195) [0] : Une île en île de production : ce que la répartition et la pose savent d'elle.
-- `sansEmplacementsInactifs` (function, L235) [1] : L'île telle qu'elle est DANS LA PARTIE : sans les emplacements que le générateur de carte n'a pas activés (lus dans une…
-- `taxeFonciere` (function, L247) [1] : Taxe foncière d'une île, par minute, au cran Faible.
-- `reaffecterMines` (function, L339) [1] : LES MINES DES ÎLES PRINCIPALES SUIVENT CE QUI MANQUE AU MONDE
-- `ConseilPrincipale` (interface, L383) [1]
-- `conseillerPrincipales` (function, L403) [2] : CONSEILLER L'ÎLE PRINCIPALE (exigence E5)
-- `calculerMonde` (function, L422) [3]
-- `nomIle` (const, L737) [0] : Nom lisible d'une île de la configuration.
-- `nomPalier` (const, L738) [0]
+- `Executeurs` (interface, L46) [3]
+- `PlanPose` (interface, L51) [0]
+- `IleCalculee` (interface, L59) [3]
+- `Flux` (interface, L86) [1]
+- `Deficit` (interface, L87) [0]
+- `ResultatMonde` (interface, L89) [4]
+- `OptionsCalcul` (interface, L104) [0]
+- `VERSION_CALCUL` (const, L119) [1] : VERSION DES MOTEURS, dans l'empreinte de chaque île.
+- `capaciteCote` (function, L163) [3] : Combien d'exemplaires d'un bâtiment côtier la côte de l'île accueille, posés seuls et serrés : la règle de terrain de l…
+- `versProductrice` (function, L202) [0] : Une île en île de production : ce que la répartition et la pose savent d'elle.
+- `sansEmplacementsInactifs` (function, L244) [1] : L'île telle qu'elle est DANS LA PARTIE : sans les emplacements que le générateur de carte n'a pas activés (lus dans une…
+- `taxeFonciere` (function, L256) [1] : Taxe foncière d'une île, par minute, au cran Faible.
+- `valeurPour` (function, L276) [0] : Valeur d'une île pour un objectif, plus grand = meilleur.
+- `meilleurDieu` (function, L293) [2] : LE DIEU D'UNE ÎLE PRINCIPALE : le meilleur de ses plans, un par dieu, selon l'objectif de la partie, escompté du risque…
+- `reaffecterMines` (function, L378) [1] : LES MINES DES ÎLES PRINCIPALES SUIVENT CE QUI MANQUE AU MONDE
+- `ConseilPrincipale` (interface, L422) [1]
+- `conseillerPrincipales` (function, L445) [2] : CONSEILLER L'ÎLE PRINCIPALE (exigence E5)
+- `calculerMonde` (function, L463) [3]
+- `nomIle` (const, L801) [0] : Nom lisible d'une île de la configuration.
+- `nomPalier` (const, L802) [0]
 ### `src/monde/configuration.ts` — CONFIGURATION D'UN MONDE
 - `Propriete` (type, L21) [2] : À qui est l'île.
 - `PROPRIETES` (const, L22) [0]
@@ -341,32 +344,32 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `RoleIle` (type, L28) [0] : Rôle voulu par le joueur ; « auto » laisse le moteur décider (production, pour une île à lui).
 - `ROLES` (const, L29) [3]
 - `IleDuMonde` (interface, L31) [8]
-- `ObjectifPrincipale` (type, L61) [1] : Ce que maximisent les îles principales.
+- `ObjectifPrincipale` (type, L61) [2] : Ce que maximisent les îles principales.
 - `LIBELLES_OBJECTIF` (const, L62) [1]
-- `Cran` (type, L67) [2] : Cran d'un réglage de partie (`datasets.xml` : Low 0, Medium 1, High 2).
-- `CRANS` (const, L68) [3]
-- `CranConsommation` (type, L70) [1] : La consommation a un cran de plus que l'entretien (`DCNeedConsumption` : VeryHigh 3).
-- `CRANS_CONSOMMATION` (const, L71) [2]
-- `LIBELLES_CRAN` (const, L72) [2]
-- `FACTEUR_CONSOMMATION` (const, L74) [0] : `DifficultySettings/NeedConsumption/ConsumptionFactor` : les biens consommés par les maisons.
-- `FACTEUR_ENTRETIEN` (const, L76) [1] : `DifficultySettings/Maintenance/MaintenancePercentage` : argent ET main-d'œuvre d'entretien.
-- `FACTEUR_TAXE` (const, L79) [1] : `DifficultySettings/Taxes/LandTaxFactor` : la taxe foncière de chaque île possédée.
-- `OUVRIERS_COMPTOIR` (const, L81) [2] : `DCDistributionWorkforce` (0 à 2) : les ouvriers que donne le comptoir.
-- `LIBELLES_OUVRIERS_COMPTOIR` (const, L82) [1]
-- `ReglagesPartie` (interface, L85) [3] : Réglages de la partie qu'un moteur d'île applique : ceux du monde et de l'onglet Planifier.
-- `reglagesPartieParDefaut` (const, L91) [1] : Le préréglage standard du jeu (GUID 141149).
-- `facteursDePartie` (const, L93) [4] : Les facteurs, tels que les requêtes des moteurs les attendent.
-- `normaliserReglagesPartie` (function, L97) [1] : Frontière : un cran inconnu (stockage, fichier importé) revient au préréglage standard.
-- `ReglagesMonde` (interface, L107) [1]
-- `reglagesParDefaut` (const, L114) [0]
-- `ConfigurationMonde` (interface, L118) [9]
-- `paliersDeLaProvince` (const, L131) [1] : Paliers résidentiels d'une province, du plus dense au moins dense.
-- `palierParDefaut` (const, L134) [4]
-- `nouvelId` (const, L138) [1] : Identifiant court, unique dans la session (horodatage + compteur).
-- `nouvelleConfiguration` (function, L141) [7]
-- `nouvelleIle` (function, L147) [6]
-- `provinceDe` (const, L152) [6] : Province d'une île de la configuration.
-- `normaliserConfiguration` (function, L164) [3]
+- `Cran` (type, L68) [2] : Cran d'un réglage de partie (`datasets.xml` : Low 0, Medium 1, High 2).
+- `CRANS` (const, L69) [3]
+- `CranConsommation` (type, L71) [1] : La consommation a un cran de plus que l'entretien (`DCNeedConsumption` : VeryHigh 3).
+- `CRANS_CONSOMMATION` (const, L72) [2]
+- `LIBELLES_CRAN` (const, L73) [2]
+- `FACTEUR_CONSOMMATION` (const, L75) [0] : `DifficultySettings/NeedConsumption/ConsumptionFactor` : les biens consommés par les maisons.
+- `FACTEUR_ENTRETIEN` (const, L77) [1] : `DifficultySettings/Maintenance/MaintenancePercentage` : argent ET main-d'œuvre d'entretien.
+- `FACTEUR_TAXE` (const, L80) [1] : `DifficultySettings/Taxes/LandTaxFactor` : la taxe foncière de chaque île possédée.
+- `OUVRIERS_COMPTOIR` (const, L82) [2] : `DCDistributionWorkforce` (0 à 2) : les ouvriers que donne le comptoir.
+- `LIBELLES_OUVRIERS_COMPTOIR` (const, L83) [1]
+- `ReglagesPartie` (interface, L86) [3] : Réglages de la partie qu'un moteur d'île applique : ceux du monde et de l'onglet Planifier.
+- `reglagesPartieParDefaut` (const, L92) [1] : Le préréglage standard du jeu (GUID 141149).
+- `facteursDePartie` (const, L94) [4] : Les facteurs, tels que les requêtes des moteurs les attendent.
+- `normaliserReglagesPartie` (function, L98) [1] : Frontière : un cran inconnu (stockage, fichier importé) revient au préréglage standard.
+- `ReglagesMonde` (interface, L108) [1]
+- `reglagesParDefaut` (const, L115) [0]
+- `ConfigurationMonde` (interface, L119) [9]
+- `paliersDeLaProvince` (const, L132) [1] : Paliers résidentiels d'une province, du plus dense au moins dense.
+- `palierParDefaut` (const, L135) [4]
+- `nouvelId` (const, L139) [1] : Identifiant court, unique dans la session (horodatage + compteur).
+- `nouvelleConfiguration` (function, L142) [7]
+- `nouvelleIle` (function, L148) [6]
+- `provinceDe` (const, L153) [6] : Province d'une île de la configuration.
+- `normaliserConfiguration` (function, L165) [3]
 ### `src/monde/etapes.ts` — ORDRE DE CONSTRUCTION.
 - `EtapeMonde` (interface, L15) [0]
 - `etapesDuMonde` (function, L33) [2]
@@ -410,7 +413,7 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `enfant` (const, L104) [1]
 - `enfants` (const, L105) [3]
 - `chemin` (const, L106) [22]
-- `attribut` (const, L108) [14]
+- `attribut` (const, L108) [15]
 - `attributs` (const, L109) [23]
 - `entier` (function, L112) [20] : Un entier little-endian signé, de la taille de la donnée (1, 2, 4 ou 8 octets).
 - `entier64Texte` (function, L125) [1] : Un entier 64 bits signé, en texte (il ne tient pas dans un nombre JavaScript).
@@ -477,7 +480,7 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `ImportGood` (interface, L193) [0]
 - `IslandPlanResult` (interface, L199) [8]
 - `planIsland` (function, L299) [3] : Point d'entrée UNIQUE du plan d'île.
-- `planIslandImport` (function, L547) [18]
+- `planIslandImport` (function, L556) [18]
 ### `src/optimizer/islandPlanWorker.ts`
 - `IslandPlanMsg` (type, L5) [1]
 ### `src/optimizer/kontor.ts` — COMPTOIR (kontor) — racine du réseau de routes et point d'entrée des marchandises.
@@ -525,7 +528,7 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `PlanChoisi` (interface, L73) [0]
 - `choisirPlansContrastes` (function, L83) [2] : Jusqu'à `max` plans contrastés, le `recommande` en tête — celui que la règle du moteur désigne ; les autres sont pris s…
 ### `src/optimizer/prixDuBilan.ts` — PRIX DU BILAN par défaut (cf.
-- `PRIX_DU_BILAN` (const, L12) [2]
+- `PRIX_DU_BILAN` (const, L12) [3]
 ### `src/optimizer/recipes.ts` — CHOIX DE LA RECETTE DE SERVICES.
 - `Recipe` (interface, L40) [0]
 - `landTax` (function, L60) [3] : Taxe foncière d'un service : fraction d'île qu'occupent ses copies quand il pave l'île.
@@ -550,9 +553,9 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 ### `src/optimizer/types.ts` — Un plan à poser dans l'éditeur (`applyOptimization`).
 - `OptimizeResult` (interface, L9) [1]
 ### `src/optimizer/viability.ts` — CE MODULE EST LA SEULE SOURCE DE VÉRITÉ SUR « VIABLE »
-- `BRUIT_VITAL` (const, L50) [4] : PLANCHER DE BRUIT DU MODÈLE D'ATTRIBUTS
+- `BRUIT_VITAL` (const, L50) [5] : PLANCHER DE BRUIT DU MODÈLE D'ATTRIBUTS
 - `verdictViable` (const, L58) [4] : VERDICT du plan LIVRÉ : tolérance joueur + plancher de bruit, par maison.
-- `severiteVitale` (const, L72) [4] : DÉFICIT VITAL LE PLUS PROFOND, PAR MAISON
+- `severiteVitale` (const, L72) [5] : DÉFICIT VITAL LE PLUS PROFOND, PAR MAISON
 - `SEVERITE_INGERABLE` (const, L91) [1] : SÉVÉRITÉ au-delà de laquelle une ville est tenue pour ingérable, en points vitaux par maison.
 - `populationEffective` (const, L113) [2] : POPULATION EFFECTIVE : LA POPULATION, ESCOMPTÉE DU RISQUE QU'ELLE PORTE
 - `Weighed` (interface, L126) [2] : Une maison candidate, réduite à ce dont la sélection sous contrainte a besoin.
@@ -768,7 +771,7 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `EtapeAssistant` (type, L15) [1] : ASSISTANT D'UNE CONFIGURATION DE MONDE — une grande fenêtre au premier plan, en trois étapes : le nom, les îles de la c…
 - `AssistantMonde` (function, L33) [1]
 ### `src/ui/monde/ResultatMondeVue.tsx`
-- `ResultatMondeVue` (function, L31) [1]
+- `ResultatMondeVue` (function, L34) [1]
 
 ## src/ui/shell
 

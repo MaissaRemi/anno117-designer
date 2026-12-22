@@ -117,12 +117,13 @@ export function productiviteDuDieu(dieu: Patron | undefined, devotion: number): 
 }
 
 /** Ce qu'un dieu rend, en une ligne : productivité et effet sur les maisons. */
-export function resumeEffets(productivitePct: number, nbAteliers: number, residence: Record<string, number>): string {
+export function resumeEffets(productivitePct: number, nbAteliers: number, residence: Record<string, number>, mainDoeuvrePct = 0): string {
   const lbl: Record<string, string> = {
     Population: "habitants", Knowledge: "Connaissance", Health: "Santé", Prestige: "Prestige",
   };
   const parts: string[] = [];
   if (productivitePct) parts.push(`productivité +${productivitePct} % sur ${nbAteliers} ateliers`);
   for (const [k, v] of Object.entries(residence)) if (v) parts.push(`${lbl[k] ?? k} +${v} par maison`);
+  if (mainDoeuvrePct) parts.push(`main-d'œuvre des maisons +${mainDoeuvrePct} %`);
   return parts.join(", ") || "aucun effet à cette dévotion";
 }

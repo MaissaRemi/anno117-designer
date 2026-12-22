@@ -4,6 +4,7 @@ import { buildIslandGrid } from "../../data/islandGrid";
 import { islandById, regionOfIsland, worldLabel } from "../../data/islands";
 import { goodName } from "../../economy/economy";
 import { makeLookup } from "../../engine/rules";
+import { dieuParId, effetsDuDieu, nomDuDieu, resumeEffets } from "../../economy/dieux";
 import type { ConfigurationMonde } from "../../monde/configuration";
 import type { IleCalculee, ResultatMonde } from "../../monde/calcul";
 import { etapesDuMonde } from "../../monde/etapes";
@@ -18,6 +19,8 @@ import { PlanPreview } from "../components/PlanPreview";
 const fr = (v: number) => v.toLocaleString("fr", { maximumFractionDigits: 2 });
 const nomCourt = (ileId: string) => (islandById(ileId)?.name ?? ileId).replace(/ \((Roman|Celtic)\)$/, "");
 const ROLES: Record<IleCalculee["role"], string> = { principale: "Île principale", production: "Île de production", inutilisee: "Sans production" };
+
+const ATTRIBUTS_MINIMUM = "Connaissance et prestige sont un minimum : besoins remplis, rang de cité et dieu. Embellissements et spécialistes s'y ajoutent.";
 
 interface Props {
   c: ConfigurationMonde;
@@ -56,13 +59,19 @@ export function ResultatMondeVue({ c, r, occupe, onAcheter, onRefuser }: Props) 
         <div><b>{fr(r.bilan.habitants)}</b><span className="muted">habitants</span></div>
         <div><b>{fr(r.bilan.argent)}</b><span className="muted">argent / min{r.bilan.taxe ? `, ${fr(r.bilan.taxe)} de taxe foncière déduits` : ""}</span></div>
         <div><b>{fr(r.bilan.maisons)}</b><span className="muted">maisons</span></div>
+        {r.bilan.connaissance !== undefined && (
+          <div title={ATTRIBUTS_MINIMUM}><b>{fr(r.bilan.connaissance)}</b><span className="muted">connaissance</span></div>
+        )}
+        {r.bilan.prestige !== undefined && (
+          <div title={ATTRIBUTS_MINIMUM}><b>{fr(r.bilan.prestige)}</b><span className="muted">prestige</span></div>
+        )}
         <div><b>{routes.length}</b><span className="muted">liaisons entre îles{flotte ? `, ~${flotte} navires` : ""}</span></div>
         <div className={r.deficits.length ? "manque" : ""}><b>{r.deficits.length}</b><span className="muted">bien(s) en manque</span></div>
       </div>
       <p className="muted">
         Calculé le {new Date(r.calculeLe).toLocaleString("fr")}
         {r.reutilisees ? ` · ${r.reutilisees} île(s) reprise(s) du calcul précédent, ${r.recalculees ?? 0} recalculée(s)` : ""}.
-        Les flux sont des débits en régime établi.
+        Les flux sont des débits en régime établi. {r.bilan.connaissance !== undefined && ATTRIBUTS_MINIMUM}
       </p>
       {r.avertissements.map((a) => <div key={a} className="warn">{a}</div>)}
 
@@ -179,6 +188,8 @@ function CarteIle({ c, i, nom }: { c: ConfigurationMonde; i: IleCalculee; nom: s
   const setUiMode = useStore((s) => s.setUiMode);
   const lookup = useMemo(() => makeLookup(catalog), [catalog]);
   const ile = c.iles.find((x) => x.cle === i.cle);
+  const dieu = dieuParId(i.dieu?.id);
+  const effets = dieu && effetsDuDieu(dieu, i.dieu!.devotion);
   const grille = useMemo(() => (voir && ile ? buildIslandGrid(ile.ileId) : undefined), [voir, ile]);
 
   const ouvrir = () => {
@@ -201,6 +212,15 @@ function CarteIle({ c, i, nom }: { c: ConfigurationMonde; i: IleCalculee; nom: s
       {i.role !== "inutilisee" && (
         <div className="muted">
           {fr(i.habitants)} habitants · {fr(i.maisons)} maisons{i.argent !== undefined ? ` · ${fr(i.argent)} argent/min` : ""}
+        </div>
+      )}
+      {i.bilan && i.role !== "inutilisee" && (
+        <div className="muted">{fr(Math.round(i.bilan.Knowledge ?? 0))} connaissance · {fr(Math.round(i.bilan.Prestige ?? 0))} prestige</div>
+      )}
+      {dieu && effets && (
+        <div className="muted">
+          <b>{nomDuDieu(dieu)}</b>{ile?.dieu ? "" : " (conseillé)"}, dévotion {fr(effets.devotion)} :{" "}
+          {resumeEffets(effets.productivitePct, effets.ateliers.length, effets.residence, effets.mainDoeuvrePct)}
         </div>
       )}
       {i.produit.length > 0 && (

@@ -7,7 +7,10 @@ import { economy, priceOf, tierByGuid, upkeepOf } from "../economy/economy";
 import type { IslandPlanRequest, IslandPlanResult } from "../optimizer/islandPlan";
 import type { CommandeRequete } from "../commande/planifierWorker";
 import type { ResultatCommande } from "../commande/planifier";
-import { FACTEUR_ENTRETIEN, FACTEUR_TAXE, facteursDePartie, palierParDefaut, provinceDe, type ConfigurationMonde, type IleDuMonde } from "./configuration";
+import { PRIX_DU_BILAN } from "../optimizer/prixDuBilan";
+import { BRUIT_VITAL, severiteVitale } from "../optimizer/viability";
+import { dieux } from "../economy/dieux";
+import { FACTEUR_ENTRETIEN, FACTEUR_TAXE, facteursDePartie, palierParDefaut, provinceDe, type ConfigurationMonde, type IleDuMonde, type ObjectifPrincipale } from "./configuration";
 import {
   besoinsDuDevis, cumulerBudgets, devisIle, fertilitesPourMoteur, nomDuBien, repartir, suggererAchats, type Repartition,
   type BienDebit, type BudgetsPris, type IleProductrice, type OptionsRepartition, type SuggestionAchat,
@@ -63,6 +66,10 @@ export interface IleCalculee {
   maisons: number;
   /** Argent net par minute : impôts moins entretien. */
   argent?: number;
+  /** Totaux de l'île par attribut : besoins remplis, rang de cité, dieu et institutions. */
+  bilan?: Record<string, number>;
+  /** Dieu tutélaire du plan (imposé ou conseillé) et dévotion qu'il y atteint. */
+  dieu?: { id: string; devotion: number };
   palier?: string;
   /** Production : l'objectif posé. Principale : ses mines. */
   produit: BienDebit[];
@@ -85,7 +92,7 @@ export interface ResultatMonde {
   flux: Flux[];
   deficits: Deficit[];
   /** `argent` : taxe foncière déduite. `taxe` absente d'un résultat calculé avant qu'elle soit comptée. */
-  bilan: { habitants: number; argent: number; taxe?: number; maisons: number; surplus: BienDebit[] };
+  bilan: { habitants: number; argent: number; taxe?: number; maisons: number; surplus: BienDebit[]; connaissance?: number; prestige?: number };
   /** Îles achetables qui couvriraient le plus de ce qui manque. */
   suggestions?: SuggestionAchat[];
   /** Îles reprises du calcul précédent, et îles recalculées. */
@@ -109,7 +116,7 @@ export interface OptionsCalcul {
  * ce qu'il pose : sans elle un monde déjà calculé reprenait ses anciens plans, et une correction
  * du moteur semblait ne pas avoir pris.
  */
-export const VERSION_CALCUL = 8;
+export const VERSION_CALCUL = 9;
 /** Tours de rattrapage après la première pose. Chacun repose les îles qui reçoivent du travail. */
 const TOURS_RATTRAPAGE = 3;
 
@@ -218,6 +225,8 @@ interface PoseProduction {
   habitants: number;
   maisons: number;
   argent: number;
+  bilan?: Record<string, number>;
+  dieu?: IleCalculee["dieu"];
   objectif: { good: string; parMinute: number; pose: number }[];
   consomme: BienDebit[];
   /** Cases de terre réellement prises par le plan posé ; absent si le moteur ne le dit pas. */
@@ -263,6 +272,35 @@ async function planifierPrincipale(c: ConfigurationMonde, ile: IleDuMonde, grid:
   return ile.services === "necessaire" ? principaleAuNecessaire(c, ile, grid, complete, o) : complete;
 }
 
+/** Valeur d'une île pour un objectif, plus grand = meilleur. */
+export function valeurPour(i: Pick<IleCalculee, "habitants" | "maisons" | "argent" | "bilan">, objectif: ObjectifPrincipale): number {
+  switch (objectif) {
+    case "argent": return i.argent ?? 0;
+    case "maisons": return i.maisons;
+    case "habitants": return i.habitants;
+    case "connaissance": return i.bilan?.Knowledge ?? 0;
+    case "prestige": return i.bilan?.Prestige ?? 0;
+  }
+}
+
+/** À moins de cet écart, deux dieux se valent pour l'objectif : le reste les départage. */
+const DIEUX_EGAUX = 0.005;
+/**
+ * LE DIEU D'UNE ÎLE PRINCIPALE : le meilleur de ses plans, un par dieu, selon l'objectif de la
+ * partie, escompté du risque comme dans les moteurs (`PRIX_DU_BILAN`). À égalité, celui qui donne
+ * le plus de connaissance, de prestige et d'habitants.
+ */
+export function meilleurDieu(essais: IleCalculee[], objectif: ObjectifPrincipale): IleCalculee {
+  const note = (i: IleCalculee) => {
+    const v = valeurPour(i, objectif);
+    const risque = PRIX_DU_BILAN * Math.max(0, severiteVitale(i.bilan ?? {}, i.maisons) - BRUIT_VITAL);
+    return v > 0 ? v * Math.max(0, 1 - risque) : v;
+  };
+  const reste = (i: IleCalculee) => (i.bilan?.Knowledge ?? 0) + (i.bilan?.Prestige ?? 0) + i.habitants;
+  const max = Math.max(...essais.map(note));
+  return essais.filter((i) => note(i) >= max - Math.abs(max) * DIEUX_EGAUX).reduce((a, b) => (reste(b) > reste(a) ? b : a));
+}
+
 /**
  * La même île avec les seuls services qui tiennent le palier, en carrés (`commande/carres.ts`) : le
  * plus de maisons possible, et les exploitations que le plan complet a retenues.
@@ -290,7 +328,8 @@ async function principaleAuNecessaire(c: ConfigurationMonde, ile: IleDuMonde, gr
   for (const b of r.buildings) { const d = lookup(b.defId)?.slotType ? debitDe(b.defId) : null; if (d) ajouter(produit, [d]); }
   const negatifs = Object.entries(RISQUES).filter(([k]) => (r.bilan[k] ?? 0) < 0).map(([k, nom]) => `${nom} ${(r.bilan[k] / maisons).toFixed(1)}/maison`);
   return {
-    ...complete, plan: plan(r), habitants: r.habitants, maisons, argent: r.argent.net, palier: nomPalier(tierGuid), produit: versListe(produit),
+    ...complete, plan: plan(r), habitants: r.habitants, maisons, argent: r.argent.net, bilan: r.bilan,
+    ...(ile.dieu ? { dieu: { id: ile.dieu, devotion: r.nomenclature.dieu?.devotion ?? 0 } } : {}), palier: nomPalier(tierGuid), produit: versListe(produit),
     consomme: r.nomenclature.biens.filter((b) => b.source === "import").map((b) => ({ good: b.good, parMinute: b.parMinute })),
     manques: [...r.manques, ...(negatifs.length ? [`Bilan négatif sur l'île (${negatifs.join(", ")}) : risque en jeu`] : [])],
   };
@@ -311,7 +350,7 @@ async function principaleComplete(c: ConfigurationMonde, ile: IleDuMonde, grid: 
   for (const e of r.exploited) if (e.served) produit.set(e.good, (produit.get(e.good) ?? 0) + e.perMin);
   return {
     cle: ile.cle, role: "principale", empreinte: empreintePrincipale(c, ile, o.catalog), plan: plan(r), habitants: r.residents, maisons: r.houses,
-    argent: r.money.net, palier: r.tierName, produit: versListe(produit),
+    argent: r.money.net, bilan: r.attrsTotal, ...(r.dieu ? { dieu: { id: r.dieu.id, devotion: r.dieu.devotion } } : {}), palier: r.tierName, produit: versListe(produit),
     consomme: r.importGoods.map((b) => ({ good: b.good, parMinute: b.perMin })), affecte: [],
     manques: [...r.gaps], avertissements: f === null ? ["Fertilités inconnues : aucune mine posée"] : [],
   };
@@ -385,6 +424,8 @@ export interface ConseilPrincipale {
   habitants: number;
   maisons: number;
   argent: number;
+  connaissance: number;
+  prestige: number;
   palier?: string;
   /** Ce que la partie maximise (`reglages.objectif`), pour cette île : c'est le critère du classement. */
   valeur: number;
@@ -395,10 +436,11 @@ export interface ConseilPrincipale {
  *
  * Chaque île à moi est planifiée SEULE en île principale, par le moteur qui posera la vraie —
  * aucune estimation —, et les îles sont classées selon l'objectif de la partie (gains,
- * habitants ou maisons), la meilleure d'abord. Les moteurs tournent en parallèle.
+ * habitants, maisons, connaissance ou prestige), la meilleure d'abord, en parallèle.
  *
  * shortcut: ne pèse pas ce que l'île choisie retire à la production (terre, fertilités), à
- * faire quand deux îles se valent en ville et pas en fertilités.
+ * faire quand deux îles se valent en ville et pas en fertilités. Un seul plan par île, au dieu
+ * du moteur : essayer les huit rendrait le conseil huit fois plus long.
  */
 export async function conseillerPrincipales(c: ConfigurationMonde, o: OptionsCalcul): Promise<ConseilPrincipale[]> {
   const candidates = c.iles.filter((i) => i.propriete === "moi")
@@ -410,12 +452,11 @@ export async function conseillerPrincipales(c: ConfigurationMonde, o: OptionsCal
     o.onProgres?.(`Île ${++faites}/${candidates.length} essayée en île principale`);
     return r;
   }), o.parallelisme ?? 4);
-  const critere = c.reglages.objectif;
   return plans
-    .map((r) => {
-      const argent = r.argent ?? 0;
-      return { cle: r.cle, habitants: r.habitants, maisons: r.maisons, argent, palier: r.palier, valeur: critere === "argent" ? argent : critere === "maisons" ? r.maisons : r.habitants };
-    })
+    .map((r) => ({
+      cle: r.cle, habitants: r.habitants, maisons: r.maisons, argent: r.argent ?? 0, palier: r.palier,
+      connaissance: valeurPour(r, "connaissance"), prestige: valeurPour(r, "prestige"), valeur: valeurPour(r, c.reglages.objectif),
+    }))
     .sort((a, b) => b.valeur - a.valeur || a.cle.localeCompare(b.cle));
 }
 
@@ -442,19 +483,23 @@ export async function calculerMonde(c: ConfigurationMonde, o: OptionsCalcul): Pr
   };
 
   // ─── 1. ÎLES PRINCIPALES ────────────────────────────────────────────────────────────
+  // Sans dieu imposé, un plan par dieu : ils se comparent sur des plans entiers, et se calculent en
+  // même temps que ceux des autres îles.
+  const reprises = new Map(principales.map((ile) => [ile.cle, avant.get(`${ile.cle}|${empreintePrincipale(c, ile, o.catalog)}`)] as const));
+  const essais = principales.filter((ile) => reprises.get(ile.cle)?.role !== "principale")
+    .flatMap((ile) => (ile.dieu ? [ile.dieu] : dieux().map((d) => d.id)).map((dieu) => ({ ile, dieu })));
+  reutilisees = principales.length - new Set(essais.map((e) => e.ile.cle)).size;
+  recalculees = principales.length - reutilisees;
   let faites = 0;
-  const principalesCalculees = await parallele(principales.map((ile) => async (): Promise<IleCalculee> => {
-    const reprise = avant.get(`${ile.cle}|${empreintePrincipale(c, ile, o.catalog)}`);
-    if (reprise?.role === "principale") {
-      reutilisees++;
-      progres(`Île principale ${++faites}/${principales.length} reprise du calcul précédent`);
-      return reprise;
-    }
-    const r = await planifierPrincipale(c, ile, grilles.get(ile.cle)!, o);
-    recalculees++;
-    progres(`Île principale ${++faites}/${principales.length} calculée`);
+  const plansParDieu = await parallele(essais.map(({ ile, dieu }) => async () => {
+    const r = await planifierPrincipale(c, { ...ile, dieu }, grilles.get(ile.cle)!, o);
+    progres(`Îles principales : plan ${++faites}/${essais.length}`);
     return r;
   }), n);
+  const principalesCalculees = principales.map((ile): IleCalculee => {
+    const siens = plansParDieu.filter((r) => r.cle === ile.cle);
+    return siens.length ? { ...meilleurDieu(siens, c.reglages.objectif), empreinte: empreintePrincipale(c, ile, o.catalog) } : reprises.get(ile.cle)!;
+  });
 
   const demandeVilles = new Map<string, number>();
   for (const i of principalesCalculees) ajouter(demandeVilles, i.consomme);
@@ -488,6 +533,7 @@ export async function calculerMonde(c: ConfigurationMonde, o: OptionsCalcul): Pr
     return { rep, stable };
   };
   progres("Répartition de la production");
+  const manqueDe = (r: Repartition) => r.nonCouvert.reduce((t, x) => t + x.parMinute, 0);
   // Que manque-t-il au monde quand les îles principales n'extraient rien ? Leurs mines
   // extraient alors CELA, et la répartition repart avec ce qu'elles sortent.
   const principalesFinales = principalesCalculees.some((i) => i.produit.length)
@@ -504,7 +550,6 @@ export async function calculerMonde(c: ConfigurationMonde, o: OptionsCalcul): Pr
   // PAS DE SUPERFLU PROMIS AUX OUVRIERS QUAND IL MANQUE. Leurs maisons réclamaient au monde des toges
   // et des bijoux qu'il ne sait pas fournir, au détriment de la ville. Un bien en manque n'est plus
   // compté pour celles dont le palier tient sans lui ; on recommence, et on garde le moindre manque.
-  const manqueDe = (r: Repartition) => r.nonCouvert.reduce((t, x) => t + x.parMinute, 0);
   let privations: string[] = [];
   let dernier = rep;
   for (let tour = 0; tour < 6; tour++) {
@@ -516,6 +561,22 @@ export async function calculerMonde(c: ConfigurationMonde, o: OptionsCalcul): Pr
     if (manqueDe(r.rep) < manqueDe(rep)) { ({ rep, stable } = r); privations = essai; }
   }
   opts.privations = privations;
+  // LE DIEU DE CHAQUE ÎLE DE PRODUCTION, île après île : celui avec lequel le monde manque du moins de
+  // choses, puis prend le moins de terre. Un dieu imposé reste. Le devis suffit : rien n'est posé.
+  // Après les privations : le luxe des ouvriers, compté puis retiré, faussait la comparaison.
+  // 2 000 cases libérées valent un bien par minute : huit fois moins que ce qu'elles porteraient
+  // (~250 cases par pain et par minute, ouvriers compris), pour que le manque passe d'abord.
+  const cout = (r: Repartition) => manqueDe(r) + Object.values(r.terreUtilisee).reduce((a, b) => a + b, 0) / 2000;
+  for (const p of productrices) {
+    if (p.dieu || !rep.affectation[p.cle]?.length) continue;
+    let garde: string | undefined;
+    for (const d of dieux()) {
+      p.dieu = d.id;
+      const r = repartirTout(mines);
+      if (cout(r.rep) < cout(rep) - 1e-6) { ({ rep, stable } = r); garde = d.id; }
+    }
+    p.dieu = garde;
+  }
   const prives = privations.filter((g) => economy.tiers.some((t) => t.goods.some((x) => x.good === g)));
   if (prives.length) {
     avertissements.push(`Le monde manque de ${prives.map(nomDuBien).join(", ")} : ces biens ne sont pas comptés`
@@ -542,7 +603,7 @@ export async function calculerMonde(c: ConfigurationMonde, o: OptionsCalcul): Pr
         progres(`Île de production ${++k}/${cles.length} reprise du calcul précédent`);
         return [cle, {
           plan: reprise.plan, habitants: reprise.habitants, maisons: reprise.maisons, argent: reprise.argent ?? 0,
-          consomme: reprise.consomme, terrePrise: reprise.terrePrise,
+          consomme: reprise.consomme, terrePrise: reprise.terrePrise, bilan: reprise.bilan, dieu: reprise.dieu,
           manques: reprise.manques, avertissements: reprise.avertissements,
           objectif: reprise.affecte.map((a) => ({ ...a, pose: reprise.produit.find((x) => x.good === a.good)?.parMinute ?? 0 })),
         }] as const;
@@ -571,7 +632,8 @@ export async function calculerMonde(c: ConfigurationMonde, o: OptionsCalcul): Pr
       for (const b of r.imports) consomme.set(b.good, (consomme.get(b.good) ?? 0) + b.parMinute * part);
       return [cle, {
         plan: plan(r), habitants: r.habitants, maisons: Object.values(r.maisonsParPalier).reduce((a, b) => a + b, 0),
-        argent: r.argent.net,
+        argent: r.argent.net, bilan: r.bilan,
+        ...(p.dieu ? { dieu: { id: p.dieu, devotion: r.nomenclature.dieu?.devotion ?? 0 } } : {}),
         objectif: r.objectif.map((ob) => ({ good: ob.good, parMinute: ob.parMinute, pose: ob.pose })),
         consomme: versListe(consomme), manques: r.manques, avertissements: r.avertissements,
         ...(r.qualite ? { terrePrise: Math.round((r.qualite.land * (100 - r.qualite.pct.free)) / 100) } : {}),
@@ -639,7 +701,7 @@ export async function calculerMonde(c: ConfigurationMonde, o: OptionsCalcul): Pr
     }
     iles.push({
       cle: i.cle, role: "production", empreinte: empreintes.get(i.cle), plan: r.plan, habitants: r.habitants, maisons: r.maisons,
-      argent: r.argent, produit: r.objectif.filter((ob) => ob.pose > 0).map((ob) => ({ good: ob.good, parMinute: ob.pose })),
+      argent: r.argent, ...(r.bilan ? { bilan: r.bilan } : {}), ...(r.dieu ? { dieu: r.dieu } : {}), produit: r.objectif.filter((ob) => ob.pose > 0).map((ob) => ({ good: ob.good, parMinute: ob.pose })),
       consomme: r.consomme, affecte: affectation.get(i.cle) ?? [], ...(r.terrePrise !== undefined ? { terrePrise: r.terrePrise } : {}),
       manques: r.manques, avertissements: r.avertissements,
     });
@@ -724,6 +786,8 @@ export async function calculerMonde(c: ConfigurationMonde, o: OptionsCalcul): Pr
       argent: Math.round(iles.reduce((s, i) => s + (i.argent ?? 0), 0)) - taxe,
       taxe,
       maisons: iles.reduce((s, i) => s + i.maisons, 0),
+      connaissance: Math.round(iles.reduce((s, i) => s + valeurPour(i, "connaissance"), 0)),
+      prestige: Math.round(iles.reduce((s, i) => s + valeurPour(i, "prestige"), 0)),
       surplus: versListe(surplus),
     },
     suggestions,

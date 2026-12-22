@@ -26,6 +26,8 @@ import { cityStatusAttrs, economy, effectOf, type Patron, type Tier } from "./ec
 
 /** Attributs qui doivent rester positifs pour qu'une maison soit viable. */
 export const VITAL_ATTRS = ["Happiness", "Money", "Health", "FireSafety"] as const;
+/** Attributs totalisés sur l'île : les vitaux, plus ceux que le joueur accumule sans plancher. */
+export const ATTRS_COMPTES = [...VITAL_ATTRS, "Knowledge", "Prestige"] as const;
 export type VitalAttr = (typeof VITAL_ATTRS)[number];
 
 export type Attrs = Record<string, number>;

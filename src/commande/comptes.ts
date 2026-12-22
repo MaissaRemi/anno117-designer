@@ -1,7 +1,7 @@
 import type { BuildingDef, PlacedBuilding } from "../model/types";
 import { cityStatusAttrs, economy, effectOf, residentialChainExtended, tierByGuid } from "../economy/economy";
 import { biensPrives, compileTierEvaluator } from "../economy/needsModel";
-import { VITAL_ATTRS } from "../economy/attributes";
+import { ATTRS_COMPTES } from "../economy/attributes";
 import { verdictViable } from "../optimizer/viability";
 import type { Nomenclature } from "./nomenclature";
 import type { LignePosee } from "./disposition";
@@ -59,7 +59,7 @@ export function compterVille(
   let habitants = 0;
   let impots = 0;
   const somme: Record<string, number> = {};
-  for (const k of VITAL_ATTRS) somme[k] = 0;
+  for (const k of ATTRS_COMPTES) somme[k] = 0;
   for (const b of buildings) {
     const o = attribution.get(b.uid);
     if (!o) continue;
@@ -69,12 +69,12 @@ export function compterVille(
     habitants += pop;
     habitantsParPalier[o.guid] = (habitantsParPalier[o.guid] ?? 0) + pop;
     impots += o.money;
-    for (const k of VITAL_ATTRS) somme[k] += o.attrs[k] ?? 0;
+    for (const k of ATTRS_COMPTES) somme[k] += (o.attrs[k] ?? 0) + (nom.dieu?.residence[k] ?? 0);
   }
   const nMaisons = Object.values(maisonsParPalier).reduce((a, b) => a + b, 0);
   const rangCite = cityStatusAttrs(habitants, regionDeCite);
   const bilan: Record<string, number> = {};
-  for (const k of VITAL_ATTRS) bilan[k] = Math.round((somme[k] + nMaisons * (rangCite[k] ?? 0)) * 10) / 10;
+  for (const k of ATTRS_COMPTES) bilan[k] = Math.round((somme[k] + nMaisons * (rangCite[k] ?? 0)) * 10) / 10;
 
   const poses = new Map<string, number>();
   for (const b of buildings) poses.set(b.defId, (poses.get(b.defId) ?? 0) + 1);

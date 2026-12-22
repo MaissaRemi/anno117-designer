@@ -1,5 +1,5 @@
 import { tierByGuid } from "../economy/economy";
-import { VITAL_ATTRS } from "../economy/attributes";
+import { ATTRS_COMPTES, VITAL_ATTRS } from "../economy/attributes";
 import { alienDemand, workforceDeficit, workforceDemand } from "../economy/workforce";
 import type { HousePlot } from "./planLattice";
 
@@ -165,7 +165,7 @@ export class WorkforceLedger {
     const tierCounts: Record<string, number> = {};
     const capByTier: Record<string, number> = {};
     const attrsSum: Record<string, number> = {};
-    for (const k of VITAL_ATTRS) attrsSum[k] = 0;
+    for (const k of ATTRS_COMPTES) attrsSum[k] = 0;
     let residents = 0, houses = 0;
     for (let i = 0; i < this.plots.length; i++) {
       const p = this.plots[i];
@@ -184,7 +184,7 @@ export class WorkforceLedger {
       tierCounts[o.guid] = (tierCounts[o.guid] ?? 0) + 1;
       capByTier[o.guid] = (capByTier[o.guid] ?? 0) + o.cap;
       residents += o.cap;
-      for (const k of VITAL_ATTRS) attrsSum[k] += o.attrs[k] ?? 0;
+      for (const k of ATTRS_COMPTES) attrsSum[k] += o.attrs[k] ?? 0;
     }
     return {
       changed,

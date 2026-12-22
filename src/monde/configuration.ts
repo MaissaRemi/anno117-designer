@@ -58,9 +58,10 @@ export interface IleDuMonde {
 }
 
 /** Ce que maximisent les îles principales. */
-export type ObjectifPrincipale = "argent" | "habitants" | "maisons";
+export type ObjectifPrincipale = "argent" | "habitants" | "maisons" | "connaissance" | "prestige";
 export const LIBELLES_OBJECTIF: Record<ObjectifPrincipale, string> = {
   argent: "Le maximum de gains", habitants: "Le maximum d'habitants", maisons: "Le maximum de maisons",
+  connaissance: "Le maximum de connaissance", prestige: "Le maximum de prestige",
 };
 
 /** Cran d'un réglage de partie (`datasets.xml` : Low 0, Medium 1, High 2). */
@@ -197,7 +198,7 @@ export function normaliserConfiguration(brut: unknown): ConfigurationMonde | nul
   const g = (c.reglages && typeof c.reglages === "object" ? c.reglages : {}) as Record<string, unknown>;
   const defaut = reglagesParDefaut();
   const reglages: ReglagesMonde = {
-    objectif: g.objectif === "habitants" || g.objectif === "maisons" || g.objectif === "argent" ? g.objectif : defaut.objectif,
+    objectif: Object.keys(LIBELLES_OBJECTIF).includes(String(g.objectif)) ? (g.objectif as ObjectifPrincipale) : defaut.objectif,
     routes: g.routes === "terre" || g.routes === "pavee" || g.routes === "marbre" ? g.routes : defaut.routes,
     productiviteGlobale: typeof g.productiviteGlobale === "number" && Number.isFinite(g.productiviteGlobale)
       ? Math.max(-90, Math.min(500, g.productiviteGlobale)) : 0,

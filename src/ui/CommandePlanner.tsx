@@ -32,7 +32,7 @@ const ROLES: Record<string, string> = {
   residence: "Maisons", ouvriers: "Maisons ouvrières", service: "Services", institution: "Institutions",
   production: "Production", comptoir: "Comptoir",
 };
-const ATTRS: Record<string, string> = { Happiness: "🙂 Bonheur", Money: "💰 Argent", Health: "❤ Santé", FireSafety: "🔥 Incendie" };
+const ATTRS: Record<string, string> = { Happiness: "🙂 Bonheur", Money: "💰 Argent", Health: "❤ Santé", FireSafety: "🔥 Incendie", Knowledge: "📚 Connaissance", Prestige: "🏛 Prestige" };
 
 export function CommandePlanner() {
   const catalog = useStore((s) => s.catalog);

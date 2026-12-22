@@ -5,7 +5,7 @@ import { economy, residentialChainExtended, upkeepOf } from "../economy/economy"
 import { solve } from "../economy/solve";
 import { compileTierEvaluator } from "../economy/needsModel";
 import { cityStatusAttrs, tierByGuid } from "../economy/economy";
-import { bestDeity, institutionDefs, patronResidenceAttrs, pickPatron, SHRINE_TYPE, VITAL_ATTRS, worstAttr } from "../economy/attributes";
+import { ATTRS_COMPTES, bestDeity, institutionDefs, patronResidenceAttrs, pickPatron, SHRINE_TYPE, VITAL_ATTRS, worstAttr } from "../economy/attributes";
 import { devotionDeFoi, dieuDeLAutel, dieuParId, effetsDuDieu, nomDuDieu, productiviteDuDieu, prochainPalier } from "../economy/dieux";
 import type { Patron } from "../economy/economy";
 import { effectOf } from "../economy/economy";
@@ -113,7 +113,7 @@ export interface IslandPlanRequest {
    * sur roman_island_small_01, 244 maisons sur 677 retombaient Liberti, et leur malus de rang
    * de cité creusait à lui seul la sécurité incendie (−709). À égalité, la population départage.
    */
-  objectif?: "habitants" | "maisons" | "argent";
+  objectif?: "habitants" | "maisons" | "argent" | "connaissance" | "prestige";
   /**
    * PRIX DU BILAN, en indicatif : part de la population retirée, pour COMPARER les plans, par
    * point de déficit vital par maison (le pire des quatre attributs). 0 = la population seule.
@@ -403,6 +403,9 @@ function construireRecettes(
   return trials;
 }
 
+const attributVise = (objectif: IslandPlanRequest["objectif"]): string | undefined =>
+  objectif === "connaissance" ? "Knowledge" : objectif === "prestige" ? "Prestige" : undefined;
+
 /**
  * ═══ LA RÈGLE DE BILAN D'UNE REQUÊTE ══════════════════════════════════════════════════
  *
@@ -433,6 +436,7 @@ function regleDeBilan(req: IslandPlanRequest): RegleDeBilan {
   const tol = strict ? Math.max(0, req.tolerance ?? 0) : 0;
   const parMaisons = req.objectif === "maisons";
   const parArgent = req.objectif === "argent";
+  const attribut = attributVise(req.objectif);
   const prix = Math.max(0, req.prixDuBilan ?? PRIX_DU_BILAN);
   return {
     strict,
@@ -443,6 +447,11 @@ function regleDeBilan(req: IslandPlanRequest): RegleDeBilan {
       // L'ARGENT, escompté du même risque que la population (planification d'un monde : « le
       // maximum de gains »). Les habitants départagent.
       if (parArgent) return (residents > 0 ? (argent * pop) / residents : argent) + pop / 1e7;
+      // CONNAISSANCE OU PRESTIGE de l'île, escomptés du même risque.
+      if (attribut) {
+        const v = attrs[attribut] ?? 0;
+        return (residents > 0 ? (v * pop) / residents : v) + pop / 1e7;
+      }
       if (!parMaisons) return pop;
       // Les maisons au palier cible d'abord, escomptées du même risque que la population — en
       // strict comme au prix du bilan ; les habitants ne font que départager (aucune île n'en
@@ -713,7 +722,7 @@ export function planIslandImport(
     // une maison native n'en prend que −12,6.
     const rank = cityStatusAttrs(residents, tier?.region ?? islandRegion);
     const attrsTotal: Record<string, number> = {};
-    for (const k of VITAL_ATTRS) attrsTotal[k] = (cand.attrsSum[k] ?? 0) + cand.houses * (rank[k] ?? 0);
+    for (const k of ATTRS_COMPTES) attrsTotal[k] = (cand.attrsSum[k] ?? 0) + cand.houses * (rank[k] ?? 0);
     return {
       cand, relevant, water, buildings, tierCounts, capByTier, deadTypes, houseMoney,
       residents,
@@ -1460,7 +1469,7 @@ export function planIslandImport(
       // en ressuscite.
       const zone = zoneAttrsOf(razed, kept.flatMap((w) => w.placed));
       const attrs: Record<string, number> = {};
-      for (const k of VITAL_ATTRS) {
+      for (const k of ATTRS_COMPTES) {
         attrs[k] = (wfk.attrsSum[k] ?? 0)       // maisons debout, affectation finale
           + (zone[k] ?? 0)                      // mines, carrières, ateliers — portée euclidienne
           + wfk.houses * (rank[k] ?? 0);        // rang de cité
@@ -1561,7 +1570,7 @@ export function planIslandImport(
     // `kept` est vide : c'est exactement le même chemin.
     const final = trial ?? settleWith(kept);
     const wf = final.wf;
-    for (const k of VITAL_ATTRS) attrsTotal[k] = final.attrs[k] ?? 0;
+    for (const k of ATTRS_COMPTES) attrsTotal[k] = final.attrs[k] ?? 0;
     if (wf.changed.size) {
       for (const b of buildings) {
         const to = wf.changed.get(b.uid);
@@ -1584,6 +1593,8 @@ export function planIslandImport(
       if (!n) continue;
       for (const [k, v] of Object.entries(t.perHouse || {})) attributes[k] = (attributes[k] || 0) + Math.round(v * n);
     }
+    // ces deux-là sont comptés maison par maison, rang de cité et dieu compris
+    for (const k of ["Knowledge", "Prestige"]) attributes[k] = Math.round(attrsTotal[k] ?? 0);
 
     // ARGENT : la taxe (`gross`) vient du solveur, par tier réellement atteint. L'ENTRETIEN
     // est calculé sur les bâtiments RÉELLEMENT POSÉS — auparavant il venait aussi de solve(),
@@ -1771,6 +1782,8 @@ export function planIslandImport(
       (e) => e.tierCounts[req.tierGuid] ?? 0,
       (e) => e.houseMoney,
     ];
+    const vise = attributVise(req.objectif);
+    if (vise) parCritere.push((e) => e.attrsTotal[vise] ?? 0);
     const enPlus: Evaluated[] = [];
     for (const f of parCritere) {
       let m: Evaluated | undefined;

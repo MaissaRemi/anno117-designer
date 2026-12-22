@@ -6,8 +6,9 @@ import type { ResultatCommande } from "../commande/planifier";
 import { nouvelleConfiguration, nouvelleIle, type ConfigurationMonde, type IleDuMonde } from "./configuration";
 import { buildIslandGrid } from "../data/islandGrid";
 import { downscaleGrid } from "../optimizer/halfTileAdapter";
+import { dieux } from "../economy/dieux";
 import { makeLookup } from "../engine/rules";
-import { calculerMonde, capaciteCote, conseillerPrincipales, reaffecterMines, VERSION_CALCUL, type Executeurs, type IleCalculee } from "./calcul";
+import { calculerMonde, capaciteCote, conseillerPrincipales, meilleurDieu, reaffecterMines, VERSION_CALCUL, type Executeurs, type IleCalculee } from "./calcul";
 
 /**
  * L'ORCHESTRATION DU CALCUL D'UN MONDE, avec des moteurs FACTICES : une île principale demande
@@ -18,6 +19,7 @@ import { calculerMonde, capaciteCote, conseillerPrincipales, reaffecterMines, VE
 
 const catalog = rawCatalog as unknown as BuildingDef[];
 // Pain 2137 (Latium et Albion), Bière 2154 (Albion seulement, orge 2212).
+const DIEUX = dieux().length, MINERVE = dieux().find((d) => d.name.startsWith("Minerv"))!.id;
 const PAIN = "2137", BIERE = "2154", ORGE = "2212";
 
 function factices(maisonsEnCarres = 100) {
@@ -30,7 +32,8 @@ function factices(maisonsEnCarres = 100) {
       return {
         importGoods: [{ good: PAIN, name: "Pain", perMin: 10 * conso }, { good: BIERE, name: "Bière", perMin: 4 * conso }],
         exploited: [], residents: 1000, houses: 50, money: { gross: 600, upkeep, net: 600 - upkeep }, tierName: "Patriciens",
-        buildings: [], roads: [], fields: [], aqueducts: [], gaps: [],
+        buildings: [], roads: [], fields: [], aqueducts: [], gaps: [], attrsTotal: { Knowledge: req.dieu === MINERVE ? 300 : 100, Prestige: 40 },
+        dieu: { id: req.dieu, devotion: 1200 },
       } as unknown as IslandPlanResult;
     },
     production: async (req) => {
@@ -99,6 +102,36 @@ describe("orchestration du calcul d'un monde", () => {
     expect(r.suggestions).toEqual([]);
   });
 
+  it("dieu conseillé : Minerve pour la connaissance ; connaissance et prestige totalisés", async () => {
+    const { executeurs } = factices();
+    const c = monde(ile("roman_island_medium_01", { role: "principale" }));
+    c.reglages = { ...c.reglages, objectif: "connaissance" };
+    const r = await calculerMonde(c, { catalog, executeurs });
+    expect(r.iles[0].dieu?.id).toBe(MINERVE);
+    expect(r.bilan).toMatchObject({ connaissance: 300, prestige: 40 });
+  });
+
+  it("le meilleur dieu : l'objectif d'abord, escompté du risque, le reste à égalité", () => {
+    const essai = (argent: number, bilan: Record<string, number>): IleCalculee =>
+      ({ cle: "x", role: "principale", habitants: 1000, maisons: 100, argent, bilan, produit: [], consomme: [], affecte: [], manques: [], avertissements: [] });
+    const sain = essai(1000, { Knowledge: 0 }), savant = essai(1000, { Knowledge: 500 }), risque = essai(1100, { FireSafety: -500 });
+    expect(meilleurDieu([sain, savant, risque], "argent")).toBe(savant); // −5 d'incendie par maison coûte plus que 10 % de gains
+    expect(meilleurDieu([sain, essai(2000, {})], "argent").argent).toBe(2000);
+  });
+
+  it("île de production : le dieu dont les ateliers servent ce qu'on lui demande, sauf dieu imposé", async () => {
+    const base = factices().executeurs;
+    // 40 pains par minute : assez d'ouvriers, donc de Foi, pour que le dieu agisse
+    const executeurs: Executeurs = { ...base, principale: async (q) => ({ ...await base.principale(q), importGoods: [{ good: PAIN, name: "Pain", perMin: 40 }] }) };
+    const c = monde(ile("roman_island_medium_01", { role: "principale" }), ile("roman_island_large_03", { fertilites: [] }));
+    const prod = (r: { iles: IleCalculee[] }) => r.iles.find((i) => i.role === "production")!;
+    const conseille = prod(await calculerMonde(c, { catalog, executeurs })).dieu!.id;
+    // le blé et les moulins sont à Cérès
+    expect(dieux().find((d) => d.id === conseille)!.name).toMatch(/^Ceres/);
+    c.iles[1].dieu = MINERVE;
+    expect(prod(await calculerMonde(c, { catalog, executeurs })).dieu!.id).toBe(MINERVE);
+  });
+
   it("les réglages de la partie : consommation ×1,25, entretien ×1,22 au cran Moyen", async () => {
     const { executeurs } = factices();
     const c = monde(
@@ -137,17 +170,18 @@ describe("orchestration du calcul d'un monde", () => {
       ile("celtic_island_large_02", { fertilites: [ORGE] }),
     );
     const r1 = await calculerMonde(c, { catalog, executeurs });
-    expect(appels).toEqual({ principale: 1, production: 1 });
+    expect(appels).toEqual({ principale: DIEUX, production: 1 });
     const r2 = await calculerMonde(c, { catalog, executeurs, precedent: r1 });
-    expect(appels).toEqual({ principale: 1, production: 1 });
+    expect(appels).toEqual({ principale: DIEUX, production: 1 });
     expect(r2.reutilisees).toBe(2);
     expect(r2.recalculees).toBe(0);
     expect(r2.bilan).toEqual(r1.bilan);
-    // un dieu sur l'île principale : elle seule est recalculée (sa demande factice ne change pas)
+    // un dieu imposé à l'île principale : elle seule est recalculée, avec ce dieu seulement
     c.iles[0].dieu = "43594";
     const r3 = await calculerMonde(c, { catalog, executeurs, precedent: r2 });
-    expect(appels).toEqual({ principale: 2, production: 1 });
+    expect(appels).toEqual({ principale: DIEUX + 1, production: 1 });
     expect(r3.recalculees).toBe(1);
+    expect(r3.iles[0].dieu?.id).toBe("43594");
   });
 
   it("un plan posé par une autre version des moteurs n'est pas repris", async () => {
@@ -159,7 +193,7 @@ describe("orchestration du calcul d'un monde", () => {
     const r1 = await calculerMonde(c, { catalog, executeurs });
     const ancien = { ...r1, iles: r1.iles.map((i) => ({ ...i, empreinte: i.empreinte?.replace(`"v":${VERSION_CALCUL}`, `"v":${VERSION_CALCUL - 1}`) })) };
     const r2 = await calculerMonde(c, { catalog, executeurs, precedent: ancien });
-    expect(appels).toEqual({ principale: 2, production: 2 });
+    expect(appels).toEqual({ principale: 2 * DIEUX, production: 2 });
     expect(r2.reutilisees).toBe(0);
   });
 

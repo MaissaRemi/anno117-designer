@@ -144,6 +144,17 @@ Non encore appliqué par l'optimiseur.
     facteur, plus un bonus de +10 à +30 % sur certaines maisons ;
   - habitants = Σ `Population` des besoins remplis, écart nul sur les îles sans bonus local.
   Toutes ces parties sont au cran Low : les facteurs 1,25 et plus ne sont lus que dans les fichiers.
+- **[SAUVEGARDES, 22/12/2026]** Connaissance, Prestige et Foi d'une île, que le jeu enregistre
+  (`AreaManager_*/AreaNeedAttributeManager/NeedAttributes`, dans l'ordre Population, Money, Happiness,
+  Health, FireSafety, Belief, Knowledge, Prestige ; `CityStatusEffects` = rang de cité par maison) :
+  - somme des maisons : besoins remplis + rang de cité + effet du dieu. Exact sur les îles sans autre
+    bonus (692 maisons : Foi 2 930 pour 2 901, Connaissance 2 243 pour 2 236) ; ailleurs le jeu donne presque
+    toujours PLUS : médiane de l'écart −22 % en Foi, −28 % en Connaissance, −68 % en Prestige. Le reste n'est
+    pas attribué (effets de zone, embellissements et spécialistes probables). Notre total est un minimum ;
+  - la dévotion d'une île à dieu égale sa Foi, à l'unité près, sur presque toutes les îles : la règle du
+    texte du jeu est confirmée ;
+  - `MetaEconomy` additionne les îles : c'est la Connaissance globale, dont dépend la vitesse de recherche
+    (texte du jeu). Le Prestige d'une île ouvre des emplacements de spécialistes et des officia.
 - **[FICHIERS]** Capacité = Σ `Population` des NeedAttributes des besoins remplis (v1).
 - **[FICHIERS]** `EconomyFeature7` : `ProductivityDeltaSpeedPos/Neg = 0.333`
   (vitesse de transition de productivité), `MissingWorkforce/WorkforceThresholdInPercent = 10`.

@@ -283,7 +283,7 @@ export function MondeView() {
                                 )}
                                 <select value={i.dieu ?? ""} aria-label="Dieu tutélaire"
                                   onChange={(e) => modifierIle(i.cle, (x) => ({ ...x, dieu: e.target.value || undefined }))}>
-                                  <option value="">Sans dieu</option>
+                                  <option value="">Dieu conseillé</option>
                                   {dieux().map((d) => <option key={d.id} value={d.id}>{nomDuDieu(d)}</option>)}
                                 </select>
                               </div>
@@ -313,7 +313,7 @@ export function MondeView() {
                   <b>Île principale conseillée</b>
                   <span className="muted"> — chaque île essayée seule, classée selon « {LIBELLES_OBJECTIF[conseil.objectif]} »</span>
                   <table className="monde-table">
-                    <thead><tr><th>Île</th><th>Palier</th><th>Habitants</th><th>Maisons</th><th>Gains/min</th><th /></tr></thead>
+                    <thead><tr><th>Île</th><th>Palier</th><th>Habitants</th><th>Maisons</th><th>Gains/min</th><th>Connaissance</th><th>Prestige</th><th /></tr></thead>
                     <tbody>
                       {conseil.liste.slice(0, 6).map((x, k) => {
                         const i = c.iles.find((y) => y.cle === x.cle);
@@ -325,6 +325,8 @@ export function MondeView() {
                             <td>{x.habitants.toLocaleString("fr")}</td>
                             <td>{x.maisons.toLocaleString("fr")}</td>
                             <td>{x.argent.toLocaleString("fr")}</td>
+                            <td>{Math.round(x.connaissance).toLocaleString("fr")}</td>
+                            <td>{Math.round(x.prestige).toLocaleString("fr")}</td>
                             <td>
                               {i.role === "principale"
                                 ? <span className="muted">île principale</span>

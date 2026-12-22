@@ -284,3 +284,28 @@ précédente. Monde d'essai, les deux changements ensemble : ville servie 83 %, 
   bien prend au moins une cale. Sans position, aucune estimation. L'entretien est montré, hors bilan.
 - **Une étape par palier** : une maison quitte un palier avec les biens de CE palier. Une matière
   suit le bien fini, un bien d'ouvrier suit l'île qui l'emploie et le palier qui le réclame.
+
+## Un dieu conseillé par île, connaissance et prestige (22/12/2026)
+
+- **Île principale** : sans dieu imposé, un plan complet par dieu, le meilleur selon l'objectif, escompté
+  du risque (`meilleurDieu`, `monde/calcul.ts`). Le choix du moteur seul était mauvais : medium_01,
+  Vulcain, 462 maisons et 32 233 d'argent ; Minerve, 543 et 38 981. Huit plans au lieu d'un.
+- **Île de production** : le dieu avec lequel le monde manque du moins, puis prend le moins de terre
+  (2 000 cases = 1 u/min). Au devis seulement. Comparé APRÈS les privations : avant, le luxe des ouvriers
+  faussait le choix.
+- **Connaissance et prestige** sont un minimum (`GAME_MECHANICS.md`, § 3) : l'écran le dit.
+- **Les deux nouveaux objectifs ne changent guère que le dieu** (et le conseil d'île principale) : avec tous
+  les services, medium_01 et celtic medium_01 rendent le même plan pour l'argent, la connaissance et le
+  prestige. L'Hippodrome (+8 Prestige par maison de Patriciens, facultatif) n'est posé par aucun moteur.
+
+Monde d'essai, pose réelle ; « réel » retire ce que rapporteraient les biens qui n'arrivent pas :
+
+| Dieu de la ville | Dieux de production | Ville servie | Déficits u/min | Argent réel | Habitants réels |
+|---|---|---|---|---|---|
+| Vulcain (avant) | aucun (avant) | 83 % (89,8 sur 108,3) | 33,6 | 26 673 | 29 189 |
+| Vulcain | conseillés | 83 % (90,0 sur 108,3) | 36,6 | 28 762 | 30 194 |
+| Minerve (conseillée) | aucun | 72 % (91,2 sur 127,2) | 61,4 | 28 667 | 30 193 |
+| Minerve (conseillée) | conseillés | 74 % (93,8 sur 127,2) | 55,0 | 28 435 | 31 596 |
+
+La ville reçoit plus, mais elle est plus grande : la part servie tombe sous le seuil de
+`calcul.test.ts` (83 %). **Seuil non relâché, test en échec, en attente de l'accord de Rémi.**

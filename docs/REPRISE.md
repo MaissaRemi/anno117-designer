@@ -270,6 +270,13 @@ ville servie toujours 83 %. Chaque île principale choisit « Tous les services 
 ou « Juste le nécessaire » (carrés) : plus de maisons et d'argent, mais environ deux fois plus de biens à
 fournir et plus de risque d'incendie ; mesures dans `.claude/decisions.md`. `VERSION_CALCUL` = 8.
 
+**Dieu conseillé, connaissance et prestige** le même jour : sans dieu imposé, le monde essaie les huit
+dieux sur chaque île principale et les compare au devis sur les îles de production ; connaissance et
+prestige affichés par île et pour le monde (un minimum, vérifié sur les sauvegardes), et proposés comme
+objectifs. Monde d'essai : argent réel +7 %, habitants réels +8 %, mais demande de la ville servie
+83 → 74 % car la ville est plus grande : `calcul.test.ts` échoue tant que Rémi n'a pas tranché le seuil.
+Mesures : `.claude/decisions.md`. `VERSION_CALCUL` = 9.
+
 ## Ce qui reste à faire, par intérêt (12/11/2026)
 
 Feuille de route détaillée : `.claude/ROADMAP.md`.

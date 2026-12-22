@@ -4,7 +4,7 @@ import type { BuildingDef, FieldTile, GridShape, PlacedBuilding, RoadTile } from
 import { economy, effectOf, residentialChainExtended } from "../economy/economy";
 import { viableSubset, type Weighed } from "./viability";
 import { uniqueCap } from "../economy/uniques";
-import { VITAL_ATTRS } from "../economy/attributes";
+import { ATTRS_COMPTES } from "../economy/attributes";
 import { compileTierEvaluator } from "../economy/needsModel";
 import type { DefLookup } from "../engine/rules";
 import { MAX_RUN, needsWater, planWater, type WaterPlanResult } from "./waterPlan";
@@ -1133,7 +1133,7 @@ export function planLattice(
     const tierCounts: Record<string, number> = {};
     const capByTier: Record<string, number> = {};
     const attrsSum: Record<string, number> = {};
-    for (const k of VITAL_ATTRS) attrsSum[k] = 0;
+    for (const k of ATTRS_COMPTES) attrsSum[k] = 0;
     const placed: (Weighed & {
       b: PlacedBuilding; money: number; guid: string; attrs: Record<string, number>;
       /** masque des services qui couvrent cette parcelle — sert à réévaluer la maison à un
@@ -1207,7 +1207,7 @@ export function planLattice(
       tierCounts[p.guid] = (tierCounts[p.guid] ?? 0) + 1;
       capByTier[p.guid] = (capByTier[p.guid] ?? 0) + p.cap;
       if (p.guid === targetGuid) fullyCovered++;
-      for (const k of VITAL_ATTRS) attrsSum[k] += p.attrs[k] ?? 0;
+      for (const k of ATTRS_COMPTES) attrsSum[k] += p.attrs[k] ?? 0;
       foiSum += p.attrs.Belief ?? 0;
 
       // PALIERS ATTEIGNABLES sur cette parcelle. Laisser une maison à un palier inférieur
@@ -1220,7 +1220,7 @@ export function planLattice(
         const r = evaluator.evaluateAt(k, p.mask);
         if (!r || !r.tier.residenceId) continue;
         const attrs: Record<string, number> = {};
-        for (const key of VITAL_ATTRS) {
+        for (const key of ATTRS_COMPTES) {
           attrs[key] = (evaluator.attrsAt(k, p.mask)[key] ?? 0) + (p.inst[key] ?? 0) + (opts.patronAttrs?.[key] ?? 0);
         }
         // le dieu vaut pour TOUTE maison de l'île, quel que soit son palier : sans lui ici, le
