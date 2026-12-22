@@ -43,13 +43,13 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `LigneMaisons` (interface, L39) [1]
 - `ChoixServices` (type, L44) [1]
 - `Commande` (interface, L46) [18]
-- `LigneObjectif` (interface, L118) [1] : Un bien de l'objectif : demandé, et ce que l'île en produit (le reste est importé).
-- `ImportObjectif` (interface, L127) [1]
-- `RoleLigne` (type, L134) [0]
-- `LigneNomenclature` (interface, L136) [0]
-- `Nomenclature` (interface, L147) [4]
-- `copiesPourCouvrir` (function, L172) [2] : Copies d'un service à portée-rue pour couvrir une zone : pavage en diamants L1 de rayon effectif `portée − pas du peign…
-- `nomenclature` (function, L184) [24] : La nomenclature d'une commande.
+- `LigneObjectif` (interface, L119) [1] : Un bien de l'objectif : demandé, et ce que l'île en produit (le reste est importé).
+- `ImportObjectif` (interface, L128) [1]
+- `RoleLigne` (type, L135) [0]
+- `LigneNomenclature` (interface, L137) [0]
+- `Nomenclature` (interface, L148) [4]
+- `copiesPourCouvrir` (function, L173) [2] : Copies d'un service à portée-rue pour couvrir une zone : pavage en diamants L1 de rayon effectif `portée − pas du peign…
+- `nomenclature` (function, L185) [24] : La nomenclature d'une commande.
 ### `src/commande/planifier.ts`
 - `MainOeuvre` (interface, L20) [0]
 - `mainOeuvrePosee` (function, L28) [1] : La main-d'œuvre du plan POSÉ, par palier : ce que réclament les bâtiments posés, ce qu'offrent les maisons posées et le…

@@ -232,7 +232,8 @@ Trois chantiers délégués à des agents, chacun mesuré avant d'agir, puis vé
 
 ### Second moteur de ville (22/12/2026)
 
-« Ma commande » propose « Carrés, services d'abord » (`commande/carres.ts`) à côté des îlots.
+« Ma commande » dispose la ville en « Carrés, services d'abord » (`commande/carres.ts`), par
+défaut depuis l'accord de Rémi ; les îlots restent au choix.
 Mêmes commandes : 46 → 35 services sur medium_01, 35 → 21 sur small_06 (200 maisons posées au
 lieu de 165), 71 → 49 sur celtic_large_07, 100 → 44 sur extralarge_02. Audit d'ensemble :
 `docs/AUDIT-2026-12-22.md` ; raisons et mesures : `.claude/decisions.md`. Limites : toutes les

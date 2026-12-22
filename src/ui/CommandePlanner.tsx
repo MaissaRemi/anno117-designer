@@ -66,7 +66,7 @@ export function CommandePlanner() {
   const [biens, setBiens] = useState<"importer" | "produire">("importer");
   const [mainOeuvre, setMainOeuvre] = useState<"loger" | "signaler">("loger");
   const [routes, setRoutes] = useState<RoadType>("pavee");
-  const [trame, setTrame] = useState<"ilots" | "carres">("ilots");
+  const [trame, setTrame] = useState<"ilots" | "carres">("carres");
   const [dieu, setDieu] = useState("");
   const [devotion, setDevotion] = useState<ChoixDevotion>("foi");
   const [recherche, setRecherche] = useState("");
@@ -158,8 +158,8 @@ export function CommandePlanner() {
         <label className="field">
           <span>Forme de la ville</span>
           <select value={trame} onChange={(e) => setTrame(e.target.value as "ilots" | "carres")}>
-            <option value="ilots">Îlots en rangées (moteur actuel)</option>
-            <option value="carres">Carrés, services d'abord (nouveau, 10 à 30 s)</option>
+            <option value="carres">Carrés, services d'abord (10 à 30 s)</option>
+            <option value="ilots">Îlots en rangées (ancien moteur, plus rapide)</option>
           </select>
         </label>
         <RoadTypeSelect value={routes} onChange={setRoutes} />

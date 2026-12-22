@@ -20,7 +20,8 @@ import { regroupement, type Regroupement } from "./planQuality";
  * correction qui améliore une valeur resserre son seuil dans le même commit ; un seuil ne se
  * relâche qu'avec l'accord de Rémi, jamais pour faire passer un gain d'habitants.
  *
- * Trois îles, les deux moteurs de quartiers, route pavée (le défaut de l'interface) ; un cas en
+ * Trois îles, « Remplir l'île » (« Ma commande » a son cliquet dans `commande/carres.test.ts`),
+ * route pavée (le défaut de l'interface) ; un cas en
  * chemin de terre pour « Remplir l'île », où les portées courtes changent la donne.
  *
  * 2026-11-10, étapes 1 et 2 de l'audit — « Ma commande » : îlots partiels en dernier recours,
@@ -39,6 +40,9 @@ import { regroupement, type Regroupement } from "./planQuality";
  * medium_01 65 % / 0,53 / 516 → 41 % / 0,59 / 536 ; small_06 64 % / 0,47 / 226 → 54 % / 0,61 / 253.
  * Puis deux calages « sur la grille », services sans anneau : celtic_large_07 40 % / 0,42 /
  * 1 013 → 29 % / 0,63 / 1 080.
+ * 2026-12-22, règle de palier corrigée : d'autres recettes, plus de maisons au palier partout. Avec
+ * l'accord de Rémi, espacement relâché sur medium_01 pavée (0,59 → 0,44) et small_06 (0,61 →
+ * 0,54), et sur medium_01 en terre pâtés (37 → 49 %) et espacement (0,69 → 0,63).
  */
 const catalog = rawCatalog as unknown as BuildingDef[];
 const lookup = makeLookup(catalog);
@@ -53,24 +57,19 @@ interface Seuils {
 }
 
 /** Palier sommet de chaque monde : Patriciens (1498) au Latium, Nobles (1504) en Albion. */
-const ILES: { ile: string; region: string; palier: string; commandees: number; remplir: Seuils; terre?: Seuils; commande: Seuils }[] = [
+const ILES: { ile: string; region: string; palier: string; remplir: Seuils; terre?: Seuils }[] = [
   {
-    ile: "roman_island_medium_01", region: "Roman", palier: "1498", commandees: 450,
-    remplir: { enPate: 31, espacement: 0.59, auPalier: 682 },
-    terre: { enPate: 37, espacement: 0.69, auPalier: 462 },
-    commande: { enPate: 7, espacement: 0.37, auPalier: 450 },
+    ile: "roman_island_medium_01", region: "Roman", palier: "1498",
+    remplir: { enPate: 31, espacement: 0.44, auPalier: 682 },
+    terre: { enPate: 49, espacement: 0.63, auPalier: 462 },
   },
   {
-    ile: "roman_island_small_06", region: "Roman", palier: "1498", commandees: 200,
-    remplir: { enPate: 43, espacement: 0.61, auPalier: 318 },
-    // espacement : 0,4 à l'origine, pour 91 maisons logées ; 0,38 pour 165 (deux Maisons de jeu de
-    // part et d'autre de l'Amphithéâtre). Seul seuil relâché, de 0,02 : à confirmer par Rémi.
-    commande: { enPate: 56, espacement: 0.38, auPalier: 200 },
+    ile: "roman_island_small_06", region: "Roman", palier: "1498",
+    remplir: { enPate: 43, espacement: 0.54, auPalier: 318 },
   },
   {
-    ile: "celtic_island_large_07", region: "Celtic", palier: "1504", commandees: 700,
+    ile: "celtic_island_large_07", region: "Celtic", palier: "1504",
     remplir: { enPate: 28, espacement: 0.75, auPalier: 1122 },
-    commande: { enPate: 25, espacement: 0.38, auPalier: 700 },
   },
 ];
 
@@ -103,22 +102,6 @@ describe("panneau de qualité : pâtés, espacement, maisons au palier", () => {
         tenir(r, p.fullyCovered, seuils);
       }, 300_000);
     }
-
-    it(`${c.ile} — Ma commande, ${c.commandees} maisons`, async () => {
-      // les hauteurs, comme le worker de l'application : sans elles l'eau passe partout et le
-      // plan mesuré n'est pas celui de l'écran
-      const h = hasHeights(c.ile) ? await heightsOf(c.ile) : null;
-      const heights = h && h.length === grid.w * grid.h ? h : undefined;
-      const p = planifierCommande(grid, {
-        region: c.region, maisons: [{ tierGuid: c.palier, maisons: c.commandees }], routes: "pavee",
-      }, catalog, lookup, { heights });
-      const r = regroupement(p.layout, lookup, "pavee");
-      const logees = p.lignes.find((l) => l.role === "residence")?.pose ?? 0;
-      const svc = p.lignes.filter((l) => l.role === "service" || l.role === "institution");
-      const somme = (k: "pose" | "demande") => svc.reduce((s, l) => s + l[k], 0);
-      ligne(c.ile, "commande", r, `${logees} / ${c.commandees}`, `services posés ${somme("pose")} pour ${somme("demande")} au devis`);
-      tenir(r, logees, c.commande);
-    }, 300_000);
   }
 });
 

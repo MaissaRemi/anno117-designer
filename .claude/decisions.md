@@ -141,9 +141,10 @@ documents datés de `docs/superpowers/`. Les plus récentes en premier.
 
 ## Second moteur de ville : carrés, services d'abord (22/12/2026)
 
-- **Au choix, à côté des îlots** (`Commande.trame`, `commande/carres.ts`), défaut inchangé : le
-  monde et l'île de production gardent `ilots.ts` tant que Rémi n'a pas reconstruit un morceau de
-  ville en jeu. S'il tient, il remplace l'ancien.
+- **Moteur par défaut de « Ma commande »** depuis l'accord de Rémi (22/12) ; les îlots restent au
+  choix (`Commande.trame`). Le monde et l'île de production gardent `ilots.ts` tant que Rémi n'a
+  pas reconstruit un morceau de ville en jeu. Six autres commandes, 250 à 1 200 maisons : autant
+  de maisons logées, 25 à 43 % de services en moins, 0 à 16 % en pâté contre 24 à 81 %.
 - **Les services se posent avant les maisons, au moins de copies possible** (`couvrir.ts`).
   Raison : à maisons et rues fixées, presque aucune copie n'est retirable ; les doublons viennent
   de la forme de la ville. Même commande, route pavée, hauteurs comprises :
@@ -189,9 +190,10 @@ documents datés de `docs/superpowers/`. Les plus récentes en premier.
 - **Les îlots font plus de pâtés** avec les nouvelles recettes (medium_01, 450 Patriciens :
   7 → 74 %) ; aucune des neuf recettes essayées ne descend sous 67 %. Les carrés, même commande :
   37 services, aucun pâté.
-- **Sept seuils en cliquet échouent et attendent Rémi** (règle : lui seul les relâche) : pire
-  espacement ou pâtés de « Remplir l'île » (medium_01 pavée et terre, small_06), les trois cas de
-  « Ma commande » en îlots, et le pain maximal de medium_01 (43,83 pour 43,9).
+- **Seuils relâchés avec l'accord de Rémi** : espacement de medium_01 pavée (0,59 → 0,44) et de
+  small_06 (0,61 → 0,54) ; medium_01 en terre, pâtés 37 → 49 % et espacement 0,69 → 0,63 ; pain
+  maximal de medium_01 43,9 → 43,8. Le cliquet de « Ma commande » passe aux carrés
+  (`commande/carres.test.ts`) ; les îlots n'en ont plus.
 - **Neuf îles, route pavée, « Remplir l'île », total avant → après** : maisons au palier
   4 847 → 5 710 (+18 %, en hausse sur les neuf), services 654 → 641. Deux îles perdent des
   habitants, en Albion, mais leur pire déficit par maison baisse : celtic_large_07 5,3 → 3,3,

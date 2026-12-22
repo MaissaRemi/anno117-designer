@@ -103,14 +103,14 @@ describe("remplir un carré", () => {
 });
 
 /**
- * Cliquet (exigences E1, E2, E3) : services au plus, part en pâté au plus, toutes les maisons
- * posées. Entre parenthèses, ce que pose `ilots.ts` pour la même commande.
+ * Cliquet de « Ma commande » (exigences E1, E2, E3) : services au plus, part en pâté au plus,
+ * pire espacement au moins, toutes les maisons posées. Entre parenthèses, ce que pose `ilots.ts` pour la même commande.
  */
 const ILES = [
-  { ile: "roman_island_medium_01", region: "Roman", palier: PATRICIENS, maisons: 450, services: 37, enPate: 0 }, // (46 ; 7 %)
-  { ile: "roman_island_small_06", region: "Roman", palier: PATRICIENS, maisons: 200, services: 18, enPate: 0 }, // (35 pour 165 maisons ; 60 %)
-  { ile: "celtic_island_large_07", region: "Celtic", palier: NOBLES, maisons: 700, services: 44, enPate: 0 }, // (71 ; 25 %)
-  { ile: "roman_island_extralarge_02", region: "Roman", palier: PATRICIENS, maisons: 665, services: 45, enPate: 0 }, // (100 ; 58 %)
+  { ile: "roman_island_medium_01", region: "Roman", palier: PATRICIENS, maisons: 450, services: 37, enPate: 0, espacement: 0.51 }, // (46 ; 7 %)
+  { ile: "roman_island_small_06", region: "Roman", palier: PATRICIENS, maisons: 200, services: 18, enPate: 0, espacement: 0.58 }, // (35 pour 165 maisons ; 60 %)
+  { ile: "celtic_island_large_07", region: "Celtic", palier: NOBLES, maisons: 700, services: 44, enPate: 0, espacement: 0.62 }, // (71 ; 25 %)
+  { ile: "roman_island_extralarge_02", region: "Roman", palier: PATRICIENS, maisons: 665, services: 45, enPate: 0, espacement: 0.67 }, // (100 ; 58 %)
 ];
 
 describe("ville en carrés", () => {
@@ -126,6 +126,7 @@ describe("ville en carrés", () => {
       expect(logees).toBe(c.maisons);
       expect(r.services).toBeLessThanOrEqual(c.services);
       expect(r.enPate).toBeLessThanOrEqual(c.enPate);
+      expect(r.espacement).toBeGreaterThanOrEqual(c.espacement);
     }, 120_000);
   }
 
