@@ -10,10 +10,10 @@ import { planningRange, type RoadType } from "../engine/roads";
  * Les catégories de besoins sont pures : Public et Wonders sont couvertes à 100 % par des
  * SERVICES, Food/Fashion/Household/Culture à 100 % par des BIENS (acheminés, donc acquis en
  * mode import). Choisir un plan revient donc à choisir, pour chaque catégorie-service, un
- * sous-ensemble de bâtiments dont les `SupplyWeight` franchissent le seuil du palier.
- *
- * Chez les Patriciens : Public 15 sur 34 disponibles, Wonders 12 sur 16. `Temple(8) +
- * Bibliothèque(8) = 16` suffit pour Public — contre les 9 types que posait le moteur.
+ * sous-ensemble de bâtiments dont les `SupplyWeight` franchissent les seuils des paliers à
+ * QUITTER pour arriver à la cible (`needsModel.ts`) : pour un Patricien, ceux des Liberti, des
+ * Plébéiens et des Equites. Temple, Bibliothèque et Amphithéâtre ne sont donc pas exigés ; ils
+ * ajoutent des habitants, et c'est au moteur de dire s'ils valent leur sol.
  *
  * COMBIEN ÇA VAUT : mesuré sur celtic_island_large_07 (46 967 tuiles, eau routée),
  * 12 types = 212 copies = 30,2 % du sol → 49 385 habitants ; 4 types = 21 copies = 9,5 %
@@ -46,8 +46,8 @@ export interface Recipe {
   cap: number;
   /** Population estimée — sert UNIQUEMENT au pré-tri, jamais à la décision. */
   estimate: number;
-  /** Variante AUGMENTÉE d'un filet de repli : volontairement non minimale. */
-  fallback?: boolean;
+  /** Recette ENRICHIE : des services en plus de ceux qu'exige la montée, pour leurs habitants. */
+  enrichie?: boolean;
   /** Variante AUGMENTÉE pour rendre atteignables tous les paliers de la chaîne. */
   opens?: boolean;
 }
@@ -66,66 +66,50 @@ export function landTax(def: BuildingDef, combStep = COMB_STEP, roadType?: RoadT
   return area / (2 * r * r);
 }
 
-/** Sous-ensembles MINIMAUX PAR INCLUSION dont la somme des poids atteint `target`. */
-function minimalSubsets(items: { id: string; weight: number }[], target: number): string[][] {
-  const n = items.length;
-  if (n === 0 || target <= 0) return [[]];
-  if (n > 20) return []; // garde-fou : l'énumération exhaustive n'a plus de sens
-  const out: string[][] = [];
-  for (let mask = 0; mask < 1 << n; mask++) {
-    let sum = 0;
-    for (let i = 0; i < n; i++) if (mask & (1 << i)) sum += items[i].weight;
-    if (sum < target) continue;
-    // minimal ssi retirer n'importe quel membre fait repasser sous le seuil
-    let minimal = true;
-    for (let i = 0; i < n && minimal; i++) {
-      if (mask & (1 << i) && sum - items[i].weight >= target) minimal = false;
-    }
-    if (!minimal) continue;
-    const ids: string[] = [];
-    for (let i = 0; i < n; i++) if (mask & (1 << i)) ids.push(items[i].id);
-    out.push(ids);
-  }
-  return out;
-}
-
 export interface RecipeOptions {
   /** Nombre de recettes conservées après pré-tri par estimation. Défaut 8. */
   keep?: number;
   /** Fraction d'île supposée en voirie (pour l'estimation seulement). Défaut 0,20. */
   roadShare?: number;
-  /** Nombre de recettes AUGMENTÉES d'un filet de repli (cf. `fallbackAugment`). Défaut 2. */
-  keepFallback?: number;
+  /** Nombre de recettes ENRICHIES, réparties de la plus légère à la plus complète. Défaut 2. */
+  keepEnrichies?: number;
   /**
    * Nombre de recettes AUGMENTÉES pour rendre atteignables TOUS les paliers de la chaîne,
-   * et non le seul avant-dernier. C'est le filet de repli généralisé — même mécanisme, même
-   * `minimalRecipesFor`, même dédoublonnage. Défaut 2 ; 0 pour s'en passer.
+   * lignées parallèles d'Albion comprises. Défaut 2 ; 0 pour s'en passer.
    */
   keepOpened?: number;
   /** Type des routes du plan : allonge les portées, donc allège la taxe foncière. */
   roadType?: RoadType;
 }
 
-/** Sous-ensembles minimaux d'UN palier, sans tri ni scoring. */
-function minimalRecipesFor(tier: Tier, lookup: DefLookup): string[][] {
-  const byCat = new Map<string, { id: string; weight: number }[]>();
-  for (const s of tier.services) {
-    if (!s.building) continue;
-    const d = lookup(s.building);
-    if (!d || !(d.streetRange || d.radius?.range)) continue;
-    const arr = byCat.get(s.category) ?? [];
-    arr.push({ id: s.building, weight: s.weight || 0 });
-    byCat.set(s.category, arr);
+/** La lignée d'un palier dans `chain`, sans lui : les paliers qu'une maison doit quitter. */
+function lignee(tier: Tier, chain: Tier[]): Tier[] {
+  const parents = tier.residenceId ? chain.filter((t) => t.upgradesTo?.includes(tier.residenceId!)) : [];
+  return parents.flatMap((p) => [...lignee(p, chain), p]);
+}
+
+/** Ensembles de services MINIMAUX PAR INCLUSION qui mènent à `tier`, sans tri ni score. */
+function minimalRecipesFor(tier: Tier, chain: Tier[], lookup: DefLookup): string[][] {
+  const etapes = lignee(tier, chain);
+  const utile = (id: string) => { const d = lookup(id); return !!d && !!(d.streetRange || d.radius?.range); };
+  const parCategorie = new Map<string, Set<string>>();
+  for (const t of etapes) for (const s of t.services) {
+    if (!s.building || !utile(s.building) || !((t.upgradeThresholds?.[s.category] ?? 0) > 0)) continue;
+    parCategorie.set(s.category, (parCategorie.get(s.category) ?? new Set()).add(s.building));
   }
   let combos: string[][] = [[]];
-  for (const [cat, items] of byCat) {
-    const threshold = tier.upgradeThresholds?.[cat] ?? 0;
-    const subsets = minimalSubsets(items, threshold);
-    const usable = subsets.length ? subsets : [items.map((i) => i.id)];
-    const next: string[][] = [];
-    for (const base of combos) for (const s of usable) next.push([...base, ...s]);
-    combos = next;
-    if (combos.length > 4096) break;
+  for (const [cat, set] of parCategorie) {
+    const ids = [...set];
+    // poids de chaque service à chaque étape : un palier ne compte que ses propres services
+    const poids = etapes.map((t) => ids.map((id) => t.services.find((s) => s.building === id && s.category === cat)?.weight ?? 0));
+    const seuils = etapes.map((t) => t.upgradeThresholds?.[cat] ?? 0);
+    const passe = (mask: number) => poids.every((p, k) => p.reduce((n, w, i) => n + (mask & (1 << i) ? w : 0), 0) >= seuils[k]);
+    const minimaux: string[][] = [];
+    for (let mask = 0; mask < 1 << ids.length; mask++) {
+      if (passe(mask) && ids.every((_, i) => !(mask & (1 << i)) || !passe(mask & ~(1 << i)))) minimaux.push(ids.filter((_, i) => mask & (1 << i)));
+    }
+    // seuil hors d'atteinte (services absents du catalogue) : tout ce qui existe
+    combos = combos.flatMap((base) => (minimaux.length ? minimaux : [ids]).map((m) => [...base, ...m]));
   }
   return combos;
 }
@@ -143,7 +127,7 @@ export function candidateRecipes(
   opts: RecipeOptions = {},
 ): Recipe[] {
   const keep = Math.max(1, opts.keep ?? 8);
-  const keepFallback = Math.max(0, opts.keepFallback ?? 2);
+  const keepEnrichies = Math.max(0, opts.keepEnrichies ?? 2);
   const keepOpened = opts.keepOpened ?? 2;
   const roadShare = opts.roadShare ?? 0.20;
   const target = chain[chain.length - 1];
@@ -159,7 +143,7 @@ export function candidateRecipes(
   }
   if (!defOf.size) return [];
 
-  const combos = minimalRecipesFor(target, lookup);
+  const combos = minimalRecipesFor(target, chain, lookup);
   const ev = compileTierEvaluator(chain, { goodsMet: true });
   const score = (ids: string[]): Recipe => {
     const tax = ids.reduce((s, id) => s + (defOf.has(id) ? landTax(defOf.get(id)!, COMB_STEP, opts.roadType) : 0), 0);
@@ -177,9 +161,10 @@ export function candidateRecipes(
 
   const scored = (combos.length ? combos : [[...defOf.keys()]]).map(score);
   // tri déterministe : estimation décroissante, puis taxe croissante, puis clé stable
-  scored.sort((a, b) =>
+  const parEstimation = (a: Recipe, b: Recipe) =>
     b.estimate - a.estimate || a.landTax - b.landTax
-    || a.serviceIds.join(",").localeCompare(b.serviceIds.join(",")));
+    || a.serviceIds.join(",").localeCompare(b.serviceIds.join(","));
+  scored.sort(parEstimation);
 
   const seen = new Set<string>();
   const out: Recipe[] = [];
@@ -195,52 +180,33 @@ export function candidateRecipes(
     push(r);
   }
 
-  // --- FILET DE REPLI ---------------------------------------------------------------
-  // Le piège que masque une recette maigre : les paliers INTERMÉDIAIRES ont leur propre
-  // liste de services. Temple, Bibliothèque et Amphithéâtre n'appartiennent qu'à celle des
-  // Patriciens — une maison hors de leur portée ne retombe donc pas chez les Equites
-  // (capacité ~24) mais tout en bas de la chaîne (capacité 4). Mesuré : 672 maisons
-  // « ratées » ne pesaient que 2 688 habitants au lieu de ~16 000.
-  //
-  // On ajoute donc des variantes AUGMENTÉES du filet minimal de l'avant-dernier palier :
-  // quelques bâtiments de plus, mais toute maison hors du cœur atteint alors le palier
-  // intermédiaire. Mesuré : +61 % sur une île continentale, +13 % sur une très grande.
-  // Ces variantes sont poussées de force, jamais triées : l'estimation ne voit pas ce gain
-  // (elle raisonne sur la capacité du palier cible, pas sur celle des maisons ratées).
-  // Le prédécesseur DÉCLARÉ de la cible, lu dans le graphe de montée du jeu. `chain[length-2]`
-  // le désignait tant que la lignée était unique ; depuis l'extension aux lignées parallèles
-  // d'Albion il peut tomber sur un palier de l'AUTRE lignée — Aldermen sur une cible Nobles —
-  // dont les services ne mènent nulle part.
-  const goal = chain[chain.length - 1];
-  const fallbackTier = goal?.residenceId
-    ? chain.find((t) => t.upgradesTo?.includes(goal.residenceId!))
-    : undefined;
-  if (keepFallback > 0 && fallbackTier) {
-    const nets = minimalRecipesFor(fallbackTier, lookup).map(score)
-      .sort((a, b) => a.landTax - b.landTax || a.serviceIds.join(",").localeCompare(b.serviceIds.join(",")));
-    const net = nets[0];
-    if (net) {
-      for (const base of out.slice(0, keepFallback)) {
-        push({ ...score([...new Set([...base.serviceIds, ...net.serviceIds])]), fallback: true });
-      }
+  // --- RECETTES ENRICHIES -----------------------------------------------------------
+  // Une recette minimale ouvre le palier mais laisse des habitants de côté. On lui ajoute un à un
+  // les services qui en logent, le mieux estimé d'abord, et l'on propose des barreaux répartis sur
+  // toute l'échelle. Ne garder que les mieux ESTIMÉES ne propose que les plus lourdes : route
+  // pavée, elles logent 15 à 45 % de moins que les minimales en Latium, alors qu'en Albion c'est
+  // le milieu de l'échelle qui gagne. Seul le moteur tranche.
+  if (keepEnrichies > 0 && scored.length) {
+    const echelle: Recipe[] = [];
+    let base = scored[0].serviceIds;
+    let restants = target.services.filter((s) => s.building && s.pop > 0 && defOf.has(s.building) && !base.includes(s.building)).map((s) => s.building!);
+    while (restants.length) {
+      const [mieux] = restants.map((id) => ({ id, r: score([...base, id]) })).sort((a, b) => parEstimation(a.r, b.r));
+      base = mieux.r.serviceIds;
+      restants = restants.filter((id) => id !== mieux.id);
+      echelle.push({ ...mieux.r, enrichie: true });
     }
+    const n = Math.min(keepEnrichies, echelle.length);
+    for (let k = 1; k <= n; k++) push(echelle[Math.ceil((k * echelle.length) / n) - 1]);
   }
   // --- OUVERTURE DE TOUS LES PALIERS ------------------------------------------------
-  // Le filet ci-dessus ne tend qu'un palier. Or les listes de services sont emboîtées sans
-  // que les SCORES le soient : chaque palier ne compte que les services de sa propre liste.
-  // Une recette qui ne garde que les services lourds donne Public 8 ≥ 7 aux Equites et
-  // Public 0 aux Plébéiens, dont la liste s'arrête au marché et à la taverne. Deux
-  // conséquences : la cascade de main-d'œuvre n'a aucune maison à convertir (vivier vide),
-  // et la comptabilité mixte perd des habitants faute de palier de repli — mesuré 15 881
-  // contre 26 028 sur roman_island_medium_01.
-  //
-  // On généralise donc le filet à toute la chaîne, par le MÊME chemin : `minimalRecipesFor`,
-  // qui applique le filtre catalogue (un service sans portée exploitable est écarté), et
-  // `push`, qui dédoublonne. Une version à la main de ce calcul divergeait des deux.
+  // La lignée de la cible est ouverte par construction (il a fallu la traverser), pas les
+  // lignées PARALLÈLES d'Albion : sans leurs services, la cascade de main-d'œuvre n'a aucune
+  // maison à y convertir.
   if (keepOpened > 0 && chain.length > 1) {
     const opening = new Set<string>();
     for (const t of chain.slice(0, -1)) {
-      const nets = minimalRecipesFor(t, lookup).map(score)
+      const nets = minimalRecipesFor(t, chain, lookup).map(score)
         .sort((a, b) => a.landTax - b.landTax || a.serviceIds.join(",").localeCompare(b.serviceIds.join(",")));
       for (const id of nets[0]?.serviceIds ?? []) opening.add(id);
     }

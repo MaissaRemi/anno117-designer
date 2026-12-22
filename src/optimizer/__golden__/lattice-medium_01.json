@@ -1,13 +1,13 @@
 {
-  "maisons": 128,
-  "maisonsAuPalier": 114,
-  "habitants": 4961,
-  "routes": 2907,
+  "maisons": 124,
+  "maisonsAuPalier": 124,
+  "habitants": 4964,
+  "routes": 2901,
   "analyse": {
     "reseauEnracine": -1,
     "batimentsCoupes": 0,
-    "casesCouvertes": 75290,
-    "hachageCouvertures": "8e651e8d32ff1318"
+    "casesCouvertes": 73885,
+    "hachageCouvertures": "ea08bd5ce4ce9224"
   },
-  "hachage": "8d001158e79ef01e"
+  "hachage": "62c599540c68059a"
 }

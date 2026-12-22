@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { economy, residentialChain, type Tier } from "./economy";
+import rawCatalog from "../data/catalog.generated.json";
+import { economy, residentialChain, residentialChainExtended, type Tier } from "./economy";
 import { compileTierEvaluator } from "./needsModel";
 
 /**
@@ -10,6 +11,7 @@ import { compileTierEvaluator } from "./needsModel";
  * les golden snapshots figeaient le comportement existant, pas le comportement correct.
  */
 
+const nomDe = (id: string): string => rawCatalog.find((d) => d.id === id)?.name ?? id;
 const tierByName = (n: string): Tier => economy.tiers.find((t) => t.name === n)!;
 const t4 = tierByName("Patriciens");
 const chain = residentialChain(t4.guid);
@@ -19,7 +21,6 @@ const maskOf = (ev: { bitOf: Map<string, number> }, ids: string[]): number =>
   ids.reduce((m, id) => m | (1 << (ev.bitOf.get(id) ?? 31)), 0);
 
 const svc = (t: Tier, cat: string) => t.services.filter((s) => s.category === cat && s.building);
-const byWeightDesc = (a: { weight: number }, b: { weight: number }) => b.weight - a.weight;
 
 describe("données d'upgrade : ce que le jeu exige réellement", () => {
   it("la chaîne résidentielle romaine va de Liberti à Patriciens", () => {
@@ -58,37 +59,36 @@ describe("compileTierEvaluator — palier atteint", () => {
     expect(r.cap).toBe(t4.capacityDefault); // Σ Population de TOUS les besoins
   });
 
-  it("les 2 plus gros services Public + les Wonders au seuil SUFFISENT (ancien modèle : non)", () => {
-    // Patriciens : Public 15 sur 34 disponibles → Temple (8) + Bibliothèque (8) = 16 ✓
-    const publics = svc(t4, "Public").sort(byWeightDesc).slice(0, 2);
-    // Wonders 12 sur 16 → Amphithéâtre (8) + Forum ou Bains (4) = 12 ✓
-    const wonders = svc(t4, "Wonders").sort(byWeightDesc);
-    const chosen = [...publics, wonders[0], wonders[1]].map((s) => s.building!);
-    expect(chosen.length).toBeLessThan(t4.services.length); // strictement moins que « tous »
-
-    const r = ev.evaluate(maskOf(ev, chosen));
+  it("le seuil d'un palier est celui pour le QUITTER : Patricien sans Temple, Bibliothèque ni Amphithéâtre", () => {
+    // Infobulle du jeu : « Fulfill enough Needs in each Category to upgrade this residence to the
+    // next level ». 717 Patriciens réels vivent sur des îles sans Amphithéâtre en service.
+    const services = ["Marché", "Grammaticus", "Théâtre", "Forum"].map((n) => t4.services.find((s) => new RegExp(n, "i").test(nomDe(s.building!)))!.building!);
+    const r = ev.evaluate(maskOf(ev, services)); // Equites : Public 1+2+4 = 7, Wonders 4
     expect(r.tier.guid).toBe(t4.guid);
-    // et la maison vaut MOINS qu'une maison pleinement desservie : c'est l'arbitrage réel
+    // il vaut moins qu'un Patricien pleinement desservi : c'est l'arbitrage réel
     expect(r.cap).toBeLessThan(t4.capacityDefault);
-    expect(r.cap).toBeGreaterThan(0);
+    // sans merveille, la maison reste Equites
+    expect(ev.evaluate(maskOf(ev, services.slice(0, 3))).tier.name).toBe("Equites");
   });
 
-  it("un gros Wonder est indispensable : les deux petits ne franchissent pas le seuil", () => {
-    // GAME_MECHANICS §9 : Forum 4 + Bains 4 = 8 < 12 → il faut un gros Wonder. Le test
-    // admet plusieurs gros : l'Hippodrome (8, patch 200) en sera un quand l'option des
-    // bâtiments en plus le remettra dans `services`.
-    const wonders = svc(t4, "Wonders").sort(byWeightDesc);
-    const lourd = wonders[0].weight;
-    const petits = wonders.filter((s) => s.weight < lourd).map((s) => s.building!);
-    const gros = wonders.filter((s) => s.weight === lourd).map((s) => s.building!);
-    expect(petits.length).toBeGreaterThan(0);
-    const publics = svc(t4, "Public").map((s) => s.building!); // tout le Public possible
-    const r = ev.evaluate(maskOf(ev, [...publics, ...petits]));
-    expect(r.tier.guid).not.toBe(t4.guid);
-    for (const g of gros) {
-      const avec = ev.evaluate(maskOf(ev, [...publics, ...petits, g]));
-      expect(avec.tier.guid).toBe(t4.guid);
-    }
+  it("une maison passe par TOUS les paliers de sa lignée", () => {
+    // Théâtre + Citerne = 8 ouvriraient les Equites, mais une maison de Liberti ne les voit pas :
+    // il lui faut un Marché ou une Taverne pour quitter son palier.
+    const gros = t4.services.filter((s) => s.weight >= 4).map((s) => s.building!);
+    expect(ev.evaluate(maskOf(ev, gros)).tier.name).toBe("Liberti");
+    expect(ev.evaluateAt(chain.length - 1, maskOf(ev, gros))).toBeNull();
+  });
+
+  it("en Albion, chaque palier suit SA lignée, pas l'ordre de la liste", () => {
+    const nobles = tierByName("Nobles"), mercators = tierByName("Mercators"), forgerons = tierByName("Forgerons");
+    const large = residentialChainExtended(nobles.guid);
+    const al = compileTierEvaluator(large, { goodsMet: true });
+    const masque = maskOf(al, mercators.services.map((s) => s.building!)); // les services des Mercators, rien des Forgerons
+    expect(al.evaluate(masque).tier.name).toBe("Nobles");
+    // les Aldermen, avant les Nobles dans la liste, demandent la lignée des Forgerons
+    const sansPublic2 = maskOf(al, forgerons.services.filter((s) => s.weight === 1).map((s) => s.building!));
+    expect(al.evaluateAt(large.findIndex((t) => t.name === "Aldermen"), sansPublic2)).toBeNull();
+    expect(al.evaluateAt(large.findIndex((t) => t.name === "Forgerons"), sansPublic2)).not.toBeNull();
   });
 
   it("monotonie : ajouter un service ne fait jamais baisser le palier ni la capacité", () => {
@@ -105,15 +105,13 @@ describe("compileTierEvaluator — palier atteint", () => {
   });
 
   it("la capacité est CONTINUE : elle croît avec les besoins remplis, pas par paliers seuls", () => {
-    const publics = svc(t4, "Public").sort(byWeightDesc).slice(0, 2).map((s) => s.building!);
-    const wonders = svc(t4, "Wonders").sort(byWeightDesc).slice(0, 2).map((s) => s.building!);
-    const mini = maskOf(ev, [...publics, ...wonders]);
+    const mini = maskOf(ev, ["Marché", "Grammaticus", "Théâtre", "Forum"].map((n) => t4.services.find((x) => new RegExp(n, "i").test(nomDe(x.building!)))!.building!));
     const r0 = ev.evaluate(mini);
     // un service de plus, même sans changer de palier, ajoute ses habitants
-    const extra = t4.services.find((s) => s.building && !(mini & (1 << ev.bitOf.get(s.building)!)))!;
+    const extra = t4.services.find((s) => s.building && s.pop > 0 && !(mini & (1 << ev.bitOf.get(s.building)!)))!;
     const r1 = ev.evaluate(mini | (1 << ev.bitOf.get(extra.building!)!));
     expect(r1.tier.guid).toBe(r0.tier.guid);
-    if ((extra.pop || 0) > 0) expect(r1.cap).toBeGreaterThan(r0.cap);
+    expect(r1.cap).toBeGreaterThan(r0.cap);
   });
 
   it("`relevant` restreint : un service écarté ne compte ni pour le seuil ni pour la capacité", () => {

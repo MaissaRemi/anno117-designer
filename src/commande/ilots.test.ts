@@ -63,7 +63,11 @@ describe("disposer une commande en quartiers", () => {
     // test, n'a que 14 342 cases constructibles selon le jeu — surtout de la montagne : on
     // prend une île qui a la place.
     const p = disposerQuartiers(grille("roman_island_large_03"),
-      { ...commande("Roman", PATRICIENS, 300), routes: "pavee" }, catalog, lookup);
+      {
+        ...commande("Roman", PATRICIENS, 300), routes: "pavee",
+        // les grands services ne sont pas exigés par le palier : on les commande
+        services: { ids: ["Taverne", "Sanctuaire", "Maison de jeu", "Citerne d'aqueduc", "Forum", "Temple", "Amphithéâtre"].map((n) => nomme(n).id) },
+      }, catalog, lookup);
     expect(p.manques).toEqual([]);
     expect(p.servi).toBe(true);
     expect(p.maisonsParPalier[PATRICIENS]).toBe(300);

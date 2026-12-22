@@ -162,3 +162,33 @@ documents datés de `docs/superpowers/`. Les plus récentes en premier.
 - **Le contact d'une conduite par un COIN** reste admis dans les anciens moteurs, refusé dans le
   nouveau. L'interdire partout fait passer celtic_large_07 (« Remplir l'île ») de 29 à 52 % de
   services en pâté : à trancher après vérification en jeu.
+
+## Règle de palier corrigée (22/12/2026)
+
+- **Le seuil porté par un palier est celui pour le QUITTER** : une maison est à son palier quand
+  tous ses ancêtres ont franchi leur seuil. Preuves : `GAME_MECHANICS.md` § 3. Un Patricien
+  n'exige plus Temple, Bibliothèque ni Amphithéâtre.
+- **« Remplir l'île » essaie une échelle de recettes**, de la minimale à la complète, et plus
+  seulement les minimales : elles sont devenues trop maigres en Albion.
+- **En bilan strict, les services d'appoint sont essayés aussi** (réservés à l'indicatif avant).
+  Raison : le garde-fou rasait les recettes maigres ; medium_01 13 690 habitants avec l'ancienne
+  règle, 7 461 avec la nouvelle seule, 15 022 avec l'appoint.
+- **Île sans ville : les ouvriers reçoivent la recette qui loge le plus par case.** Raison : une
+  maison consomme ses biens quel que soit son nombre d'habitants. Monde d'essai, demande de la
+  ville servie : 74 % avec la recette minimale, 78 % ainsi.
+- Route pavée, hauteurs comprises, « Remplir l'île », avant → après :
+
+  | Île | Habitants | Maisons au palier | En pâté | Pire espacement |
+  |---|---|---|---|---|
+  | medium_01 | 22 305 → 24 387 | 536 → 682 | 41 → 31 % | 0,59 → 0,44 |
+  | small_06 | 9 550 → 11 110 | 253 → 318 | 54 → 43 % | 0,61 → 0,54 |
+  | celtic_large_07 | 23 931 → 21 738 | 1 080 → 1 122 | 29 → 28 % | 0,63 → 0,75 |
+  | large_03 | 65 748 → 66 959 | 1 448 → 1 627 | 34 → 34 % | 0,61 → 0,61 |
+  | celtic_medium_04 | 10 808 → 9 521 | 472 → 583 | 53 → 46 % | 0,45 → 0,52 |
+
+- **Les îlots font plus de pâtés** avec les nouvelles recettes (medium_01, 450 Patriciens :
+  7 → 74 %) ; aucune des neuf recettes essayées ne descend sous 67 %. Les carrés, même commande :
+  37 services, aucun pâté.
+- **Sept seuils en cliquet échouent et attendent Rémi** (règle : lui seul les relâche) : pire
+  espacement ou pâtés de « Remplir l'île » (medium_01 pavée et terre, small_06), les trois cas de
+  « Ma commande » en îlots, et le pain maximal de medium_01 (43,83 pour 43,9).

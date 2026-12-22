@@ -15,11 +15,6 @@ export interface SolveOptions {
   housesPerService?: number; // maisons couvertes par un bâtiment de service
   includeWorkforce?: boolean; // cascade main-d'œuvre -> résidents (défaut true)
   optimizeNeeds?: boolean; // ne remplir que les besoins rentables (max économie)
-  /** Sélection des besoins (mécanique d'upgrade réelle, GAME_MECHANICS.md §3) :
-   *  - "all" (défaut) : tous les besoins remplis (max bonus/argent par maison)
-   *  - "thresholds" : sous-ensemble le MOINS CHER atteignant les seuils d'upgrade
-   *    par catégorie (SupplyWeight) — moins d'infrastructure, plus de maisons. */
-  needSelection?: "all" | "thresholds";
   /** Région de l'ÎLE (Roman/Celtic) : préférence de producteur pour les biens
    *  exogènes (objectif de production) — évite une chaîne celtique sur île romaine. */
   region?: string;
@@ -112,16 +107,13 @@ const upkeepPerUnit = (good: string, region?: string, stack = new Set<string>())
 
 export interface TierProfileOptions {
   optimizeNeeds?: boolean;
-  needSelection?: "all" | "thresholds";
   housesPerService?: number;
   capacityOverride?: number;
 }
 
 /**
- * Besoins RETENUS d'un tier (partagé solveur ↔ planificateur d'île) :
- * - "thresholds" : par catégorie, sous-ensemble coût/poids minimal atteignant le
- *   seuil d'upgrade (SupplyWeight) — mécanique réelle du jeu (GAME_MECHANICS.md §3).
- * - sinon : tous les besoins, ou les rentables si optimizeNeeds.
+ * Besoins RETENUS d'un tier (partagé solveur ↔ planificateur d'île) : tous, ou les rentables si
+ * optimizeNeeds.
  */
 export function buildTierProfile(tierGuid: string, o: TierProfileOptions = {}): TierProfile {
   const tier = tierByGuid(tierGuid);
@@ -131,51 +123,19 @@ export function buildTierProfile(tierGuid: string, o: TierProfileOptions = {}): 
   const services: { building: string | null }[] = [];
   let cap = 0;
   let money = 0;
-  const thresholds = tier.upgradeThresholds || {};
-  if (o.needSelection === "thresholds" && Object.keys(thresholds).length) {
-    // par catégorie : trier coût/poids croissant, prendre jusqu'au seuil
-    type Cand = { kind: "good" | "svc"; idx: number; weight: number; cost: number };
-    const byCat = new Map<string, Cand[]>();
-    tier.goods.forEach((g, idx) => {
-      const cost = g.good ? g.rate * upkeepPerUnit(g.good, worldOf(tier.region)) : 0;
-      const arr = byCat.get(g.category) ?? [];
-      arr.push({ kind: "good", idx, weight: g.weight || 1, cost });
-      byCat.set(g.category, arr);
-    });
-    tier.services.forEach((s, idx) => {
-      const cost = (s.building ? upkeepOf(s.building) : 0) / housesPerService;
-      const arr = byCat.get(s.category) ?? [];
-      arr.push({ kind: "svc", idx, weight: s.weight || 1, cost });
-      byCat.set(s.category, arr);
-    });
-    const keepG = new Set<number>(), keepS = new Set<number>();
-    for (const [cat, target] of Object.entries(thresholds)) {
-      const list = (byCat.get(cat) ?? []).sort((a, b) => a.cost / a.weight - b.cost / b.weight);
-      let score = 0;
-      for (const c of list) {
-        if (score >= target) break;
-        score += c.weight;
-        (c.kind === "good" ? keepG : keepS).add(c.idx);
-      }
-      // score < target possible (catégorie incomplète) → best-effort, tout pris
-    }
-    tier.goods.forEach((g, i) => { if (keepG.has(i)) { goods.push({ good: g.good, rate: g.rate }); cap += g.pop; money += g.money; } });
-    tier.services.forEach((s, i) => { if (keepS.has(i)) { services.push({ building: s.building }); cap += s.pop; money += s.money; } });
-  } else {
-    const keepGood = (g: typeof tier.goods[number]) =>
-      !o.optimizeNeeds || !g.good || g.money - g.rate * upkeepPerUnit(g.good, worldOf(tier.region)) >= 0;
-    const keepSvc = (s: typeof tier.services[number]) =>
-      !o.optimizeNeeds || s.money - (s.building ? upkeepOf(s.building) : 0) / housesPerService >= 0;
-    for (const g of tier.goods) if (keepGood(g)) { goods.push({ good: g.good, rate: g.rate }); cap += g.pop; money += g.money; }
-    for (const s of tier.services) if (keepSvc(s)) { services.push({ building: s.building }); cap += s.pop; money += s.money; }
-  }
+  const keepGood = (g: typeof tier.goods[number]) =>
+    !o.optimizeNeeds || !g.good || g.money - g.rate * upkeepPerUnit(g.good, worldOf(tier.region)) >= 0;
+  const keepSvc = (s: typeof tier.services[number]) =>
+    !o.optimizeNeeds || s.money - (s.building ? upkeepOf(s.building) : 0) / housesPerService >= 0;
+  for (const g of tier.goods) if (keepGood(g)) { goods.push({ good: g.good, rate: g.rate }); cap += g.pop; money += g.money; }
+  for (const s of tier.services) if (keepSvc(s)) { services.push({ building: s.building }); cap += s.pop; money += s.money; }
   // garde-fou : capacité minimale -> sinon retombe sur tous les besoins
   if (cap < 1) {
     goods.length = 0; services.length = 0; cap = 0; money = 0;
     for (const g of tier.goods) { goods.push({ good: g.good, rate: g.rate }); cap += g.pop; money += g.money; }
     for (const s of tier.services) { services.push({ building: s.building }); cap += s.pop; money += s.money; }
   }
-  if (!o.optimizeNeeds && o.needSelection !== "thresholds")
+  if (!o.optimizeNeeds)
     cap = o.capacityOverride || cap || tier.capacityDefault || 10;
   return { goods, services, cap: Math.max(1, cap), money };
 }
@@ -191,14 +151,11 @@ export function solve(targets: PopTarget[], opts: SolveOptions, extraDemand: Ext
   const targetMap: Record<string, number> = {};
   for (const t of targets) targetMap[t.tier] = (targetMap[t.tier] || 0) + t.pop;
 
-  // Profil par tier : besoins retenus — tous, rentables (optimizeNeeds), ou
-  // sous-ensemble le moins cher atteignant les seuils d'upgrade (needSelection).
-  const needMode = opts.needSelection ?? "all";
+  // Profil par tier : besoins retenus — tous, ou rentables (optimizeNeeds).
   const profiles = new Map<string, TierProfile>();
   for (const tier of economy.tiers) {
     profiles.set(tier.guid, buildTierProfile(tier.guid, {
       optimizeNeeds: opts.optimizeNeeds,
-      needSelection: needMode,
       housesPerService,
       capacityOverride: opts.capacities[tier.guid],
     }));

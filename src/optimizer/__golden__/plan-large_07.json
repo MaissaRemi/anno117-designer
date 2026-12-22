@@ -2,13 +2,13 @@
   "recommande": {
     "palier": "1498",
     "maisons": 1681,
-    "habitants": 70175,
-    "maisonsAuPalier": 1445,
+    "habitants": 71697,
+    "maisonsAuPalier": 1573,
     "paliers": {
-      "1496": 20,
-      "1497": 136,
-      "1498": 1445,
-      "1499": 80
+      "1496": 50,
+      "1497": 20,
+      "1498": 1573,
+      "1499": 38
     },
     "batiments": 1862,
     "routes": 7060,
@@ -26,19 +26,19 @@
       "hachageCouvertures": "fbe78506834b92e9"
     },
     "violations": 2,
-    "hachage": "95436438d6d99c5a"
+    "hachage": "c5a293b7bbb2e88a"
   },
   "alternatives": [
     {
       "palier": "1498",
       "maisons": 1571,
-      "habitants": 56742,
-      "maisonsAuPalier": 1362,
+      "habitants": 56628,
+      "maisonsAuPalier": 1443,
       "paliers": {
-        "1496": 7,
-        "1497": 145,
-        "1498": 1362,
-        "1499": 57
+        "1496": 82,
+        "1497": 7,
+        "1498": 1443,
+        "1499": 39
       },
       "batiments": 1755,
       "routes": 7791,
@@ -56,7 +56,7 @@
         "hachageCouvertures": "45668b41d1396f66"
       },
       "violations": 0,
-      "hachage": "47fcb812a12dd426"
+      "hachage": "9d4fba414d7ff5ca"
     }
   ]
 }

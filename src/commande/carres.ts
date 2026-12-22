@@ -467,8 +467,10 @@ export function disposerCarres(
   const services = types.map((t): Service => ({ def: t.def, w: t.def.size.w, h: t.def.size.h, portee: planningRange(t.def, commande.routes) }));
 
   let ville: Ville | null = null;
-  // d'abord loger la commande (exigence E3), puis le moins de copies (E1), puis le moins de rues
-  const note = (v: Ville) => v.maisons.length * 10 - v.services.length - v.rues.length / 1000;
+  // d'abord loger la commande (exigence E3), puis le moins de copies (E1) et de pâtés (E2), puis
+  // le moins de rues
+  const enPate = (v: Ville) => v.services.filter((a) => v.services.filter((b) => b !== a && ecart(a, b) <= 1).length > 1).length;
+  const note = (v: Ville) => v.maisons.length * 10 - v.services.length - enPate(v) / 2 - v.rues.length / 1000;
   for (let g = 0; g < nombreDEssais(cible); g++) {
     const v = batirVille({ grid, base, heights: opts.heights, lookup, comptoir }, services, cible, 7919 * g + 13);
     if (v && (!ville || note(v) > note(ville))) ville = v;

@@ -11,18 +11,18 @@ const catalog = rawCatalog as unknown as BuildingDef[];
 const byId = new Map(catalog.map((d) => [d.id, d]));
 const PATRICIENS = "1498", AMPHI = "g3621", CITERNE = "g19753";
 
-const plan = async (id: string) => planIslandImport({
-  catalog, grid: downscaleGrid(buildIslandGrid(id)!), tierGuid: PATRICIENS, coverageFloor: 0.8,
+const plan = async (id: string, needMode: "auto" | "all" = "auto") => planIslandImport({
+  catalog, needMode, grid: downscaleGrid(buildIslandGrid(id)!), tierGuid: PATRICIENS, coverageFloor: 0.8,
   roadType: "pavee", heights: (await heightsOf(id)) ?? undefined,
 });
 
 describe("l'eau du palier des Patriciens", () => {
-  // L'Amphithéâtre est unique et indispensable au palier : sec, il plafonne TOUTES les maisons
-  // au palier inférieur. Sur ces deux îles il l'était — prise ouverte sur la côte, poche fermée
-  // par une falaise — et aucune maison n'atteignait les Patriciens.
+  // Le palier n'exige pas l'Amphithéâtre (seuil des Equites, 22/12/2026) : tous les services sont
+  // demandés pour qu'il soit posé. Unique et gourmand en eau, il restait sec sur ces deux îles — prise ouverte sur la côte, poche fermée
+  // par une falaise.
   for (const id of ["roman_island_small_01", "roman_island_medium_05"]) {
     it(`${id} : l'Amphithéâtre est raccordé, des maisons atteignent le palier`, async () => {
-      const r = await plan(id);
+      const r = await plan(id, "all");
       const amphi = r.buildings.find((b) => b.defId === AMPHI);
       expect(amphi).toBeDefined();
       expect(r.water?.consumers.find((c) => c.uid === amphi!.uid)?.connected).toBe(true);

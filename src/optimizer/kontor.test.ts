@@ -117,7 +117,7 @@ describe("portfolio de moteurs : l'eau est évaluée AVANT de trancher", () => {
   // 30/30 pour le lattice écarté), ce qui démotait toute la population.
   it("le plan retenu raccorde l'essentiel de ses consommateurs d'eau", () => {
     const grid = realIsland("roman_island_medium_01");
-    for (const needMode of ["all", "thresholds"] as const) {
+    for (const needMode of ["all", "auto"] as const) {
       const r = planIslandImport({ catalog, grid, tierGuid: tierRich.guid, coverageFloor: 0.8, needMode });
       if (!r.water || !r.water.consumers.length) continue;
       const ok = r.water.consumers.filter((c) => c.connected).length;

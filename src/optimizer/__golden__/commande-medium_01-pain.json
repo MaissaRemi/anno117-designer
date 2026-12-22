@@ -1,16 +1,16 @@
 {
   "batiments": 132,
-  "routes": 559,
+  "routes": 485,
   "conduites": 0,
   "champs": 420,
   "servi": true,
   "manques": [],
-  "lignes": 13,
+  "lignes": 12,
   "analyse": {
-    "reseauEnracine": 559,
+    "reseauEnracine": 485,
     "batimentsCoupes": 0,
-    "casesCouvertes": 12280,
-    "hachageCouvertures": "dfcb852d580e79bc"
+    "casesCouvertes": 11580,
+    "hachageCouvertures": "97c5ce9145a91cdb"
   },
-  "hachage": "04d867aa9285fe00"
+  "hachage": "5a6311a947650535"
 }

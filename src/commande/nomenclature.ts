@@ -220,7 +220,13 @@ export function nomenclature(commande: Commande, catalog: BuildingDef[], lookup:
     return e;
   };
   const recetteMinimale = (g: string): string[] =>
-    [...(candidateRecipes(residentialChainExtended(g), lookup, { keep: 1, keepFallback: 0, keepOpened: 0, roadType: commande.routes })[0]?.serviceIds ?? [])];
+    [...(candidateRecipes(residentialChainExtended(g), lookup, { keep: 1, keepEnrichies: 0, keepOpened: 0, roadType: commande.routes })[0]?.serviceIds ?? [])];
+  // Île sans ville : la recette qui loge le plus d'ouvriers par case, pas la plus maigre. Une
+  // maison consomme ses biens quel que soit son nombre d'habitants : des Equites à 23 par maison
+  // au lieu de 30 demandent plus de maisons, donc plus de biens au monde (22/12/2026).
+  const recetteOuvriers = (g: string): string[] =>
+    [...(candidateRecipes(residentialChainExtended(g), lookup, { keep: 1, keepEnrichies: sommet ? 0 : 20, keepOpened: 0, roadType: commande.routes })
+      .sort((a, b) => b.estimate - a.estimate)[0]?.serviceIds ?? [])];
   let servicesIds: string[] = [];
   if (sommet) {
     if (choix === "complet") {
@@ -496,7 +502,7 @@ export function nomenclature(commande: Commande, catalog: BuildingDef[], lookup:
       break;
     }
     const avant = servicesIds.length;
-    servicesIds = [...new Set([...servicesIds, ...fermes.flatMap((t) => recetteMinimale(t.guid))])];
+    servicesIds = [...new Set([...servicesIds, ...fermes.flatMap((t) => recetteOuvriers(t.guid))])];
     if (servicesIds.length === avant) break;
   }
 

@@ -118,6 +118,12 @@ Non encore appliqué par l'optimiseur.
 
 ## 3. Résidences & besoins
 
+- **[FICHIERS] Le seuil d'un palier est celui pour le QUITTER** (tranché le 22/12/2026).
+  Infobulle de la maison (`texts_english.xml`) : « Fulfill enough Needs in each Category to
+  upgrade this residence to the next level ». Un Patricien n'exige donc ni Temple, ni
+  Bibliothèque, ni Amphithéâtre ; il a dû franchir les seuils des Liberti, des Plébéiens et des
+  Equites. Neuf parties de Rémi, 6 728 maisons montées, services seuls : 86 à 100 % respectent
+  cette lecture, 0 à 51 % l'inverse, Albion compris.
 - **[FICHIERS]** `UpgradeThreshold` par catégorie (somme des `SupplyWeight` des
   besoins REMPLIS, sous-ensemble au choix) : T1 Public1/Food1/Fashion1 ;
   T2 3/3/3/Household2 ; T3 7/7/7/6/Wonders4 ; T4 Patriciens 15/15/15/14/12/Culture8.
@@ -313,10 +319,10 @@ contenait 799 Liberti, 688 Equites, 617 Patriciens et **zéro** Plébéien. Cf.
   `MonumentEvent` : jeux du Colisée (Small/Medium/Grand) = events activables.
 - Forum/Bains/Temple = `PublicServiceBuilding` ordinaires (construction instantanée),
   catégorie de besoin `Wonders`.
-- **[FICHIERS] Poids Wonders : Forum 4, Bains 4, COLISÉE 8.** Seuil T4 Patriciens
-  Wonders = 12 → Forum+Bains (8) NE SUFFISENT PAS : **le Colisée est OBLIGATOIRE
-  pour monter Patricien** (8+4=12). Tout plan T4 doit l'inclure (unique, 50u d'eau,
-  chantier 3 phases).
+- **[FICHIERS] Poids Wonders : Forum 4, Bains 4, COLISÉE 8.** Le seuil
+  Wonders = 12 porté par les Patriciens est celui pour QUITTER ce palier (§ 3) : **le Colisée
+  n'est PAS exigé pour être Patricien**, il faut le seuil des Equites, 4, soit le Forum OU les
+  Bains. Le Colisée ajoute des habitants, rien de plus (unique, 50u d'eau, chantier 3 phases).
 - **[FICHIERS]** Catégorie Culture (seuil T4 = 8) : biens de luxe Lyres (2785),
   Chars (2781), Jeux de plateau (145225) — w=8 chacun → UN des trois suffit.
 - Pas de Circus Maximus constructible (textes narratifs seulement).
@@ -407,13 +413,7 @@ donc une copie par DIVINITÉ : **72 autels** mesurés sur `roman_island_medium_0
 > Ajouts de novembre 2026 (détail au §17) : sens de `Rotation90` à l'import, source d'aqueduc
 > sur un emplacement inactif, impôts d'une maison au réglage « Spare », zone libre d'un côtier.
 
-0. **[LE PLUS RENTABLE] Sens de `UpgradeThreshold`** — le seuil porté par la résidence du
-   palier T est-il la condition pour **ÊTRE** T, ou pour **QUITTER** T ? Protocole : monter
-   une maison au palier Patricien en ne fournissant que le **Forum** côté Wonders (w4), sans
-   Colisée. Si elle monte → lecture (b), le Colisée devient OPTIONNEL, le budget d'eau est
-   divisé par deux et les recettes gagnantes changent entièrement. Si elle bloque →
-   lecture (a), celle qu'implémente le code (`needsModel.ts`, `THRESHOLD_MEANS_REACH`).
-   Les deux lectures sont cohérentes avec les fichiers ; seul le jeu tranche.
+0. ~~Sens de `UpgradeThreshold`~~ : tranché par les fichiers et les sauvegardes, voir § 3.
 
 
 1. **Aqueduc plat** : tracer une conduite droite sur terrain plat depuis une source ;
@@ -439,7 +439,7 @@ donc une copie par DIVINITÉ : **72 autels** mesurés sur `roman_island_medium_0
 
 1. **Citernes = 10u** dans waterPlan (actuellement 0) + nb max citernes/source ;
    re-dimensionner les sources par île (3 wonders = 90u → source dédiée).
-2. **Colisée** : OBLIGATOIRE pour T4 (Wonders 12 = Colisée 8 + Forum/Bains 4).
+2. **Colisée** : facultatif pour T4 depuis le 22/12/2026 (§ 3).
    Unique, street 250 = zéro contrainte de placement couverture, MAIS 50u d'eau
    Mandatory + chantier 3 phases. Le planner T4 doit le poser + le compter dans
    le besoin d'eau et le seuil d'upgrade.

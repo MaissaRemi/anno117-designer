@@ -21,7 +21,7 @@ const TENU = 0.98;
 const ESSAIS = 10;
 /** Écart entre le plus haut multiple tenu et le plus bas refusé où l'on s'arrête. 1,05 avant que
  *  les poses ne soient trois fois plus rapides (12/11) : à 1,02, +1,5 % de débit tenu. */
-const PRECISION = 1.02;
+const PRECISION = 1.01;
 /** Part de la terre visée quand on monte : au-delà, les poses échouent presque toujours. */
 const VISEE = 0.8;
 

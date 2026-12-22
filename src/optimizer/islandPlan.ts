@@ -2,7 +2,7 @@ import { makeLookup, roadConnected, rootedRoadSet } from "../engine/rules";
 import type { DefLookup } from "../engine/rules";
 import type { AqueductTile, BuildingDef, FieldTile, GridShape, Layout, PlacedBuilding, RoadTile } from "../model/types";
 import { economy, residentialChainExtended, upkeepOf } from "../economy/economy";
-import { buildTierProfile, solve } from "../economy/solve";
+import { solve } from "../economy/solve";
 import { compileTierEvaluator } from "../economy/needsModel";
 import { cityStatusAttrs, tierByGuid } from "../economy/economy";
 import { bestDeity, institutionDefs, patronResidenceAttrs, pickPatron, SHRINE_TYPE, VITAL_ATTRS, worstAttr } from "../economy/attributes";
@@ -41,11 +41,8 @@ export interface IslandPlanRequest {
    *    qui franchissent les seuils du palier, on présélectionne par taxe foncière, puis
    *    on tranche en faisant tourner le vrai moteur sur chacun (cf. optimizer/recipes.ts).
    *    Mesuré ×1,48 sur la population face à « tous les services ».
-   *  - "all" : tous les services du palier (max de bonus par maison, densité minimale).
-   *  - "thresholds" : ancien pré-choix par ratio entretien/poids — conservé pour
-   *    comparaison, mais il retient systématiquement les services les plus coûteux
-   *    en sol (Grammaticus, Marché, Taverne) et perd contre "auto". */
-  needMode?: "auto" | "all" | "thresholds";
+   *  - "all" : tous les services du palier (max de bonus par maison, densité minimale). */
+  needMode?: "auto" | "all";
   /** Nombre de recettes évaluées avec le moteur réel en mode "auto" (défaut 8).
    *  Chaque évaluation coûte 80 à 400 ms selon la taille de l'île. */
   recipeCount?: number;
@@ -382,11 +379,11 @@ function construireRecettes(
     // ne divisait donc rien : mesuré, 11 passes étaient devenues 15, soit +36 % de temps de
     // plan pour un commentaire qui promettait l'inverse. On réserve ici les places des
     // variantes au lieu de les découvrir après coup.
-    const budget = req.recipeCount ?? (land > 200_000 ? 2 : land > 60_000 ? 5 : 7);
-    const keepFallback = budget >= 5 ? 2 : 1;
-    const keepOpened = budget >= 5 ? 2 : 1;
-    const keep = Math.max(1, budget - keepFallback - keepOpened);
-    for (const r of candidateRecipes(chain, lookup, { keep, keepFallback, keepOpened, roadType: req.roadType })) {
+    const budget = req.recipeCount ?? (land > 200_000 ? 2 : land > 60_000 ? 5 : 8);
+    const keepEnrichies = budget >= 8 ? 4 : budget >= 5 ? 2 : 1;
+    const keepOpened = 1;
+    const keep = Math.max(1, budget - keepEnrichies - keepOpened);
+    for (const r of candidateRecipes(chain, lookup, { keep, keepEnrichies, keepOpened, roadType: req.roadType })) {
       trials.push(r.serviceIds);
     }
     // La recette COMPLÈTE en dernier recours — mais seulement tant qu'elle est abordable.
@@ -395,9 +392,6 @@ function construireRecettes(
     // toute façon battue par les recettes à filet de repli (437 287 contre 546 147 mesurés),
     // parce que la portée du Colisée y plafonne la part de maisons au palier cible.
     if (land <= 200_000) trials.push(undefined);
-  } else if (needMode === "thresholds") {
-    const profile = buildTierProfile(req.tierGuid, { needSelection: "thresholds" });
-    trials.push([...new Set(profile.services.map((s) => s.building).filter((b): b is string => !!b))]);
   }
   if (!trials.length) trials.push(undefined); // "all", ou repli si l'énumération n'a rien donné
   return trials;
@@ -823,12 +817,13 @@ export function planIslandImport(
   // habitants contre 14 399, Liberti 75 contre 244, incendie −570 contre −709, santé +231
   // contre −179.
   //
-  // Seulement en indicatif — en strict, le garde-fou rase de toute façon jusqu'à zéro — et
-  // seulement si le bilan du meilleur plan est négatif. Les deux meilleures recettes reçoivent
+  // En indicatif, seulement les attributs que le meilleur plan a en déficit. En strict, le
+  // garde-fou a déjà rasé jusqu'à zéro : le déficit ne se voit plus, tous les attributs vitaux
+  // comptent (medium_01, 22/12/2026 : 7 461 → 15 022 habitants avec la Citerne). Les deux meilleures recettes reçoivent
   // chacune, à tour de rôle, chaque service du palier qui relève un attribut en déficit.
   let nVariantes = 0;
-  if (!regle.strict && pick) {
-    const enDeficit = VITAL_ATTRS.filter((k) => (pick!.attrsTotal[k] ?? 0) < 0);
+  if (pick) {
+    const enDeficit = VITAL_ATTRS.filter((k) => regle.strict || (pick!.attrsTotal[k] ?? 0) < 0);
     const aides = [...new Set(chain.flatMap((t) => t.services)
       .filter((sv) => sv.building && enDeficit.some((k) => (sv.attrs?.[k] ?? 0) > 0))
       .map((sv) => sv.building!))];
@@ -1405,12 +1400,12 @@ export function planIslandImport(
     const popTargets = chain
       .map((t) => ({ tier: t.guid, pop: (tierCounts[t.guid] || 0) * capacities[t.guid] }))
       .filter((p) => p.pop > 0);
-    // needSelection: "all" — la DEMANDE DE BIENS est toujours complète : sur une île d'import
+    // La DEMANDE DE BIENS est toujours complète : sur une île d'import
     // tous les biens sont acheminés (c'est l'hypothèse `goodsMet` du modèle de besoins). Ce
     // que la recette restreint, ce sont les SERVICES, qui ne consomment rien.
     const sol = solve(
       popTargets.length ? popTargets : [{ tier: req.tierGuid, pop: 0 }],
-      { includeProduction: false, includeServices: true, includeWorkforce: false, optimizeNeeds: false, needSelection: "all", capacities },
+      { includeProduction: false, includeServices: true, includeWorkforce: false, optimizeNeeds: false, capacities },
     );
     const importGoods: ImportGood[] = Object.entries(sol.goodsPerMin)
       .filter(([, v]) => v > 0)

@@ -2,13 +2,13 @@
   "recommande": {
     "palier": "1498",
     "maisons": 1508,
-    "habitants": 60550,
-    "maisonsAuPalier": 1200,
+    "habitants": 61135,
+    "maisonsAuPalier": 1292,
     "paliers": {
-      "1496": 31,
-      "1497": 140,
-      "1498": 1200,
-      "1499": 137
+      "1496": 75,
+      "1497": 31,
+      "1498": 1292,
+      "1499": 110
     },
     "batiments": 1693,
     "routes": 4704,
@@ -26,37 +26,66 @@
       "hachageCouvertures": "8287d6fa43dfce3e"
     },
     "violations": 3,
-    "hachage": "82edc7f3f7057ab7"
+    "hachage": "0799631489c5020e"
   },
   "alternatives": [
     {
       "palier": "1498",
-      "maisons": 1349,
-      "habitants": 56791,
-      "maisonsAuPalier": 1231,
+      "maisons": 1832,
+      "habitants": 64032,
+      "maisonsAuPalier": 1402,
       "paliers": {
-        "1496": 30,
-        "1497": 40,
-        "1498": 1231,
-        "1499": 48
+        "1496": 120,
+        "1497": 266,
+        "1498": 1402,
+        "1499": 44
       },
-      "batiments": 1550,
-      "routes": 4777,
-      "conduites": 732,
+      "batiments": 1995,
+      "routes": 4866,
+      "conduites": 208,
       "champs": 0,
       "eau": {
-        "sources": 7,
-        "utilisee": 320
+        "sources": 2,
+        "utilisee": 45
       },
       "repere": "droit",
       "analyse": {
-        "reseauEnracine": 4776,
-        "batimentsCoupes": 1,
-        "casesCouvertes": 274460,
-        "hachageCouvertures": "2ba7f0bcf34ba290"
+        "reseauEnracine": 4866,
+        "batimentsCoupes": 0,
+        "casesCouvertes": 218311,
+        "hachageCouvertures": "f43c257fd87b4f54"
       },
-      "violations": 4,
-      "hachage": "2f08549e17193f28"
+      "violations": 2,
+      "hachage": "59167f448fa3f791"
+    },
+    {
+      "palier": "1498",
+      "maisons": 1771,
+      "habitants": 61987,
+      "maisonsAuPalier": 1447,
+      "paliers": {
+        "1496": 89,
+        "1497": 148,
+        "1498": 1447,
+        "1499": 87
+      },
+      "batiments": 1946,
+      "routes": 4835,
+      "conduites": 487,
+      "champs": 0,
+      "eau": {
+        "sources": 3,
+        "utilisee": 165
+      },
+      "repere": "droit",
+      "analyse": {
+        "reseauEnracine": 4835,
+        "batimentsCoupes": 0,
+        "casesCouvertes": 235919,
+        "hachageCouvertures": "818663abe7d70c2c"
+      },
+      "violations": 2,
+      "hachage": "9494d9df172c7833"
     }
   ]
 }

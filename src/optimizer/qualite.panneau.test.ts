@@ -56,20 +56,20 @@ interface Seuils {
 const ILES: { ile: string; region: string; palier: string; commandees: number; remplir: Seuils; terre?: Seuils; commande: Seuils }[] = [
   {
     ile: "roman_island_medium_01", region: "Roman", palier: "1498", commandees: 450,
-    remplir: { enPate: 41, espacement: 0.59, auPalier: 536 },
-    terre: { enPate: 37, espacement: 0.69, auPalier: 337 },
+    remplir: { enPate: 31, espacement: 0.59, auPalier: 682 },
+    terre: { enPate: 37, espacement: 0.69, auPalier: 462 },
     commande: { enPate: 7, espacement: 0.37, auPalier: 450 },
   },
   {
     ile: "roman_island_small_06", region: "Roman", palier: "1498", commandees: 200,
-    remplir: { enPate: 54, espacement: 0.61, auPalier: 253 },
+    remplir: { enPate: 43, espacement: 0.61, auPalier: 318 },
     // espacement : 0,4 à l'origine, pour 91 maisons logées ; 0,38 pour 165 (deux Maisons de jeu de
     // part et d'autre de l'Amphithéâtre). Seul seuil relâché, de 0,02 : à confirmer par Rémi.
-    commande: { enPate: 60, espacement: 0.38, auPalier: 165 },
+    commande: { enPate: 56, espacement: 0.38, auPalier: 200 },
   },
   {
     ile: "celtic_island_large_07", region: "Celtic", palier: "1504", commandees: 700,
-    remplir: { enPate: 29, espacement: 0.63, auPalier: 1080 },
+    remplir: { enPate: 28, espacement: 0.75, auPalier: 1122 },
     commande: { enPate: 25, espacement: 0.38, auPalier: 700 },
   },
 ];

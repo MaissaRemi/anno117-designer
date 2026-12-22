@@ -3,10 +3,15 @@ import type { Tier } from "./economy";
 /**
  * MODÈLE DE PALIER ET DE CAPACITÉ — la mécanique réelle d'Anno 117.
  *
- * Règle du jeu (`Residence7/UpgradeThreshold`, cf. GAME_MECHANICS.md §3, verdict [FICHIERS]) :
- * une résidence atteint un palier quand, **par catégorie de besoin**, la somme des
- * `SupplyWeight` des besoins **remplis** atteint le seuil de ce palier. Le sous-ensemble
- * est libre — les besoins sont donc SUBSTITUABLES.
+ * Règle du jeu (`Residence7/UpgradeThreshold`, cf. GAME_MECHANICS.md §3) : le seuil porté par un
+ * palier est celui pour le QUITTER. Une maison monte quand, **par catégorie de besoin**, la somme
+ * des `SupplyWeight` de ses besoins **remplis** atteint le seuil de son palier ACTUEL. Infobulle du
+ * jeu : « Fulfill enough Needs in each Category to upgrade this residence to the next level ». Le
+ * sous-ensemble est libre — les besoins sont donc SUBSTITUABLES.
+ *
+ * Un palier s'atteint donc en franchissant le seuil de chacun de ses ANCÊTRES, jugé sur les
+ * besoins de cet ancêtre ; ses propres seuils ne conditionnent rien. Neuf parties réelles,
+ * services seuls : 86 à 100 % des maisons montées respectent cette règle, 0 à 51 % l'inverse.
  *
  * Et sa capacité vaut `Σ Population des NeedAttributes des besoins remplis` : elle n'est
  * PAS constante par palier, elle croît avec chaque besoin satisfait.
@@ -24,19 +29,7 @@ import type { Tier } from "./economy";
  * une maison ajoute ses habitants, au lieu de tout jouer sur un franchissement de seuil.
  * C'est ce gradient qui rend le placement optimisable.
  *
- * ─────────────────────────────────────────────────────────────────────────────────────
- * ⚠ AMBIGUÏTÉ ASSUMÉE — `THRESHOLD_MEANS_REACH`
- * `UpgradeThreshold` est porté par la résidence du palier T. Deux lectures possibles :
- *   (a) « seuil pour ÊTRE T »  → le seuil des Patriciens (Wonders 12) rend l'Amphithéâtre
- *       obligatoire, ce qu'affirme GAME_MECHANICS.md §9 et §14 ;
- *   (b) « seuil pour QUITTER T » → atteindre Patricien n'exigerait que le seuil des Equites
- *       (Wonders 4 = Forum OU Bains), et le seuil des Patriciens serait une donnée morte.
- * Les deux lectures sont cohérentes avec les fichiers (les besoins étant cumulatifs).
- * On suit (a), la position documentée du projet. Le basculement tient en une constante ;
- * le test in-game qui tranche est décrit dans GAME_MECHANICS.md §13.
- * ─────────────────────────────────────────────────────────────────────────────────────
  */
-const THRESHOLD_MEANS_REACH = true;
 
 export interface TierReach {
   tier: Tier;
@@ -178,33 +171,37 @@ export function compileTierEvaluator(chain: Tier[], opts: EvaluatorOptions = {})
     return { ok, cap, money };
   };
 
+  // les paliers par lesquels passe une maison pour arriver à k, dans SA lignée : en Albion la
+  // chaîne étendue mêle deux lignées, le palier précédent de la liste n'est pas le parent
+  const ancetres: number[][] = [];
+  chain.forEach((t, k) => {
+    ancetres[k] = [];
+    chain.forEach((a, i) => {
+      if (i < k && t.residenceId && a.upgradesTo?.includes(t.residenceId)) ancetres[k].push(...ancetres[i], i);
+    });
+  });
+  const atteignable = (k: number, mask: number): boolean => ancetres[k].every((a) => evalTier(compiled[a], mask).ok);
+
   const base = (): TierReach => {
     const ct = compiled[0];
     const r = evalTier(ct, 0);
     return { tier: ct.tier, index: 0, cap: Math.max(1, Math.round(r.cap)), money: r.money };
   };
 
+  const valeur = (k: number, mask: number): TierReach => {
+    const r = evalTier(compiled[k], mask);
+    return { tier: compiled[k].tier, index: k, cap: Math.max(1, Math.round(r.cap)), money: r.money };
+  };
+
   const compute = (mask: number): TierReach => {
-    for (let k = chain.length - 1; k >= 0; k--) {
-      const ct = compiled[k];
-      // lecture (b) de l'ambiguïté : le seuil du palier k−1 conditionne l'accès au palier k
-      const gate = THRESHOLD_MEANS_REACH ? ct : compiled[Math.max(0, k - 1)];
-      const g = evalTier(gate, mask);
-      if (!g.ok) continue;
-      const r = THRESHOLD_MEANS_REACH ? g : evalTier(ct, mask);
-      return { tier: ct.tier, index: k, cap: Math.max(1, Math.round(r.cap)), money: r.money };
-    }
+    for (let k = chain.length - 1; k > 0; k--) if (atteignable(k, mask)) return valeur(k, mask);
     return base();
   };
 
   /** Comme `compute`, mais pour UN palier imposé. `null` = seuils non franchis. */
   const computeAt = (k: number, mask: number): TierReach | null => {
-    const ct = compiled[k];
-    const gate = THRESHOLD_MEANS_REACH ? ct : compiled[Math.max(0, k - 1)];
-    const g = evalTier(gate, mask);
-    if (!g.ok) return k === 0 ? base() : null; // le palier de base ne se refuse pas
-    const r = THRESHOLD_MEANS_REACH ? g : evalTier(ct, mask);
-    return { tier: ct.tier, index: k, cap: Math.max(1, Math.round(r.cap)), money: r.money };
+    if (!atteignable(k, mask)) return null;
+    return k === 0 ? base() : valeur(k, mask);
   };
 
   // attributs complets pour un masque, au palier atteint

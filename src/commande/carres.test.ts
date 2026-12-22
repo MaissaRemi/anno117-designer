@@ -15,8 +15,8 @@ import type { Commande } from "./nomenclature";
 
 const catalog = rawCatalog as unknown as BuildingDef[];
 const lookup = makeLookup(catalog);
-// Patriciens 1498, Equites 1497, Plébéiens 1496, Nobles 1504 ; Boulangerie g3174
-const PATRICIENS = "1498", EQUITES = "1497", PLEBEIENS = "1496", NOBLES = "1504", BOULANGERIE = "g3174";
+// Patriciens 1498, Plébéiens 1496, Nobles 1504 ; Boulangerie g3174
+const PATRICIENS = "1498", PLEBEIENS = "1496", NOBLES = "1504", BOULANGERIE = "g3174";
 
 async function planifier(ile: string, commande: Omit<Commande, "trame" | "routes">) {
   const grid = downscaleGrid(buildIslandGrid(ile)!);
@@ -107,10 +107,10 @@ describe("remplir un carré", () => {
  * posées. Entre parenthèses, ce que pose `ilots.ts` pour la même commande.
  */
 const ILES = [
-  { ile: "roman_island_medium_01", region: "Roman", palier: PATRICIENS, maisons: 450, services: 37, enPate: 10 }, // (46 ; 7 %)
-  { ile: "roman_island_small_06", region: "Roman", palier: PATRICIENS, maisons: 200, services: 22, enPate: 30 }, // (35 pour 165 maisons ; 60 %)
-  { ile: "celtic_island_large_07", region: "Celtic", palier: NOBLES, maisons: 700, services: 53, enPate: 20 }, // (71 ; 25 %)
-  { ile: "roman_island_extralarge_02", region: "Roman", palier: PATRICIENS, maisons: 665, services: 48, enPate: 10 }, // (100 ; 58 %)
+  { ile: "roman_island_medium_01", region: "Roman", palier: PATRICIENS, maisons: 450, services: 37, enPate: 0 }, // (46 ; 7 %)
+  { ile: "roman_island_small_06", region: "Roman", palier: PATRICIENS, maisons: 200, services: 18, enPate: 0 }, // (35 pour 165 maisons ; 60 %)
+  { ile: "celtic_island_large_07", region: "Celtic", palier: NOBLES, maisons: 700, services: 44, enPate: 0 }, // (71 ; 25 %)
+  { ile: "roman_island_extralarge_02", region: "Roman", palier: PATRICIENS, maisons: 665, services: 45, enPate: 0 }, // (100 ; 58 %)
 ];
 
 describe("ville en carrés", () => {
@@ -131,7 +131,7 @@ describe("ville en carrés", () => {
 
   it("deux paliers et une chaîne de pain : ouvriers logés, production raccordée", async () => {
     const p = await planifier("roman_island_medium_01", {
-      region: "Roman", maisons: [{ tierGuid: EQUITES, maisons: 120 }, { tierGuid: PLEBEIENS, maisons: 60 }],
+      region: "Roman", maisons: [{ tierGuid: PATRICIENS, maisons: 120 }, { tierGuid: PLEBEIENS, maisons: 60 }],
       production: [{ defId: BOULANGERIE, count: 2 }], completerProduction: true,
     });
     expect(p.manques).toEqual([]);

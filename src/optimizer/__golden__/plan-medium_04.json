@@ -1,59 +1,60 @@
 {
   "recommande": {
     "palier": "1498",
-    "maisons": 536,
-    "habitants": 19675,
-    "maisonsAuPalier": 446,
+    "maisons": 657,
+    "habitants": 23021,
+    "maisonsAuPalier": 556,
     "paliers": {
-      "1497": 21,
-      "1498": 446,
-      "1499": 69
+      "1497": 77,
+      "1498": 556,
+      "1499": 24
     },
-    "batiments": 603,
-    "routes": 2868,
-    "conduites": 444,
+    "batiments": 730,
+    "routes": 2736,
+    "conduites": 254,
     "champs": 0,
     "eau": {
-      "sources": 4,
-      "utilisee": 140
+      "sources": 2,
+      "utilisee": 90
     },
     "repere": "droit",
     "analyse": {
-      "reseauEnracine": 2868,
+      "reseauEnracine": 2736,
       "batimentsCoupes": 0,
-      "casesCouvertes": 83212,
-      "hachageCouvertures": "5245b686573e887f"
+      "casesCouvertes": 89266,
+      "hachageCouvertures": "9c4a85ee6cb2d1ca"
     },
-    "violations": 1,
-    "hachage": "082ece8e482d8f43"
+    "violations": 0,
+    "hachage": "1a6d0590be58e261"
   },
   "alternatives": [
     {
       "palier": "1498",
-      "maisons": 575,
-      "habitants": 20545,
-      "maisonsAuPalier": 474,
+      "maisons": 628,
+      "habitants": 22264,
+      "maisonsAuPalier": 566,
       "paliers": {
-        "1498": 474,
-        "1499": 101
+        "1497": 36,
+        "1498": 566,
+        "1499": 26
       },
-      "batiments": 639,
-      "routes": 2850,
-      "conduites": 256,
+      "batiments": 702,
+      "routes": 2717,
+      "conduites": 274,
       "champs": 0,
       "eau": {
-        "sources": 3,
-        "utilisee": 120
+        "sources": 2,
+        "utilisee": 115
       },
       "repere": "droit",
       "analyse": {
-        "reseauEnracine": 2850,
+        "reseauEnracine": 2717,
         "batimentsCoupes": 0,
-        "casesCouvertes": 84572,
-        "hachageCouvertures": "098e322289daca3f"
+        "casesCouvertes": 92660,
+        "hachageCouvertures": "6939b1024ea778ef"
       },
-      "violations": 1,
-      "hachage": "44425700b9bec33a"
+      "violations": 0,
+      "hachage": "361192ef349b5b5c"
     }
   ]
 }

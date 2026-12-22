@@ -151,7 +151,7 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `upkeepOf` (const, L248) [5]
 - `tierByGuid` (const, L252) [13]
 - `residentialChain` (function, L271) [3] : Chaîne résidentielle menant au tier-cible : ses ANCÊTRES dans le graphe de montée, du plus bas à la cible.
-- `residentialChainExtended` (function, L305) [7] : CHAÎNE ÉTENDUE — la chaîne résidentielle, plus les LIGNÉES PARALLÈLES du même monde.
+- `residentialChainExtended` (function, L305) [8] : CHAÎNE ÉTENDUE — la chaîne résidentielle, plus les LIGNÉES PARALLÈLES du même monde.
 - `goodName` (const, L321) [12]
 - `priceOf` (const, L325) [6] : Valeur marchande de référence d'un bien (BasePrice), 0 si inconnu.
 - `effectOf` (const, L329) [6] : Effet de zone d'un bâtiment, ou undefined s'il n'en porte pas.
@@ -161,11 +161,11 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `regionOf` (const, L367) [2] : Région d'un bâtiment ("Roman"/"Celtic"/undefined).
 - `pickProducer` (function, L374) [8] : Producteur d'un bien.
 - `pickProducerInWorld` (function, L396) [5] : Producteur CONSTRUCTIBLE dans un monde donné, ou `undefined`.
-### `src/economy/needsModel.ts` — MODÈLE DE PALIER ET DE CAPACITÉ — la mécanique réelle d'Anno 117. Règle du jeu (`Residence7/UpgradeThreshold`, cf. GAME_MECHANICS.md §3, verdict [FIC…
-- `TierReach` (interface, L41) [0]
-- `EvaluatorOptions` (interface, L51) [0]
-- `TierEvaluator` (interface, L59) [0]
-- `compileTierEvaluator` (function, L115) [8] : Compile un évaluateur pour une chaîne résidentielle donnée.
+### `src/economy/needsModel.ts` — MODÈLE DE PALIER ET DE CAPACITÉ — la mécanique réelle d'Anno 117.
+- `TierReach` (interface, L34) [0]
+- `EvaluatorOptions` (interface, L44) [0]
+- `TierEvaluator` (interface, L52) [0]
+- `compileTierEvaluator` (function, L108) [8] : Compile un évaluateur pour une chaîne résidentielle donnée.
 ### `src/economy/resources.ts` — Ressources déclarées d'une île (saisie utilisateur — fertilités par-partie dans le jeu).
 - `ResourceProfile` (interface, L4) [2]
 - `emptyProfile` (const, L9) [1]
@@ -175,14 +175,14 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 ### `src/economy/solve.ts` — Maisons couvertes par défaut par un bâtiment de service (rayon d'influence).
 - `PopTarget` (interface, L6) [0]
 - `SolveOptions` (interface, L11) [1]
-- `TierProfile` (interface, L51) [0]
-- `ExtraDemand` (type, L59) [0] : Demande exogène de biens (GUID -> unités/min), ex: objectif de production.
-- `SolveResult` (interface, L61) [0]
-- `prodRatePerMin` (const, L82) [2]
-- `inputRatePerMin` (const, L87) [1]
-- `TierProfileOptions` (interface, L113) [0]
-- `buildTierProfile` (function, L126) [2] : Besoins RETENUS d'un tier (partagé solveur ↔ planificateur d'île) : - "thresholds" : par catégorie, sous-ensemble coût/…
-- `solve` (function, L188) [7] : Solveur point-fixe : population cible -> besoins (biens) -> bâtiments de production -> main-d'œuvre requise -> populati…
+- `TierProfile` (interface, L46) [0]
+- `ExtraDemand` (type, L54) [0] : Demande exogène de biens (GUID -> unités/min), ex: objectif de production.
+- `SolveResult` (interface, L56) [0]
+- `prodRatePerMin` (const, L77) [2]
+- `inputRatePerMin` (const, L82) [1]
+- `TierProfileOptions` (interface, L108) [0]
+- `buildTierProfile` (function, L118) [0] : Besoins RETENUS d'un tier (partagé solveur ↔ planificateur d'île) : tous, ou les rentables si optimizeNeeds.
+- `solve` (function, L148) [7] : Solveur point-fixe : population cible -> besoins (biens) -> bâtiments de production -> main-d'œuvre requise -> populati…
 ### `src/economy/uniques.ts` — UNICITÉ DES BÂTIMENTS — combien d'exemplaires d'un même `UniqueType` tiennent sur une île.
 - `SHRINE_PERMIT` (const, L23) [2] : Permis d'autel (produit 93771) — celui qui borne les sanctuaires de la divinité tutélaire.
 - `DEFAULT_PERMITS` (const, L39) [2] : PERMIS DÉTENUS par défaut, par GUID.
@@ -388,7 +388,7 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `filtreChemins` (function, L94) [2] : Un filtre qui garde les chemins donnés et tout ce qui est dessous.
 - `enfant` (const, L104) [1]
 - `enfants` (const, L105) [2]
-- `chemin` (const, L106) [22]
+- `chemin` (const, L106) [21]
 - `attribut` (const, L108) [14]
 - `attributs` (const, L109) [22]
 - `entier` (function, L112) [20] : Un entier little-endian signé, de la taille de la donnée (1, 2, 4 ou 8 octets).
@@ -453,10 +453,10 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `groupByRule` (function, L328) [1] : Regroupe des violations par règle, pour l'inventaire.
 ### `src/optimizer/islandPlan.ts` — Choix des services à poser : - "auto" (défaut) : RECHERCHE DE RECETTE — on énumère les sous-ensembles minimaux qui franchissent les seuils du palier,…
 - `IslandPlanRequest` (interface, L34) [8]
-- `ImportGood` (interface, L190) [0]
-- `IslandPlanResult` (interface, L196) [8]
-- `planIsland` (function, L296) [3] : Point d'entrée UNIQUE du plan d'île.
-- `planIslandImport` (function, L547) [18]
+- `ImportGood` (interface, L187) [0]
+- `IslandPlanResult` (interface, L193) [8]
+- `planIsland` (function, L293) [3] : Point d'entrée UNIQUE du plan d'île.
+- `planIslandImport` (function, L541) [18]
 ### `src/optimizer/islandPlanWorker.ts`
 - `IslandPlanMsg` (type, L5) [1]
 ### `src/optimizer/kontor.ts` — COMPTOIR (kontor) — racine du réseau de routes et point d'entrée des marchandises.
@@ -508,8 +508,8 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 ### `src/optimizer/recipes.ts` — CHOIX DE LA RECETTE DE SERVICES.
 - `Recipe` (interface, L40) [0]
 - `landTax` (function, L60) [1] : Taxe foncière d'un service : fraction d'île qu'occupent ses copies quand il pave l'île.
-- `RecipeOptions` (interface, L92) [0]
-- `candidateRecipes` (function, L140) [3] : Recettes candidates pour un palier cible, triées par population ESTIMÉE décroissante.
+- `RecipeOptions` (interface, L69) [0]
+- `candidateRecipes` (function, L124) [3] : Recettes candidates pour un palier cible, triées par population ESTIMÉE décroissante.
 ### `src/optimizer/roadCleanup.ts` — ÉLAGAGE DES CULS-DE-SAC
 - `pruneDeadEnds` (function, L25) [4]
 ### `src/optimizer/runIslandPlan.ts` — Lance le planificateur d'île dans un Web Worker (UI non bloquée).

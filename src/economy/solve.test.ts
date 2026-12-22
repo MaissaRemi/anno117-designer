@@ -1,35 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { economy, pickProducer, priceOf, regionOf, tiers } from "./economy";
-import { buildTierProfile, solve } from "./solve";
+import { solve } from "./solve";
 
 const liberti = tiers.find((t) => /liberti/i.test(t.name)) ?? tiers[0];
-
-describe("buildTierProfile (seuils d'upgrade)", () => {
-  const tier = economy.tiers.find((t) => t.name === "Equites")!;
-
-  it("mode seuils : sous-ensemble atteignant chaque seuil de catégorie", () => {
-    const p = buildTierProfile(tier.guid, { needSelection: "thresholds" });
-    const all = buildTierProfile(tier.guid, { needSelection: "all" });
-    // moins (ou autant) de besoins que le mode complet
-    expect(p.goods.length + p.services.length).toBeLessThanOrEqual(all.goods.length + all.services.length);
-    expect(p.goods.length + p.services.length).toBeGreaterThan(0);
-    // chaque catégorie à seuil atteint son score (SupplyWeight des retenus)
-    const keptGoods = new Set(p.goods.map((g) => g.good));
-    const keptSvc = new Set(p.services.map((s) => s.building));
-    for (const [cat, target] of Object.entries(tier.upgradeThresholds)) {
-      let score = 0;
-      for (const g of tier.goods) if (g.category === cat && keptGoods.has(g.good)) score += g.weight;
-      for (const s of tier.services) if (s.category === cat && keptSvc.has(s.building)) score += s.weight;
-      expect(score, `catégorie ${cat}`).toBeGreaterThanOrEqual(target);
-    }
-  });
-
-  it("capacité = Σ Population des besoins retenus (≤ capacité complète)", () => {
-    const p = buildTierProfile(tier.guid, { needSelection: "thresholds" });
-    expect(p.cap).toBeGreaterThanOrEqual(1);
-    expect(p.cap).toBeLessThanOrEqual(tier.capacityDefault);
-  });
-});
 
 describe("solve (économie)", () => {
   it("loge la population cible et converge", () => {

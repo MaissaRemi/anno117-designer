@@ -1,59 +1,62 @@
 {
   "recommande": {
     "palier": "1498",
-    "maisons": 506,
-    "habitants": 15911,
-    "maisonsAuPalier": 337,
+    "maisons": 490,
+    "habitants": 17102,
+    "maisonsAuPalier": 462,
     "paliers": {
-      "1497": 39,
-      "1498": 337,
-      "1499": 130
+      "1496": 6,
+      "1497": 10,
+      "1498": 462,
+      "1499": 12
     },
-    "batiments": 651,
-    "routes": 3880,
-    "conduites": 402,
+    "batiments": 664,
+    "routes": 4051,
+    "conduites": 560,
     "champs": 0,
     "eau": {
-      "sources": 3,
-      "utilisee": 205
+      "sources": 4,
+      "utilisee": 145
     },
     "repere": "droit",
     "analyse": {
-      "reseauEnracine": 3880,
+      "reseauEnracine": 4051,
       "batimentsCoupes": 0,
-      "casesCouvertes": 125022,
-      "hachageCouvertures": "0e32dd27d4f99ce1"
+      "casesCouvertes": 144975,
+      "hachageCouvertures": "ea742876b29ac219"
     },
     "violations": 0,
-    "hachage": "f8887e393c4deb31"
+    "hachage": "71865b8edd4bf4a0"
   },
   "alternatives": [
     {
       "palier": "1498",
-      "maisons": 601,
-      "habitants": 18890,
-      "maisonsAuPalier": 460,
+      "maisons": 565,
+      "habitants": 19154,
+      "maisonsAuPalier": 464,
       "paliers": {
-        "1498": 460,
-        "1499": 141
+        "1496": 28,
+        "1497": 70,
+        "1498": 464,
+        "1499": 3
       },
-      "batiments": 729,
-      "routes": 3782,
-      "conduites": 192,
+      "batiments": 726,
+      "routes": 4208,
+      "conduites": 188,
       "champs": 0,
       "eau": {
         "sources": 2,
-        "utilisee": 80
+        "utilisee": 30
       },
       "repere": "droit",
       "analyse": {
-        "reseauEnracine": 3782,
+        "reseauEnracine": 4208,
         "batimentsCoupes": 0,
-        "casesCouvertes": 106652,
-        "hachageCouvertures": "c3b7855e32cd6754"
+        "casesCouvertes": 133926,
+        "hachageCouvertures": "19640977992d6c90"
       },
       "violations": 0,
-      "hachage": "249d30b28c58d7af"
+      "hachage": "2d31adf816429dec"
     }
   ]
 }

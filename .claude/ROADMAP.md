@@ -44,7 +44,7 @@ reconstruire en jeu. Données toujours lues dans le jeu ou dans la sauvegarde du
 ## Questions en jeu
 
 Sens de la rotation importée ; source d'aqueduc sur un emplacement inactif ; impôts d'une maison
-de Plébéiens au réglage « Spare » ; zone libre d'un bâtiment côtier ; `UpgradeThreshold` ;
+de Plébéiens au réglage « Spare » ; zone libre d'un bâtiment côtier ;
 consommation par maison ou par habitant ; manque de main-d'œuvre.
 
 ---
