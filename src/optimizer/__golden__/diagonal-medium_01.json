@@ -12,7 +12,7 @@
     },
     "batiments": 670,
     "routes": 2159,
-    "conduites": 345,
+    "conduites": 348,
     "champs": 0,
     "eau": {
       "sources": 5,
@@ -26,23 +26,23 @@
       "hachageCouvertures": "ac34e7f01c4c0668"
     },
     "violations": 3,
-    "hachage": "05267d04fbd996b1"
+    "hachage": "bad2bd1797fdb6b5"
   },
   "alternatives": [
     {
       "palier": "1498",
-      "maisons": 594,
-      "habitants": 22747,
-      "maisonsAuPalier": 515,
+      "maisons": 593,
+      "habitants": 22707,
+      "maisonsAuPalier": 514,
       "paliers": {
         "1496": 8,
         "1497": 13,
-        "1498": 515,
+        "1498": 514,
         "1499": 58
       },
-      "batiments": 684,
+      "batiments": 683,
       "routes": 2187,
-      "conduites": 431,
+      "conduites": 435,
       "champs": 0,
       "eau": {
         "sources": 4,
@@ -56,7 +56,7 @@
         "hachageCouvertures": "60147ca10320a2f2"
       },
       "violations": 3,
-      "hachage": "9f329488a88b07e0"
+      "hachage": "19ca7ead82fd5832"
     },
     {
       "palier": "1498",
@@ -71,7 +71,7 @@
       },
       "batiments": 633,
       "routes": 2173,
-      "conduites": 349,
+      "conduites": 353,
       "champs": 0,
       "eau": {
         "sources": 4,
@@ -85,7 +85,7 @@
         "hachageCouvertures": "e1ab257cd33bec0f"
       },
       "violations": 3,
-      "hachage": "103099e21144c97b"
+      "hachage": "2dd6f2a953f8de23"
     }
   ]
 }

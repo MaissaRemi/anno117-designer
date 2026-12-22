@@ -1,4 +1,4 @@
-# Reprise du projet — état au 12/11/2026
+# Reprise du projet — état au 22/12/2026
 
 Point d'entrée d'une nouvelle session. Le travail se fait sur la branche **`dev`** ; `main` l'a
 reçue le 11/11/2026 (avance rapide, en local). Rien ne se pousse sans l'accord de Rémi.
@@ -228,7 +228,17 @@ Trois chantiers délégués à des agents, chacun mesuré avant d'agir, puis vé
   puisque la pose la tient ; le résultat dit quel budget a manqué (côte, montagne, rivière,
   terre, pose). Monde d'essai : demande de la ville servie 73 → 77 %, affecté posé
   86 → 99,6 %, déficits 74 → 56 u/min en 16 lignes, calcul en 43 s au lieu de 108 s.
-  `VERSION_CALCUL` = 4.
+  `VERSION_CALCUL` = 4 (5 depuis le 22/12).
+
+### Second moteur de ville (22/12/2026)
+
+« Ma commande » propose « Carrés, services d'abord » (`commande/carres.ts`) à côté des îlots.
+Mêmes commandes : 46 → 35 services sur medium_01, 35 → 21 sur small_06 (200 maisons posées au
+lieu de 165), 71 → 49 sur celtic_large_07, 100 → 44 sur extralarge_02. Audit d'ensemble :
+`docs/AUDIT-2026-12-22.md` ; raisons et mesures : `.claude/decisions.md`. Limites : toutes les
+maisons reçoivent tous les services, pas de diagonales, rien d'essayé en jeu. Le monde et l'île
+de production gardent les îlots. Suite prévue : essai en jeu par Rémi, règle de palier,
+diagonales, puis monde.
 
 ## Ce qui reste à faire, par intérêt (12/11/2026)
 
@@ -309,7 +319,9 @@ chargés de produits finis).
 3. **Impôts** : dans Maximilia Maxima (impôts « Spare »), une maison de Plébéiens au complet
    rapporte-t-elle 17 ?
 4. **Bâtiment côtier** : la partie de l'emprise ni quai ni eau accepte-t-elle terre ET eau ?
-5. Anciennes : sens de `UpgradeThreshold`, consommation par maison ou par habitant, effet d'un
+5. **Aqueduc par un coin** : une conduite qui ne touche une citerne ou une source que par un coin
+   la raccorde-t-elle ? Les anciens moteurs le supposent, le nouveau non.
+6. Anciennes : sens de `UpgradeThreshold`, consommation par maison ou par habitant, effet d'un
    manque de main-d'œuvre (`.claude/GAME_MECHANICS.md`, §13).
 
 ## Pièges connus

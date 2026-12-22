@@ -11,7 +11,7 @@
     },
     "batiments": 603,
     "routes": 2868,
-    "conduites": 440,
+    "conduites": 444,
     "champs": 0,
     "eau": {
       "sources": 4,
@@ -25,7 +25,7 @@
       "hachageCouvertures": "5245b686573e887f"
     },
     "violations": 1,
-    "hachage": "89cfd61a2be30712"
+    "hachage": "082ece8e482d8f43"
   },
   "alternatives": [
     {
@@ -39,7 +39,7 @@
       },
       "batiments": 639,
       "routes": 2850,
-      "conduites": 252,
+      "conduites": 256,
       "champs": 0,
       "eau": {
         "sources": 3,
@@ -49,11 +49,11 @@
       "analyse": {
         "reseauEnracine": 2850,
         "batimentsCoupes": 0,
-        "casesCouvertes": 84581,
-        "hachageCouvertures": "0e3a26000191a496"
+        "casesCouvertes": 84572,
+        "hachageCouvertures": "098e322289daca3f"
       },
       "violations": 1,
-      "hachage": "0f50cb6058a016a7"
+      "hachage": "44425700b9bec33a"
     }
   ]
 }

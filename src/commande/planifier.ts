@@ -6,6 +6,7 @@ import { pruneDeadEnds } from "../optimizer/roadCleanup";
 import type { Commande, ImportObjectif, LigneObjectif } from "./nomenclature";
 import type { DispositionOpts, LignePosee, PlanQuartiers } from "./disposition";
 import { disposerQuartiers } from "./ilots";
+import { disposerCarres } from "./carres";
 import { disposerProduction, type PlanProduction } from "./production";
 import { economy, tierByGuid, upkeepOf } from "../economy/economy";
 import { workforceGrant } from "../economy/workforce";
@@ -94,7 +95,13 @@ export function planifierCommande(
 ): PlanCommande {
   // L'objectif de production se borne aux emplacements de l'île : ce qui n'y tient pas s'importe.
   if (commande.objectif?.length && !commande.emplacements) commande = { ...commande, emplacements: compterEmplacements(grid) };
-  const q = disposerQuartiers(grid, commande, catalog, lookup, opts);
+  // La ville en carrés ne se prête pas à toute commande (aucune maison, pas de littoral) : les
+  // îlots prennent alors le relais, et le plan le dit.
+  const enCarres = commande.trame === "carres" ? disposerCarres(grid, commande, catalog, lookup, opts) : null;
+  const q = enCarres ?? disposerQuartiers(grid, commande, catalog, lookup, opts);
+  if (commande.trame === "carres" && !enCarres && commande.maisons.some((l) => l.maisons > 0)) {
+    q.avertissements.push("Aucun plan en carrés trouvé sur cette île : ville disposée en îlots");
+  }
   const W = grid.w;
   const lignesProd = q.nomenclature.lignes
     .filter((l) => l.role === "production")

@@ -16,16 +16,25 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 
 ## src/commande
 
+### `src/commande/carres.ts` — LA VILLE EN CARRÉS : LES SERVICES D'ABORD
+- `disposerCarres` (function, L449) [1] : Pose les quartiers d'une commande en carrés ; null si l'île ou la commande ne s'y prête pas.
+### `src/commande/comptes.ts`
+- `Option` (interface, L15) [2] : Ce que rend une maison habitée au palier `guid`.
+- `evaluateurDeMaison` (function, L25) [2] : Une option par palier DEMANDÉ, d'après les services qui couvrent la maison ; chacune jugée dans sa propre lignée : en A…
+- `compterVille` (function, L52) [2] : Comptes de la ville posée : `attribution` donne l'option de chaque maison, par `uid`.
+### `src/commande/couvrir.ts` — COUVRIR LES MAISONS D'UN SERVICE AU MOINDRE COÛT : quelles positions retenir parmi les candidates.
+- `Candidat` (interface, L7) [2]
+- `couvrirAuMoindreCout` (function, L22) [1]
 ### `src/commande/disposition.ts` — DISPOSER UNE COMMANDE — TYPES ET OUTILS COMMUNS
-- `DispositionOpts` (interface, L18) [3]
+- `DispositionOpts` (interface, L18) [4]
 - `LignePosee` (interface, L31) [3]
-- `PlanQuartiers` (interface, L39) [2]
+- `PlanQuartiers` (interface, L39) [3]
 - `distancesDeCroissance` (function, L125) [2] : Distance OCTILE le long de la terre depuis des graines (10 en ligne droite, 14 en diagonale, la diagonale n'étant permi…
 ### `src/commande/ilots.ts` — LES ÎLOTS : UNE VILLE QUI SE LIT
-- `ILOT` (const, L44) [0]
-- `besoinEnIlots` (function, L86) [1] : Îlots à fusionner (k colonnes × m rangées) pour loger ce bâtiment, et l'orientation.
-- `routeVersReseau` (function, L178) [1] : Plus court chemin de route du périmètre d'une emprise (sans les coins : l'accès est orthogonal) jusqu'au réseau, par de…
-- `disposerQuartiers` (function, L266) [2] : Pose les quartiers d'une commande en îlots, sur une île (grille TUILE, celle des moteurs).
+- `ILOT` (const, L42) [0]
+- `besoinEnIlots` (function, L84) [1] : Îlots à fusionner (k colonnes × m rangées) pour loger ce bâtiment, et l'orientation.
+- `routeVersReseau` (function, L176) [2] : Plus court chemin de route du périmètre d'une emprise (sans les coins : l'accès est orthogonal) jusqu'au réseau, par de…
+- `disposerQuartiers` (function, L264) [2] : Pose les quartiers d'une commande en îlots, sur une île (grille TUILE, celle des moteurs).
 ### `src/commande/maximum.ts` — PRODUIRE LE MAXIMUM
 - `tenue` (const, L29) [6] : Part de l'objectif posée, sur le bien le moins bien tenu.
 - `planifierMaximum` (function, L32) [2]
@@ -33,24 +42,24 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `SURFACE_PAR_MAISON` (const, L33) [1] : Surface urbaine par maison, routes et services compris.
 - `LigneMaisons` (interface, L39) [1]
 - `ChoixServices` (type, L44) [1]
-- `Commande` (interface, L46) [16]
-- `LigneObjectif` (interface, L116) [1] : Un bien de l'objectif : demandé, et ce que l'île en produit (le reste est importé).
-- `ImportObjectif` (interface, L125) [1]
-- `RoleLigne` (type, L132) [0]
-- `LigneNomenclature` (interface, L134) [0]
-- `Nomenclature` (interface, L145) [3]
-- `copiesPourCouvrir` (function, L170) [2] : Copies d'un service à portée-rue pour couvrir une zone : pavage en diamants L1 de rayon effectif `portée − pas du peign…
-- `nomenclature` (function, L182) [21] : La nomenclature d'une commande.
+- `Commande` (interface, L46) [18]
+- `LigneObjectif` (interface, L118) [1] : Un bien de l'objectif : demandé, et ce que l'île en produit (le reste est importé).
+- `ImportObjectif` (interface, L127) [1]
+- `RoleLigne` (type, L134) [0]
+- `LigneNomenclature` (interface, L136) [0]
+- `Nomenclature` (interface, L147) [4]
+- `copiesPourCouvrir` (function, L172) [2] : Copies d'un service à portée-rue pour couvrir une zone : pavage en diamants L1 de rayon effectif `portée − pas du peign…
+- `nomenclature` (function, L184) [24] : La nomenclature d'une commande.
 ### `src/commande/planifier.ts`
-- `MainOeuvre` (interface, L19) [0]
-- `mainOeuvrePosee` (function, L27) [1] : La main-d'œuvre du plan POSÉ, par palier : ce que réclament les bâtiments posés, ce qu'offrent les maisons posées et le…
-- `ObjectifPose` (interface, L53) [0] : Un bien de l'objectif, et le débit que le plan POSÉ en tire.
-- `Argent` (interface, L58) [9]
-- `PlanCommande` (interface, L60) [1]
-- `compterEmplacements` (function, L82) [0] : Emplacements de terrain de l'île, par type.
-- `planifierCommande` (function, L88) [9]
-- `ResultatCommande` (interface, L188) [6] : Ce qui traverse la frontière du worker : le plan à poser et le rapport, sans les masques de grille (zone, île) qui pèse…
-- `resumer` (function, L211) [3]
+- `MainOeuvre` (interface, L20) [0]
+- `mainOeuvrePosee` (function, L28) [1] : La main-d'œuvre du plan POSÉ, par palier : ce que réclament les bâtiments posés, ce qu'offrent les maisons posées et le…
+- `ObjectifPose` (interface, L54) [0] : Un bien de l'objectif, et le débit que le plan POSÉ en tire.
+- `Argent` (interface, L59) [9]
+- `PlanCommande` (interface, L61) [1]
+- `compterEmplacements` (function, L83) [0] : Emplacements de terrain de l'île, par type.
+- `planifierCommande` (function, L89) [10]
+- `ResultatCommande` (interface, L195) [6] : Ce qui traverse la frontière du worker : le plan à poser et le rapport, sans les masques de grille (zone, île) qui pèse…
+- `resumer` (function, L218) [3]
 ### `src/commande/planifierWorker.ts`
 - `CommandeRequete` (interface, L9) [2]
 - `CommandeMsg` (type, L17) [1]
@@ -60,13 +69,17 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `lotsDeProduction` (function, L90) [1] : Lots de production : les lignes qui échangent des biens restent ensemble.
 - `couper` (function, L116) [2] : Coupe un lot en deux DEMI-CHAÎNES : la moitié de chaque ligne de part et d'autre.
 - `disposerProduction` (function, L135) [1] : Pose la production d'une commande sur l'île, autour d'une ville déjà posée.
+### `src/commande/remplissage.ts` — REMPLIR UN CARRÉ DE 9 × 9 : le plus de maisons 3 × 3 contre une rue, au choix avec une voie d'accès qui entre depuis le bord.
+- `COTE` (const, L6) [1]
+- `Remplissage` (interface, L9) [1]
+- `remplirCarre` (function, L27) [2] : @param libre 81 cases du carré, 1 = constructible et libre @param rue 11 × 11 cases, le carré et sa bordure, 1 = rue
 ### `src/commande/runPlanifier.ts` — Lance la planification d'une commande dans un Web Worker (interface non bloquée).
 - `runPlanifier` (function, L5) [3]
 
 ## src/data
 
 ### `src/data/islandGrid.ts` — Construit la grille VIVANTE ½-tuile (cellsPerTile=2) d'une île à partir de son id.
-- `buildIslandGrid` (function, L7) [30]
+- `buildIslandGrid` (function, L7) [31]
 ### `src/data/islands.ts` — Décode le masque RLE en tableau de booléens (longueur w*h).
 - `Island` (interface, L3) [2]
 - `islands` (const, L12) [34]
@@ -85,9 +98,9 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `riversOf` (function, L58) [2] : Cases rivière (boolean[w*h]) d'une île, ou undefined si aucune.
 - `ZonesIle` (interface, L65) [0] : Zones constructibles d'une île selon le jeu, repère de l'image ; undefined si absentes.
 - `zonesOf` (function, L73) [2] : LE JEU DIT LUI-MÊME OÙ L'ON BÂTIT (AreaIDs × Water dans le gamedata de l'île) : terre constructible, bande d'eau côtièr…
-- `hasHeights` (function, L81) [8] : Vrai si l'île a des hauteurs extraites (le décodage peut malgré tout échouer côté navigateur).
+- `hasHeights` (function, L81) [9] : Vrai si l'île a des hauteurs extraites (le décodage peut malgré tout échouer côté navigateur).
 - `slotsOf` (function, L86) [1] : Slots posables (montagne/rivière/marais — les blockers sont ignorés), repère de l'image.
-- `heightsOf` (function, L100) [9]
+- `heightsOf` (function, L100) [10]
 
 ## src/economy
 
@@ -126,17 +139,17 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 ### `src/economy/economy.ts`
 - `TierGood` (interface, L3) [0]
 - `TierService` (interface, L15) [0]
-- `Tier` (interface, L25) [10]
+- `Tier` (interface, L25) [11]
 - `BProd` (interface, L53) [1]
 - `ResolvedEffect` (interface, L74) [0] : Un effet, tel que résolu depuis les assets du jeu.
 - `Patron` (interface, L132) [6] : DIVINITÉ TUTÉLAIRE — une par île, choisie par le joueur.
 - `BuildingEffect` (interface, L150) [0]
 - `CityStatusStep` (interface, L181) [0] : PALIER DE RANG DE CITÉ (`EconomyFeature7/CityStatusFeature`).
 - `chainFertilities` (function, L228) [3] : Fertilités/gisements requis par la chaîne de production d'un bien (récursif).
-- `economy` (const, L245) [69]
-- `tiers` (const, L247) [42]
+- `economy` (const, L245) [71]
+- `tiers` (const, L247) [44]
 - `upkeepOf` (const, L248) [5]
-- `tierByGuid` (const, L252) [11]
+- `tierByGuid` (const, L252) [13]
 - `residentialChain` (function, L271) [3] : Chaîne résidentielle menant au tier-cible : ses ANCÊTRES dans le graphe de montée, du plus bas à la cible.
 - `residentialChainExtended` (function, L305) [7] : CHAÎNE ÉTENDUE — la chaîne résidentielle, plus les LIGNÉES PARALLÈLES du même monde.
 - `goodName` (const, L321) [12]
@@ -186,13 +199,13 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 ### `src/engine/geometry.ts`
 - `isDiagonal` (const, L11) [1] : Rotation diagonale (diamant) ?
 - `gridScale` (const, L14) [6] : Cellules par tuile d'une grille (½-tuile = 2 ; tuile/optimiseur = 1 par défaut).
-- `footprintSize` (function, L17) [20] : Dimensions effectives après rotation, EN CELLULES (def.size ×scale).
+- `footprintSize` (function, L17) [22] : Dimensions effectives après rotation, EN CELLULES (def.size ×scale).
 - `partieEauPosee` (function, L32) [5] : Partie dans l'eau d'un bâtiment côtier posé avec `rot`, en cases relatives à son coin (même échelle que l'emprise), ou…
 - `partieQuaiPosee` (function, L39) [1] : Le quai d'un bâtiment côtier posé avec `rot` (cf.
 - `footprintCells` (function, L59) [9] : Liste des cases occupées (EN CELLULES) par un bâtiment posé en (x,y).
 - `inBounds` (const, L88) [1]
 - `cellIndex` (const, L91) [1]
-- `routeSeule` (const, L99) [6] : Une ROUTE peut-elle passer sur la case `c` alors qu'aucun bâtiment ne le peut ?
+- `routeSeule` (const, L99) [8] : Une ROUTE peut-elle passer sur la case `c` alors qu'aucun bâtiment ne le peut ?
 - `isUsable` (const, L101) [2]
 - `isWater` (const, L105) [2] : Case d'eau (mer) ?
 - `isBuildable` (const, L113) [2] : Case constructible pour un bâtiment selon son terrain de pose.
@@ -226,31 +239,31 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `routesAuContact` (function, L227) [4] : Les routes au contact de la case de bâtiment `id` : ses points de départ.
 - `noeudsLies` (function, L241) [2] : ARÊTES DU GRAPHE : tous les nœuds (route ou non) liés au nœud `id` s'ils portaient une route.
 - `noeudsLiesDuReseau` (function, L261) [1] : `noeudsLies`, sans les losanges candidats quand le réseau n'en porte aucun : pour les tracés droits qui explorent le te…
-- `voisins` (function, L271) [9] : Les routes voisines de la route `id` dans le graphe.
+- `voisins` (function, L271) [10] : Les routes voisines de la route `id` dans le graphe.
 - `losangeSur` (function, L303) [3] : Le premier losange de route qui recouvre la case droite `c`, ou −1.
 - `casesAuContact` (function, L317) [5] : Les cases droites au contact du nœud `id` : celles qu'une route atteinte sert, puisqu'un bâtiment droit qui en occupe u…
 - `casesSousLosange` (function, L327) [2] : Les 4 cases droites dont le losange (X, Y) couvre la moitié.
-- `degre` (function, L332) [2] : Nombre de routes voisines.
+- `degre` (function, L332) [3] : Nombre de routes voisines.
 - `COUT_LOSANGE` (const, L341) [0] : Longueur d'un losange de route : la portée est une longueur de trajet.
 - `coutDe` (const, L343) [1] : Coût d'un nœud de route dans un trajet : 1 pour une case droite, √2 pour un losange.
 - `Parcours` (interface, L353) [1] : Un parcours réutilisable : `dist` (−1 non atteint ; sinon la longueur du trajet, source comprise : 1 pour une source dr…
 - `creerParcours` (function, L359) [5]
-- `parcourir` (function, L374) [5] : PORTÉE le long des routes : les nœuds dont le trajet depuis une source, source comprise, ne dépasse pas `budget` (1 par…
+- `parcourir` (function, L374) [6] : PORTÉE le long des routes : les nœuds dont le trajet depuis une source, source comprise, ne dépasse pas `budget` (1 par…
 - `FileDeNoeuds` (class, L419) [1] : File de priorité (tas binaire) sur (longueur, ordre d'arrivée).
 ### `src/engine/roads.ts` — LE TYPE DE ROUTE ALLONGE LA PORTÉE DES SERVICES
 - `RoadType` (type, L20) [15]
 - `ROAD_TYPES` (const, L22) [1]
 - `DEFAULT_ROAD_TYPE` (const, L28) [1]
 - `roadFactor` (const, L30) [1]
-- `planningRange` (function, L39) [11] : Portée de PLANIFICATION d'un bâtiment, en cases de route du type donné.
+- `planningRange` (function, L39) [13] : Portée de PLANIFICATION d'un bâtiment, en cases de route du type donné.
 - `porteeDeTrajet` (function, L49) [2] : Portée en LONGUEUR de trajet, sans arrondi : pour un réseau qui mêle cases droites (1) et losanges diagonaux (√2, cf.
 ### `src/engine/rules.ts`
-- `DefLookup` (type, L37) [25]
-- `makeLookup` (function, L71) [45]
+- `DefLookup` (type, L37) [26]
+- `makeLookup` (function, L71) [46]
 - `canPlace` (function, L103) [3] : Peut-on poser `def` en (x,y,rot) ?
 - `terrainConvient` (function, L133) [6] : Le terrain convient-il à `def` posé en (x, y) ?
-- `rootedRoadSet` (function, L160) [13] : Ensemble des cases de route reliées à un comptoir (roadRoot), via BFS sur le réseau (4-connexité).
-- `roadConnected` (function, L220) [10] : Le bâtiment touche-t-il une route reliée au comptoir ?
+- `rootedRoadSet` (function, L160) [15] : Ensemble des cases de route reliées à un comptoir (roadRoot), via BFS sur le réseau (4-connexité).
+- `roadConnected` (function, L220) [12] : Le bâtiment touche-t-il une route reliée au comptoir ?
 - `FieldResult` (interface, L250) [0]
 - `validateFields` (function, L259) [6] : Valide le champ d'un bâtiment : assez de cases, connectées, touchant le bâtiment.
 - `computeRadiusCoverage` (function, L421) [8] : Cases couvertes par le rayon de chaque bâtiment d'influence.
@@ -267,7 +280,7 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `estEntrepot` (const, L19) [3] : Un entrepôt, de l'un ou l'autre monde.
 - `pickWarehouseDef` (function, L21) [3]
 ### `src/model/factories.ts` — Identifiant unique court (suffisant côté client).
-- `uid` (function, L5) [43]
+- `uid` (function, L5) [45]
 - `makeGrid` (function, L10) [10]
 - `emptyLayout` (function, L19) [4] : Layout vide pour l'éditeur : grille ½-tuile (cellsPerTile=2) afin que la construction 45° soit possible d'emblée (cf.
 - `resizeGridShape` (function, L28) [2] : Redimensionne une grille en PRÉSERVANT le terrain : re-clippe les masques par-case (usable/water/rivers) et filtre les…
@@ -287,15 +300,15 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `FieldSpec` (interface, L14) [0]
 - `ProductionGood` (interface, L19) [0]
 - `ProductionSpec` (interface, L24) [0]
-- `BuildingDef` (interface, L31) [82] : Définition catalogue : gabarit réutilisable d'un type de bâtiment.
-- `PlacedBuilding` (interface, L84) [23] : Instance d'un bâtiment posé sur la grille.
+- `BuildingDef` (interface, L31) [85] : Définition catalogue : gabarit réutilisable d'un type de bâtiment.
+- `PlacedBuilding` (interface, L84) [25] : Instance d'un bâtiment posé sur la grille.
 - `FieldTile` (interface, L93) [5]
 - `AIRE_LIBRE` (const, L105) [5] : `fieldType` d'une case d'AIRE LIBRE : la terre qu'un bûcheron ou un rucher (`freeArea`) doit garder nue autour de lui.
-- `RoadTile` (interface, L107) [14]
-- `AqueductTile` (interface, L119) [3] : Tuile de conduite d'aqueduc (réseau d'eau, distinct des routes).
+- `RoadTile` (interface, L107) [15]
+- `AqueductTile` (interface, L119) [4] : Tuile de conduite d'aqueduc (réseau d'eau, distinct des routes).
 - `GridSlot` (interface, L126) [0] : Slot de ressource du terrain (montagne/rivière/marais) — extrait du jeu.
-- `GridShape` (interface, L135) [39] : Grille de forme libre : masque des cases utilisables.
-- `Layout` (interface, L150) [27]
+- `GridShape` (interface, L135) [40] : Grille de forme libre : masque des cases utilisables.
+- `Layout` (interface, L150) [29]
 - `Catalog` (type, L161) [10] : Catalogue persistant des définitions de bâtiments.
 - `Cell` (interface, L163) [2]
 
@@ -375,7 +388,7 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `filtreChemins` (function, L94) [2] : Un filtre qui garde les chemins donnés et tout ce qui est dessous.
 - `enfant` (const, L104) [1]
 - `enfants` (const, L105) [2]
-- `chemin` (const, L106) [21]
+- `chemin` (const, L106) [22]
 - `attribut` (const, L108) [14]
 - `attributs` (const, L109) [22]
 - `entier` (function, L112) [20] : Un entier little-endian signé, de la taille de la donnée (1, 2, 4 ou 8 octets).
@@ -427,7 +440,7 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `facadeDe` (function, L67) [2] : FAÇADE d'une pose : la rangée de cases le long du grand côté qui donne sur le plus de terre constructible.
 ### `src/optimizer/halfTileAdapter.ts` — Adaptateur ½-tuile ⇄ tuile pour l'optimiseur.
 - `gridWithObstacles` (function, L22) [4] : Marque l'emprise des bâtiments donnés comme NON constructible (obstacle) sur une copie de la grille.
-- `downscaleGrid` (function, L44) [29] : Inverse de upscale2x : ½-tuile → tuile (coin haut-gauche de chaque bloc 2×2).
+- `downscaleGrid` (function, L44) [30] : Inverse de upscale2x : ½-tuile → tuile (coin haut-gauche de chaque bloc 2×2).
 - `upscaleBuildings` (function, L75) [1] : Bâtiments tuile → ½-tuile : position ×2 (l'emprise re-double via cellsPerTile=2).
 - `upscaleTiles` (function, L80) [1] : Tuiles (route/champ/aqueduc) tuile → ½-tuile : 1 tuile → bloc 2×2 (route large 1 tuile).
 - `scaleResultToHalfTile` (function, L91) [4] : Reprojette un résultat de plan d'île (tuile) en ½-tuiles si la grille d'origine l'était.
@@ -447,10 +460,10 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 ### `src/optimizer/islandPlanWorker.ts`
 - `IslandPlanMsg` (type, L5) [1]
 ### `src/optimizer/kontor.ts` — COMPTOIR (kontor) — racine du réseau de routes et point d'entrée des marchandises.
-- `pickKontorDef` (function, L38) [4] : Comptoir canonique du catalogue.
+- `pickKontorDef` (function, L38) [5] : Comptoir canonique du catalogue.
 - `KontorReservation` (interface, L52) [0]
-- `reserveKontor` (function, L70) [5] : Réserve une emprise de comptoir sur la CÔTE : toutes les cases sur la terre, au moins une case du périmètre sur la mer.
-- `keepMainLandmass` (function, L236) [4]
+- `reserveKontor` (function, L70) [6] : Réserve une emprise de comptoir sur la CÔTE : toutes les cases sur la terre, au moins une case du périmètre sur la mer.
+- `keepMainLandmass` (function, L236) [5]
 - `KontorPlacement` (interface, L290) [0]
 - `connectKontor` (function, L304) [4] : Pose le comptoir réservé et le raccorde au réseau routier produit par le moteur.
 - `repairRoadConnectivity` (function, L443) [2] : RÉPARATION DE CONNEXITÉ du réseau routier.
@@ -468,7 +481,7 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `trianglesDuCoin` (function, L23) [3] : Les 8 triangles d'une case diagonale centrée sur le coin (X, Y) de la grille droite.
 - `trianglesDeCase` (const, L37) [1] : Les 4 triangles d'une case droite.
 - `Occupation` (interface, L41) [0] : Ce qui occupe un triangle : -1 libre, sinon l'indice de l'objet (bâtiment ou route).
-- `occupation` (function, L56) [10] : Projette un plan sur le maillage.
+- `occupation` (function, L56) [11] : Projette un plan sur le maillage.
 ### `src/optimizer/planLattice.ts`
 - `LatticeOpts` (interface, L19) [0]
 - `SPINE_STEP` (const, L98) [0] : Espacement des épines verticales du peigne de routes.
@@ -478,11 +491,11 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `planLattice` (function, L183) [14]
 ### `src/optimizer/planQuality.ts` — QUALITÉ D'UN PLAN : CE QUE LE SOL DEVIENT
 - `PlanRole` (type, L24) [0] : Rôle d'un bâtiment dans le plan, du point de vue de l'usage du sol.
-- `roleOf` (function, L32) [2] : Rôle d'un bâtiment.
+- `roleOf` (function, L32) [3] : Rôle d'un bâtiment.
 - `PlanQuality` (interface, L41) [2]
-- `planQuality` (function, L56) [9] : Mesure l'usage du sol d'un plan.
+- `planQuality` (function, L56) [11] : Mesure l'usage du sol d'un plan.
 - `Regroupement` (interface, L121) [1] : REGROUPEMENT ET ESPACEMENT DES SERVICES
-- `regroupement` (function, L149) [3] : Mesure le regroupement des services d'un plan.
+- `regroupement` (function, L149) [4] : Mesure le regroupement des services d'un plan.
 ### `src/optimizer/plansAuChoix.ts` — PLANS AU CHOIX
 - `PlanComparable` (interface, L19) [1] : Ce qu'un plan doit exposer pour être comparé.
 - `Critere` (type, L28) [1]
@@ -533,9 +546,9 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `WaterConsumerReport` (interface, L61) [1]
 - `WaterPlanResult` (interface, L68) [3]
 - `waterDemandOf` (const, L96) [1] : Unités d'eau qu'un bâtiment prélève sur sa source (0 s'il n'en consomme pas).
-- `needsWater` (const, L99) [3] : Le bâtiment a-t-il besoin du réseau d'eau ?
-- `blockMountains` (function, L109) [5] : Réserve les emplacements de montagne dans une COPIE du masque usable — à donner aux moteurs de placement pour qu'ils n'…
-- `planWater` (function, L142) [4] : Planifie le réseau d'eau pour une disposition donnée : pose les sources sur les slots montagne, trace les conduites en…
+- `needsWater` (const, L99) [5] : Le bâtiment a-t-il besoin du réseau d'eau ?
+- `blockMountains` (function, L109) [6] : Réserve les emplacements de montagne dans une COPIE du masque usable — à donner aux moteurs de placement pour qu'ils n'…
+- `planWater` (function, L142) [5] : Planifie le réseau d'eau pour une disposition donnée : pose les sources sur les slots montagne, trace les conduites en…
 ### `src/optimizer/workforceLedger.ts` — CASCADE DE MAIN-D'ŒUVRE — le grand-livre qui décide quelles maisons deviennent ouvrières.
 - `Conversion` (interface, L32) [0] : Une conversion retenue, pour restitution à l'utilisateur.
 - `SettleResult` (interface, L39) [0]
@@ -617,8 +630,8 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `at` (const, L39) [11] : Contenu d'une case, ou -1 hors limites.
 - `setAt` (const, L42) [5]
 - `fits` (function, L47) [4] : Le rectangle tient-il entièrement dans la boîte, sur des cases libres ?
-- `fill` (function, L55) [40]
-- `count` (function, L60) [32] : Nombre de cases portant une valeur donnée.
+- `fill` (function, L55) [42]
+- `count` (function, L60) [33] : Nombre de cases portant une valeur donnée.
 - `usableArea` (const, L67) [1] : Surface réellement disponible — le dénominateur honnête de l'efficacité.
 ### `src/prodlayout/pack.ts` — LE PLACEUR — glouton, à ordre total, sans une once d'aléa.
 - `Rot0or90` (type, L28) [0]

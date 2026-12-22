@@ -172,6 +172,9 @@ export function planWater(
    * terre libre autour des services.
    */
   deplacer = false,
+  /** Un contact par le seul coin d'une emprise ne raccorde pas. Défaut : admis, comme avant le
+   *  22/12/2026 ; l'exclure partout double les pâtés de « Remplir l'île » sur celtic_large_07. */
+  sansCoins = false,
 ): WaterPlanResult {
   const W = grid.w, H = grid.h, N = W * H;
   const gaps: string[] = [];
@@ -291,7 +294,7 @@ export function planWater(
 
   const perimeter = (fp: FP): number[] => {
     const out: number[] = [];
-    for (let i = -1; i <= fp.w; i++) {
+    for (let i = sansCoins ? 0 : -1; i < fp.w + (sansCoins ? 0 : 1); i++) {
       for (const y of [fp.y - 1, fp.y + fp.h]) {
         const x = fp.x + i;
         if (x >= 0 && y >= 0 && x < W && y < H) out.push(y * W + x);
@@ -384,6 +387,13 @@ export function planWater(
   const prevArr = new Int32Array(N * 4);
   const prevEpoch = new Int32Array(N * 4);
   let epoch = 0;
+  /** La case contre la source fait partie du réseau dès sa pose, mais se dessine quand elle sert. */
+  const dessinees = new Set<number>();
+  const dessinerContact = (c: number) => {
+    if (netDist[c] !== 0 || dessinees.has(c)) return;
+    dessinees.add(c);
+    aqueducts.push({ x: c % W, y: (c / W) | 0 });
+  };
   const connect = (c: { fp: FP; amount: number }): boolean => {
     // terminus jamais sur route : départs = périmètre libre hors-route
     const starts = perimeter(c.fp).filter((p) => (pass(p) && !roadAt[p]) || netDist[p] >= 0);
@@ -391,6 +401,7 @@ export function planWater(
     const touching = starts.find((p) => netDist[p] >= 0 && !roadAt[p]);
     if (touching !== undefined && srcUsed[netSrc[touching]] + c.amount <= WATER_CAPACITY) {
       srcUsed[netSrc[touching]] += c.amount;
+      dessinerContact(touching);
       return true;
     }
     epoch++;
@@ -425,6 +436,7 @@ export function planWater(
             }
             if (climbs) continue; // ce chemin monte trop pour cette source
           }
+          dessinerContact(p);
           // tracer le chemin (nouvelles conduites), dist réseau croissante
           let cur = prevArr[s], d = netDist[p];
           while (cur >= 0) {

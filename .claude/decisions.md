@@ -138,3 +138,27 @@ documents datés de `docs/superpowers/`. Les plus récentes en premier.
   bornent le monde.
 - **Le cliquet de la part posée est à 99, pas 100.** La mesure est 99,6 % : un seuil arrondi
   au-dessus casserait au moindre bruit.
+
+## Second moteur de ville : carrés, services d'abord (22/12/2026)
+
+- **Au choix, à côté des îlots** (`Commande.trame`, `commande/carres.ts`), défaut inchangé : le
+  monde et l'île de production gardent `ilots.ts` tant que Rémi n'a pas reconstruit un morceau de
+  ville en jeu. S'il tient, il remplace l'ancien.
+- **Les services se posent avant les maisons, au moins de copies possible** (`couvrir.ts`).
+  Raison : à maisons et rues fixées, presque aucune copie n'est retirable ; les doublons viennent
+  de la forme de la ville. Même commande, route pavée, hauteurs comprises :
+
+  | Île | Maisons | Services, îlots → carrés | En pâté |
+  |---|---|---|---|
+  | medium_01 | 450 | 46 → 35 | 7 → 9 % |
+  | small_06 | 165 → 200 posées sur 200 | 35 → 21 | 60 → 29 % |
+  | celtic_large_07 | 700 | 71 → 49 | 25 → 10 % |
+  | extralarge_02 | 665 | 100 → 44 | 58 → 0 % |
+
+- **Nombre d'essais fixe, pas un budget de temps** : une même commande donne le même plan sur
+  toute machine. De 12 essais (grande ville) à 60 (petite), 10 à 30 s.
+- **La case de conduite contre la source est dessinée** (`waterPlan.ts`, tous les moteurs) : elle
+  manquait dans tous les plans, et une maison s'y posait parfois. Références recapturées.
+- **Le contact d'une conduite par un COIN** reste admis dans les anciens moteurs, refusé dans le
+  nouveau. L'interdire partout fait passer celtic_large_07 (« Remplir l'île ») de 29 à 52 % de
+  services en pâté : à trancher après vérification en jeu.

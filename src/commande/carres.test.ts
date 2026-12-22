@@ -1,0 +1,152 @@
+import { describe, expect, it } from "vitest";
+import rawCatalog from "../data/catalog.generated.json";
+import type { BuildingDef, Layout } from "../model/types";
+import { buildIslandGrid } from "../data/islandGrid";
+import { hasHeights, heightsOf } from "../data/terrain";
+import { downscaleGrid } from "../optimizer/halfTileAdapter";
+import { regroupement, roleOf } from "../optimizer/planQuality";
+import { needsWater } from "../optimizer/waterPlan";
+import { makeLookup, roadConnected, rootedRoadSet } from "../engine/rules";
+import { footprintSize, routeSeule } from "../engine/geometry";
+import { planningRange } from "../engine/roads";
+import { planifierCommande } from "./planifier";
+import { remplirCarre } from "./remplissage";
+import type { Commande } from "./nomenclature";
+
+const catalog = rawCatalog as unknown as BuildingDef[];
+const lookup = makeLookup(catalog);
+// Patriciens 1498, Equites 1497, Plébéiens 1496, Nobles 1504 ; Boulangerie g3174
+const PATRICIENS = "1498", EQUITES = "1497", PLEBEIENS = "1496", NOBLES = "1504", BOULANGERIE = "g3174";
+
+async function planifier(ile: string, commande: Omit<Commande, "trame" | "routes">) {
+  const grid = downscaleGrid(buildIslandGrid(ile)!);
+  const heights = hasHeights(ile) ? await heightsOf(ile) : undefined;
+  return planifierCommande(grid, { ...commande, trame: "carres", routes: "pavee" }, catalog, lookup, { heights: heights ?? undefined });
+}
+
+/** Contrôle indépendant du moteur : tout est recalculé depuis le plan rendu. */
+function controler(l: Layout) {
+  const W = l.grid.w;
+  const pris = new Set<number>();
+  const fautes = { chevauchements: 0, horsTerre: 0, malServies: 0, isolees: 0, sansEau: 0, coupes: [] as string[] };
+  const prendre = (c: number) => { if (pris.has(c)) fautes.chevauchements++; pris.add(c); };
+  const cases = (b: Layout["buildings"][number]) => {
+    const { w, h } = footprintSize(lookup(b.defId)!, b.rotation);
+    return Array.from({ length: w * h }, (_, k) => (b.y + Math.floor(k / w)) * W + b.x + (k % w));
+  };
+  const autour = (b: Layout["buildings"][number]) => cases(b).flatMap((c) => [c - 1, c + 1, c - W, c + W]);
+  for (const b of l.buildings) {
+    const d = lookup(b.defId)!;
+    const surTerre = roleOf(d) === "residence" || roleOf(d) === "service";
+    for (const c of cases(b)) { prendre(c); if (surTerre && !l.grid.usable[c]) fautes.horsTerre++; }
+  }
+  const rues = new Set(l.roads.map((r) => r.y * W + r.x));
+  for (const c of rues) { prendre(c); if (!l.grid.usable[c] && !routeSeule(l.grid, c) && !l.grid.relief?.[c]) fautes.horsTerre++; }
+  for (const f of l.fields) prendre(f.y * W + f.x);
+  // une conduite croise une rue, elle ne traverse aucun bâtiment
+  const conduites = new Set((l.aqueducts ?? []).map((a) => a.y * W + a.x));
+  for (const c of conduites) if (!rues.has(c)) prendre(c);
+
+  const { set } = rootedRoadSet(l, lookup);
+  fautes.coupes = l.buildings.filter((b) => !roadConnected(l, lookup, b, set)).map((b) => lookup(b.defId)!.name);
+
+  // chaque consommateur d'eau rejoint une source par des conduites qui se touchent
+  const mouillees = new Set<number>();
+  const file = l.buildings.filter((b) => lookup(b.defId)!.template === "AqueductProducerSlot").flatMap(autour).filter((c) => conduites.has(c));
+  while (file.length) { const c = file.pop()!; if (mouillees.has(c)) continue; mouillees.add(c); for (const n of [c - 1, c + 1, c - W, c + W]) if (conduites.has(n)) file.push(n); }
+  fautes.sansEau = l.buildings.filter((b) => needsWater(lookup(b.defId)!) && !autour(b).some((c) => mouillees.has(c))).length;
+
+  const maisons = l.buildings.filter((b) => roleOf(lookup(b.defId)!) === "residence");
+  const parType = new Map<string, Set<number>>();
+  for (const b of l.buildings) {
+    const d = lookup(b.defId)!;
+    if (roleOf(d) !== "service") continue;
+    const portee = planningRange(d, "pavee");
+    const vues = parType.get(d.id) ?? new Set<number>();
+    parType.set(d.id, vues);
+    let front = [...new Set(autour(b).filter((c) => rues.has(c)))];
+    const vu = new Set(front);
+    for (let pas = 1; front.length && pas <= portee; pas++) {
+      const suite: number[] = [];
+      for (const c of front) { vues.add(c); for (const n of [c - 1, c + 1, c - W, c + W]) if (rues.has(n) && !vu.has(n)) { vu.add(n); suite.push(n); } }
+      front = suite;
+    }
+  }
+  const casesMaisons = new Set(maisons.flatMap(cases));
+  for (const m of maisons) {
+    const a = autour(m), soi = new Set(cases(m));
+    if (![...parType.values()].every((v) => a.some((c) => v.has(c)))) fautes.malServies++;
+    if (!a.some((c) => casesMaisons.has(c) && !soi.has(c))) fautes.isolees++;
+  }
+  return fautes;
+}
+const SAIN = { chevauchements: 0, horsTerre: 0, malServies: 0, isolees: 0, sansEau: 0, coupes: [] };
+
+describe("remplir un carré", () => {
+  const rue = new Uint8Array(121).map((_, k) => (k % 11 === 0 || k % 11 === 10 || k < 11 || k >= 110 ? 1 : 0));
+  it("huit maisons autour d'une cour, sans voie d'accès", () => {
+    const r = remplirCarre(new Uint8Array(81).fill(1), rue);
+    expect(r.maisons).toHaveLength(8);
+    expect(r.voie).toHaveLength(0);
+  });
+  it("un service au milieu d'un côté : huit maisons encore, une voie mène à celle du centre", () => {
+    // un puits de 2 × 2 dans le creux, la troisième colonne laisse passer la voie
+    const libre = new Uint8Array(81).fill(1);
+    for (const c of [3, 4, 12, 13]) libre[c] = 0;
+    const r = remplirCarre(libre, rue);
+    expect(r.maisons).toHaveLength(8);
+    expect(r.voie.length).toBeGreaterThan(0);
+  });
+  it("sans rue, aucune maison", () => {
+    expect(remplirCarre(new Uint8Array(81).fill(1), new Uint8Array(121)).maisons).toHaveLength(0);
+  });
+});
+
+/**
+ * Cliquet (exigences E1, E2, E3) : services au plus, part en pâté au plus, toutes les maisons
+ * posées. Entre parenthèses, ce que pose `ilots.ts` pour la même commande.
+ */
+const ILES = [
+  { ile: "roman_island_medium_01", region: "Roman", palier: PATRICIENS, maisons: 450, services: 37, enPate: 10 }, // (46 ; 7 %)
+  { ile: "roman_island_small_06", region: "Roman", palier: PATRICIENS, maisons: 200, services: 22, enPate: 30 }, // (35 pour 165 maisons ; 60 %)
+  { ile: "celtic_island_large_07", region: "Celtic", palier: NOBLES, maisons: 700, services: 53, enPate: 20 }, // (71 ; 25 %)
+  { ile: "roman_island_extralarge_02", region: "Roman", palier: PATRICIENS, maisons: 665, services: 48, enPate: 10 }, // (100 ; 58 %)
+];
+
+describe("ville en carrés", () => {
+  for (const c of ILES) {
+    it(`${c.ile} : ${c.maisons} maisons, au plus ${c.services} services`, async () => {
+      const debut = Date.now();
+      const p = await planifier(c.ile, { region: c.region, maisons: [{ tierGuid: c.palier, maisons: c.maisons }] });
+      const r = regroupement(p.layout, lookup, "pavee");
+      const logees = p.lignes.find((l) => l.role === "residence")!.pose;
+      console.log(c.ile, `${logees}/${c.maisons} maisons`, `${r.services} services`, `${r.enPate} % en pâté`, `espacement ${r.espacement}`, `${Date.now() - debut} ms`, p.manques.join(" ; "));
+      expect(controler(p.layout)).toEqual(SAIN);
+      expect(p.manques).toEqual([]);
+      expect(logees).toBe(c.maisons);
+      expect(r.services).toBeLessThanOrEqual(c.services);
+      expect(r.enPate).toBeLessThanOrEqual(c.enPate);
+    }, 120_000);
+  }
+
+  it("deux paliers et une chaîne de pain : ouvriers logés, production raccordée", async () => {
+    const p = await planifier("roman_island_medium_01", {
+      region: "Roman", maisons: [{ tierGuid: EQUITES, maisons: 120 }, { tierGuid: PLEBEIENS, maisons: 60 }],
+      production: [{ defId: BOULANGERIE, count: 2 }], completerProduction: true,
+    });
+    expect(p.manques).toEqual([]);
+    expect(controler(p.layout)).toEqual(SAIN);
+    for (const l of p.lignes) if (l.role === "residence" || l.role === "ouvriers" || l.role === "production") expect(l.pose, l.nom).toBe(l.demande);
+  }, 120_000);
+
+  it("une même commande donne le même plan", async () => {
+    const c = { region: "Roman", maisons: [{ tierGuid: PLEBEIENS, maisons: 60 }] };
+    const lire = (l: Layout) => l.buildings.map((b) => `${b.defId} ${b.x} ${b.y}`);
+    expect(lire((await planifier("roman_island_small_06", c)).layout)).toEqual(lire((await planifier("roman_island_small_06", c)).layout));
+  }, 120_000);
+
+  it("sans maison, les îlots prennent le relais", async () => {
+    const p = await planifier("roman_island_medium_01", { region: "Roman", maisons: [], production: [{ defId: BOULANGERIE, count: 1 }], completerProduction: true });
+    expect(p.lignes.find((l) => l.defId === BOULANGERIE)?.pose).toBe(1);
+  }, 120_000);
+});

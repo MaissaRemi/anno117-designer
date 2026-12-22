@@ -70,6 +70,8 @@ export interface Commande {
   mainOeuvre?: "loger" | "signaler";
   /** Type des routes des quartiers : allonge les portées, donc réduit les copies. Défaut terre. */
   routes?: RoadType;
+  /** Moteur de la ville : `ilots` (défaut, `ilots.ts`) ou `carres`, services d'abord (`carres.ts`). */
+  trame?: "ilots" | "carres";
   /** Terre constructible de l'île, pour avertir si la commande ne tient pas. */
   terre?: number;
   /** Dieu tutélaire de l'île (`Patron.id`). Absent : aucun. */

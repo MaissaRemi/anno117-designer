@@ -2,18 +2,16 @@ import type { BuildingDef, GridShape, Layout, PlacedBuilding, RoadTile } from ".
 import type { DefLookup } from "../engine/rules";
 import { rootedRoadSet, roadConnected } from "../engine/rules";
 import { footprintSize, routeSeule } from "../engine/geometry";
-import { cityStatusAttrs, economy, effectOf, residentialChainExtended, tierByGuid } from "../economy/economy";
-import { compileTierEvaluator } from "../economy/needsModel";
-import { VITAL_ATTRS } from "../economy/attributes";
+import { economy, tierByGuid } from "../economy/economy";
+import { compterVille, evaluateurDeMaison, type Option } from "./comptes";
 import { uid } from "../model/factories";
 import { blockMountains, MAX_RUN, needsWater, planWater, waterDemandOf } from "../optimizer/waterPlan";
 import { connectKontor, keepMainLandmass, pickKontorDef, reserveKontor } from "../optimizer/kontor";
 import { pruneDeadEnds } from "../optimizer/roadCleanup";
 import { planQuality } from "../optimizer/planQuality";
-import { verdictViable } from "../optimizer/viability";
 import { nomenclature, SURFACE_PAR_MAISON, type Commande } from "./nomenclature";
 import { copiesEnTrop } from "../optimizer/doublons";
-import { distancesDeCroissance, type DispositionOpts, type LignePosee, type PlanQuartiers } from "./disposition";
+import { distancesDeCroissance, type DispositionOpts, type PlanQuartiers } from "./disposition";
 import { planningRange } from "../engine/roads";
 
 /**
@@ -363,16 +361,6 @@ function disposer(
   const totalMaisons = besoins.reduce((s, b) => s + b.nombre, 0);
   const sommet = besoins.map((b) => tierByGuid(b.tierGuid)!).sort((a, b) => b.capacityDefault - a.capacityDefault)[0];
   const paliersDemandes = [...new Set(besoins.map((b) => b.tierGuid))].map((g) => tierByGuid(g)!);
-  const evals = new Map<string, { chaine: ReturnType<typeof residentialChainExtended>; ev: ReturnType<typeof compileTierEvaluator> }>();
-  const evalDe = (g: string) => {
-    let e = evals.get(g);
-    if (!e) {
-      const ch = residentialChainExtended(g);
-      e = { chaine: ch, ev: compileTierEvaluator(ch, { goodsMet: true }) };
-      evals.set(g, e);
-    }
-    return e;
-  };
   const rangeOf = (d: BuildingDef) => planningRange(d, commande.routes);
   const types = nom.lignes
     .filter((l) => l.role === "service" || l.role === "institution")
@@ -1133,10 +1121,9 @@ function disposer(
 
   let roadTiles: RoadTile[] = [];
   for (let c = 0; c < N; c++) if (route[c]) roadTiles.push({ x: c % W, y: (c / W) | 0 });
-  const insts = types.filter((t) => t.institution).map((t) => ({ id: t.def.id, fx: effectOf(t.def.id) }));
+  const optionsDe = evaluateurDeMaison(paliersDemandes, types);
 
   // ─── PALIER DE CHAQUE MAISON, SELON LES SERVICES ACTIFS ─────────────────────────────
-  type Option = { guid: string; defId: string; cap: number; money: number; attrs: Record<string, number> };
   const evaluer = (actifs: typeof services, quelles: typeof maisonB) => {
     const couvParType = new Map<string, Uint8Array>();
     for (const s of actifs) {
@@ -1148,27 +1135,7 @@ function disposer(
     }
     return quelles.map(({ m, b }) => {
       const couvrants = [...couvParType].filter(([, cov]) => couverte(m, cov)).map(([id]) => id);
-      // Une option par palier DEMANDÉ, jugée dans sa propre lignée : en Albion, les ouvriers
-      // natifs ne sont pas dans la lignée romanisée des Nobles.
-      const options = paliersDemandes.map((t): Option | null => {
-        const { chaine: ch, ev } = evalDe(t.guid);
-        let masque = 0;
-        for (const id of couvrants) {
-          const bit = ev.bitOf.get(id);
-          if (bit !== undefined) masque |= 1 << bit;
-        }
-        const r = ev.evaluateAt(ch.length - 1, masque);
-        if (!r || !t.residenceId) return null;
-        const attrs: Record<string, number> = { ...ev.attrsAt(ch.length - 1, masque) };
-        for (const e of insts) {
-          const cov = couvParType.get(e.id);
-          if (!e.fx || !cov || !couverte(m, cov)) continue;
-          if ((e.fx.minTier ?? 0) && (t.rank ?? 0) < (e.fx.minTier ?? 0)) continue;
-          for (const [a, v] of Object.entries(e.fx.attrs)) attrs[a] = (attrs[a] ?? 0) + v;
-        }
-        return { guid: t.guid, defId: t.residenceId, cap: r.cap, money: r.money, attrs };
-      }).filter((o): o is Option => !!o);
-      return { uid: b.uid, opts: options };
+      return { uid: b.uid, opts: optionsDe(couvrants) };
     });
   };
 
@@ -1312,44 +1279,9 @@ function disposer(
   }
 
   // ─── COMPTES ────────────────────────────────────────────────────────────────────────
-  const maisonsParPalier: Record<string, number> = {};
-  const habitantsParPalier: Record<string, number> = {};
-  let habitants = 0;
-  let impots = 0;
-  const somme: Record<string, number> = {};
-  for (const k of VITAL_ATTRS) somme[k] = 0;
-  for (const b of buildings) {
-    const o = attribution.get(b.uid);
-    if (!o) continue;
-    maisonsParPalier[o.guid] = (maisonsParPalier[o.guid] ?? 0) + 1;
-    // le dieu ajoute ses habitants à CHAQUE maison, à la dévotion du devis (sa Foi)
-    const pop = o.cap + Math.max(0, nom.dieu?.residence.Population ?? 0);
-    habitants += pop;
-    habitantsParPalier[o.guid] = (habitantsParPalier[o.guid] ?? 0) + pop;
-    impots += o.money;
-    for (const k of VITAL_ATTRS) somme[k] += o.attrs[k] ?? 0;
-  }
-  const nMaisons = Object.values(maisonsParPalier).reduce((a, b) => a + b, 0);
-  const rangCite = cityStatusAttrs(habitants, sommet?.region ?? commande.region);
-  const bilan: Record<string, number> = {};
-  for (const k of VITAL_ATTRS) bilan[k] = Math.round((somme[k] + nMaisons * (rangCite[k] ?? 0)) * 10) / 10;
-
-  const poses = new Map<string, number>();
-  for (const b of buildings) poses.set(b.defId, (poses.get(b.defId) ?? 0) + 1);
-  const lignes: LignePosee[] = nom.lignes
-    .filter((l) => l.role !== "production")
-    .map((l) => {
-      if (l.role === "residence" || l.role === "ouvriers") {
-        const g = tierDeResidence.get(l.defId)!.guid;
-        const avant = nom.lignes.filter((x) => x !== l && x.defId === l.defId && x.role === "residence" && l.role === "ouvriers")
-          .reduce((s, x) => s + x.nombre, 0);
-        return { defId: l.defId, nom: l.nom, role: l.role, demande: l.nombre, pose: Math.max(0, Math.min(l.nombre, (maisonsParPalier[g] ?? 0) - avant)) };
-      }
-      return { defId: l.defId, nom: l.nom, role: l.role, demande: l.nombre, pose: poses.get(l.defId) ?? 0 };
-    });
-  for (const l of lignes) {
-    if ((l.role === "service" || l.role === "institution") && l.pose === 0) manques.push(`${l.nom} : aucun exemplaire posé`);
-  }
+  const { maisonsParPalier, habitantsParPalier, habitants, impots, bilan, viable, lignes, absents } =
+    compterVille(buildings, attribution, nom, sommet?.region ?? commande.region);
+  manques.push(...absents);
 
   // zone : les îlots retenus et leurs routes
   const zone = new Array<boolean>(N).fill(false);
@@ -1371,9 +1303,9 @@ function disposer(
     habitants,
     maisonsParPalier,
     habitantsParPalier,
-    impots: Math.round(impots),
+    impots,
     bilan,
-    viable: verdictViable(bilan, nMaisons, 0),
+    viable,
     zone: { usable: zone, cases: zoneCases, passes: tours + 1 },
     ile: { base, centre: centreVille, comptoir: kontorRect },
     qualite,
