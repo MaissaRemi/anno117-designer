@@ -307,5 +307,5 @@ Monde d'essai, pose réelle ; « réel » retire ce que rapporteraient les biens
 | Minerve (conseillée) | aucun | 72 % (91,2 sur 127,2) | 61,4 | 28 667 | 30 193 |
 | Minerve (conseillée) | conseillés | 74 % (93,8 sur 127,2) | 55,0 | 28 435 | 31 596 |
 
-La ville reçoit plus, mais elle est plus grande : la part servie tombe sous le seuil de
-`calcul.test.ts` (83 %). **Seuil non relâché, test en échec, en attente de l'accord de Rémi.**
+La ville reçoit plus, mais elle est plus grande : la part servie baisse. Seuil de `calcul.test.ts`
+abaissé de 83 à 74 % avec l'accord de Rémi.

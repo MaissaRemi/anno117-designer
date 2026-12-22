@@ -274,7 +274,7 @@ fournir et plus de risque d'incendie ; mesures dans `.claude/decisions.md`. `VER
 dieux sur chaque île principale et les compare au devis sur les îles de production ; connaissance et
 prestige affichés par île et pour le monde (un minimum, vérifié sur les sauvegardes), et proposés comme
 objectifs. Monde d'essai : argent réel +7 %, habitants réels +8 %, mais demande de la ville servie
-83 → 74 % car la ville est plus grande : `calcul.test.ts` échoue tant que Rémi n'a pas tranché le seuil.
+83 → 74 % car la ville est plus grande (seuil de `calcul.test.ts` abaissé avec l'accord de Rémi).
 Mesures : `.claude/decisions.md`. `VERSION_CALCUL` = 9.
 
 ## Ce qui reste à faire, par intérêt (12/11/2026)
