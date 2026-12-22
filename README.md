@@ -10,6 +10,34 @@ A web tool to plan and optimise building layouts for **Anno 117: Pax Romana** �
 > building footprints are read from `.ifo` bounding boxes with a ±1 tile margin of error.
 > Treat it as a planning aid and a technical exercise, not as a reference for optimal builds.
 
+## Before / after
+
+**Same island, same order, new city engine.** Services are now placed first, where they reach the most houses, and the houses fill the squares around them.
+
+![Extra-large island, 665 Patrician houses: 100 service buildings before, 45 after](docs/images/readme/city-xl.png)
+
+On a small, cut-up island, the old engine could not even fit the order:
+
+![Small island, 200 Patrician houses ordered: 165 housed before, 200 after](docs/images/readme/city-small.png)
+
+<sub>Both sides are drawn from plans the tool really computed: November 2026 against December 2026, paved roads, minimal service recipe. Part of the gain comes from a corrected rule: a tier's threshold is what a house needs to *leave* that tier, so these Patricians no longer need an amphitheatre, temples or aqueduct cisterns, but do get a shrine and taverns. "Clumped" means within one tile of at least two other services.</sub>
+
+### Planning a whole game
+
+![World result: balance, knowledge and prestige, one card per island with its patron god](docs/images/readme/world.jpg)
+
+| | Before | Now |
+|---|---|---|
+| **City layout** | Rows of blocks, services squeezed in | Services first, houses in squares around them |
+| **Patron god** | Yours to guess | Advised for every island: one full plan per god for main islands, estimates for production islands |
+| **Goals** | Money, inhabitants, houses | + knowledge and prestige, totalled per island and for the world |
+| **Trade routes** | Units per minute | + ships needed and round-trip time |
+| **Getting there** | Final state only | Build order, tier by tier |
+| **Game settings** | World tab only | Consumption, upkeep and trading-post workers in every planner, land tax in the world |
+| **Scarce luxury goods** | Promised to workers too | Kept for the main city |
+
+The model is checked against real save games: consumption, money, workforce and inhabitants per house match what the game records, apart from local bonuses it does not model.
+
 ---
 
 ## Why this exists
@@ -28,7 +56,7 @@ That constraint turned a layout tool into three problems worth solving.
 
 **Modelling an economy that feeds itself.** Population consumes goods; producing those goods costs workforce; workforce comes from population. It is a circular dependency, so it cannot be computed in one pass. The population planner resolves it as a **fixed-point iteration** — population → needs → production → workforce → more population → … — with a convergence guarantee that hinges on one detail: `NeedConsumptionRate` is defined *per house*, not per inhabitant. Get that wrong and the cascade diverges. There is a fallback and a warning if it ever does.
 
-**Laying out a city that works.** You say what you want — so many houses of a tier, these production chains — and the planner turns it into the exact list of buildings, then lays them out: houses in a regular **grid of blocks**, services placed where they cover the most houses along the streets, alleys left free for the aqueducts, production chains packed into compact blueprints around the city, mines on the island's real mountain slots, everything wired to the trading post. Every copy of a service has to pay for the ground it takes; every plan reports, line by line, what was asked and what was built. It runs in a **Web Worker** so the interface never freezes.
+**Laying out a city that works.** You say what you want — so many houses of a tier, these production chains — and the planner turns it into the exact list of buildings, then lays them out: **services first**, where they cover the most houses along the streets, then houses in squares around them, production chains packed into compact blueprints around the city, mines on the island's real mountain slots, everything wired to the trading post. Every copy of a service has to pay for the ground it takes; every plan reports, line by line, what was asked and what was built. It runs in a **Web Worker** so the interface never freezes.
 
 ## What it does
 
@@ -147,10 +175,10 @@ Load an island, open **📐 Planifier → Ma commande**, and say what you want.
 
 - **The order** — houses per tier, a service recipe (minimal ground, or every service for more inhabitants per house), anti-incident institutions, production buildings picked by name, whether to complete their chains, whether the houses' goods are imported or produced on the island, and whether missing workforce gets worker houses or is only reported.
 - **The bill of materials** — recomputed on every keystroke (`src/commande/nomenclature.ts`): every building with the reason it is there, the tier each line actually reaches, the goods and their source, the workforce balance, the ground it will take. Worker tiers get the services *their* thresholds require; a good no building of this world produces is imported instead of pulling a chain from the other world.
-- **The layout** — `src/commande/ilots.ts` builds the city as a grid of 12 × 6 blocks of eight houses, roads above and below, every other column left as a free alley for the aqueducts. Services replace blocks where they cover the most houses not yet covered, at a price that counts their footprint, the ground they waste and the water they draw. The city is centred on the fullest part of the island within aqueduct reach of a mountain, and grows only through blocks whose roads join it. `src/commande/production.ts` then places the production around it: chains grouped by the goods they exchange, split in two whenever one warehouse cannot serve them all, each blueprint dropped in the nearest free box and wired to the network; mines and clay pits on the real slots; fishers on the coast.
+- **The layout** — `src/commande/carres.ts` places services first, then houses in squares around them (the earlier engine, `src/commande/ilots.ts`, is still selectable). `src/commande/production.ts` then places the production around it: chains grouped by the goods they exchange, split in two whenever one warehouse cannot serve them all, each blueprint dropped in the nearest free box and wired to the network; mines and clay pits on the real slots; fishers on the coast.
 - **The report** — served or not, what is missing and by how much, the attribute balance per house (as a risk, not a reason to demolish), the ground used. **Place on island** hands the plan to the editor.
 
-Measured on the game's islands: 300 Patricians fully served on five islands out of eight in about 7 300 tiles, 37 % of them houses and 15 % roads; 500 on three large islands out of four. Small, cut-up islands and single cities above ~500 houses are the known limits — the report says so, in numbers.
+Measured on four islands, every house ordered is housed: 450 Patricians with 37 services, 200 with 18, 665 with 45, and 700 Nobles in Albion with 44.
 
 Data: `tools/build_economy.py` → `src/data/economy.generated.json`. Solver: `src/economy/`. The full design and every measurement: [`docs/superpowers/plans/2026-10-26-refonte-moteur-ile.md`](docs/superpowers/plans/2026-10-26-refonte-moteur-ile.md).
 
@@ -182,7 +210,7 @@ The **🌍 Monde** tab plans every island of a game at once, across Latium and A
 
 - **Configurations** — named, saved in IndexedDB, exportable. A wizard identifies each island by its shape (land, relief, rivers, coastal water, with rotation), its fertilities grouped as in game, and who owns it.
 - **Save import** — or skip the wizard: drop a save game (`.a8s`) and the tool reads every island of both provinces, its fertilities and deposits, its owner (you, a rival, nobody), its rotation and position, which random mountain or river slots the map generator actually activated, and the game's consumption and maintenance settings. Read in the browser in about 150 ms: an RDA archive reader, a FileDB v3 reader that only keeps the branches it needs out of ~80 MB, and the game's own island and slot ids (`src/monde/sauvegarde/`). In a multiplayer save, it asks which player you are.
-- **Computation** — main islands are planned in parallel Web Workers (all services, mines on free slots when the deposit exists); their total demand, minus their mines, is spread over your other islands by sub-millisecond estimates with three budgets per island (land, coast, mountain and river slots), looping on what the workers themselves consume; then each production island is really laid out, with one catch-up pass for whatever did not fit. Out come the flows between islands (units per minute, no ships yet), the deficits with their reason, and the balance of the whole world.
+- **Computation** — main islands are planned in parallel Web Workers (all services, mines on free slots when the deposit exists); their total demand, minus their mines, is spread over your other islands by sub-millisecond estimates with three budgets per island (land, coast, mountain and river slots), looping on what the workers themselves consume; then each production island is really laid out, with one catch-up pass for whatever did not fit. Out come the flows between islands (units per minute, ships and round-trip times), the deficits with their reason, and the balance of the whole world.
 - **Buying islands** — for what is missing, the free islands that would cover the most, judged on their net gain (what they cover minus what they would need in return). Accept and the world is recomputed — only the islands that changed.
 
 Code: `src/monde/` (`calcul`, `repartition`, `configuration`, `sauvegarde/`). Design: [`docs/superpowers/specs/2026-10-30-planification-globale-design.md`](docs/superpowers/specs/2026-10-30-planification-globale-design.md).
@@ -287,7 +315,7 @@ flowchart TD
 
 <!-- ARCHITECTURE:END -->
 
-The rule engine is deliberately kept as **pure functions with no React dependency**, and so are the order planner and the blueprints. That is what makes them testable — **over 540 tests** cover geometry, placement rules, the economy solver, the layout engines and the invariants every plan must keep (no overlap, nothing off the island, everything reachable from the trading post) — and what lets the planners reuse the exact same rules as the live editor.
+The rule engine is deliberately kept as **pure functions with no React dependency**, and so are the order planner and the blueprints. That is what makes them testable — **nearly 600 tests** cover geometry, placement rules, the economy solver, the layout engines and the invariants every plan must keep (no overlap, nothing off the island, everything reachable from the trading post) — and what lets the planners reuse the exact same rules as the live editor.
 
 ---
 
@@ -297,8 +325,8 @@ What works: the extraction pipeline, the rule engine, the editor, the three isla
 
 What is missing before this can be called finished:
 
-- **In-game validation** — several rules have been checked in game (diagonal roads, service range as a travel length, productivity bonuses adding up), but no full layout has been rebuilt yet. Open checks: what a tier's `UpgradeThreshold` means, whether goods are consumed per house or per inhabitant, the direction of an imported island's rotation, and what the tax setting does to house income (`.claude/GAME_MECHANICS.md`, §13 and §17).
-- **World planning, next steps** — ships and travel times from the island positions already read from the save, a staged development plan, a tighter land estimate for farms, and the game settings applied in the single-island planners too ([`.claude/ROADMAP.md`](.claude/ROADMAP.md)).
+- **In-game validation** — several rules have been checked in game (diagonal roads, service range as a travel length, productivity bonuses adding up), but no full layout has been rebuilt yet. Open checks: whether a house keeps its tier when a luxury good is missing, the direction of an imported island's rotation, and whether an inactive mountain slot accepts an aqueduct source (`.claude/GAME_MECHANICS.md`).
+- **World planning, next steps** — quantities and building materials for each development stage, the optional Hippodrome for prestige, and more coast for the goods that run short ([`.claude/ROADMAP.md`](.claude/ROADMAP.md)).
 - **Exact footprints** — sizes come from `.ifo` bounding boxes and are accurate to ±1 tile. They are editable in-app, but they are not yet correct by default for every building.
 - **Deposits** — which ore a mountain holds is not in the extracted data: a gold mine may land on an iron mountain. A save import at least removes the slots the map generator never activated.
 
