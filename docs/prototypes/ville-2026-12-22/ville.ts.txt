@@ -1,0 +1,236 @@
+/**
+ * MOTEUR DE VILLE « services d'abord » (prototype).
+ * Trame de carrés 9×9 (huit maisons) ; chaque type de service est placé au moins de copies par une
+ * recherche locale (détruire / réparer) sur la couverture réelle, le long des rues ; l'eau est
+ * tracée AVANT les maisons ; les maisons qu'aucun service raisonnable n'atteint sont abandonnées
+ * et reposées ailleurs.
+ */
+import type { BuildingDef, GridShape, PlacedBuilding, RoadTile } from "../model/types";
+import type { DefLookup } from "../engine/rules";
+import { planWater } from "../optimizer/waterPlan";
+
+export interface Service { id: string; w: number; h: number; R: number; eau: number }
+export interface Rect { x: number; y: number; w: number; h: number }
+export interface Pose extends Rect { s: Service }
+export interface Ville { services: Pose[]; maisons: { x: number; y: number }[]; routes: RoadTile[]; eauManquante: number; aqueducs: { x: number; y: number }[]; sources: PlacedBuilding[] }
+export interface Demande { grid: GridShape; heights?: Int8Array; lookup: DefLookup; services: Service[]; cible: number; comptoir: Rect & { id: string }; graine: number; copie?: number }
+
+const P = 10, C = 9, D4 = [1, -1];
+export const alea = (s: number) => () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+const popc = (v: number) => { v -= (v >>> 1) & 0x55555555; v = (v & 0x33333333) + ((v >>> 2) & 0x33333333); return (((v + (v >>> 4)) & 0x0f0f0f0f) * 0x01010101) >>> 24; };
+
+// ─── remplissage exact d'un carré ───────────────────────────────────────────────────────
+interface Remplissage { n: number; m: [number, number][]; r: [number, number][] }
+const memoCarre = new Map<string, Remplissage>();
+/** libre : 81 cases ; route : 11×11 (le carré et sa bordure). */
+function remplir(libre: Uint8Array, route: Uint8Array): Remplissage {
+  const cle = libre.join("") + route.join(""); const vu = memoCarre.get(cle); if (vu) return vu;
+  let best = -1, res: Remplissage = { n: 0, m: [], r: [] };
+  const essai = (voie: [number, number][]) => {
+    const f = libre.slice(), r = route.slice();
+    if (voie.length) {
+      const [a, b] = voie[0]; const k = (a + 1) * 11 + b + 1;
+      if (!(route[k - 1] || route[k + 1] || route[k - 11] || route[k + 11])) return;
+      for (const [y, x] of voie) { if (!f[y * 9 + x]) return; f[y * 9 + x] = 0; r[(y + 1) * 11 + x + 1] = 1; }
+    }
+    const pos = new Int16Array(81); let nb = 0;
+    for (let y = 0; y < 7; y++) for (let x = 0; x < 7; x++) {
+      let ok = true, t = false;
+      for (let j = 0; j < 3 && ok; j++) for (let i = 0; i < 3; i++) if (!f[(y + j) * 9 + x + i]) { ok = false; break; }
+      if (!ok) continue;
+      for (let i = 0; i < 3; i++) if (r[y * 11 + x + 1 + i] || r[(y + 4) * 11 + x + 1 + i] || r[(y + 1 + i) * 11 + x] || r[(y + 1 + i) * 11 + x + 4]) t = true;
+      if (t) { nb++; pos[y * 9 + x] = 100 + (x % 3 === 0 ? 2 : 0) + (y % 3 === 0 ? 2 : 0); }
+    }
+    if (nb * 104 - voie.length <= best) return;
+    // programmation dynamique : pointeur de case + occupation des trois rangées suivantes
+    const memo = new Map<number, number>();
+    const go = (c: number, occ: number): number => {
+      while (c < 63 && !(pos[c] && !(occ & 1))) { c++; occ >>>= 1; }
+      if (c >= 63) return 0;
+      const k = occ * 64 + c; const v0 = memo.get(k); if (v0 !== undefined) return v0;
+      let v = go(c + 1, occ >>> 1);
+      const q = 7 | (7 << 9) | (7 << 18);
+      if (!(occ & q)) v = Math.max(v, pos[c] + go(c + 1, (occ | q) >>> 1));
+      memo.set(k, v); return v;
+    };
+    const v = go(0, 0) - voie.length; if (v <= best) return;
+    best = v; const m: [number, number][] = []; let c = 0, occ = 0;
+    for (;;) {
+      while (c < 63 && !(pos[c] && !(occ & 1))) { c++; occ >>>= 1; }
+      if (c >= 63) break;
+      const q = 7 | (7 << 9) | (7 << 18);
+      if (!(occ & q) && pos[c] + go(c + 1, (occ | q) >>> 1) >= go(c + 1, occ >>> 1)) { m.push([(c / 9) | 0, c % 9]); occ |= q; }
+      c++; occ >>>= 1;
+    }
+    res = { n: m.length, m, r: voie };
+  };
+  essai([]);
+  for (const L of [3, 4, 6]) for (let c = 0; c < 9; c++) {
+    if (res.n * 9 + 9 > libre.reduce((a, b) => a + b, 0)) break;
+    const l = Array.from({ length: L }, (_, k) => k);
+    essai(l.map((k) => [k, c])); essai(l.map((k) => [8 - k, c])); essai(l.map((k) => [c, k])); essai(l.map((k) => [c, 8 - k]));
+  }
+  memoCarre.set(cle, res); return res;
+}
+
+export function planVille(q: Demande): Ville | null {
+  const { grid: g, services, cible, comptoir: K } = q; const W = g.w, H = g.h, N = W * H; const rnd = alea(q.graine * 7919 + 13);
+  const COPIE = q.copie ?? 6;
+  const terre = new Uint8Array(N), voie = new Uint8Array(N);
+  for (let c = 0; c < N; c++) { terre[c] = g.usable[c] ? 1 : 0; voie[c] = g.usable[c] || g.rivers?.[c] ? 1 : 0; }
+  const tamponne = (a: Uint8Array, r: Rect, v: number) => { for (let j = 0; j < r.h; j++) for (let i = 0; i < r.w; i++) a[(r.y + j) * W + r.x + i] = v; };
+  tamponne(terre, K, 0); tamponne(voie, K, 0);
+  const bord = (r: Rect): number[] => { const o: number[] = []; for (let i = 0; i < r.w; i++) o.push((r.y - 1) * W + r.x + i, (r.y + r.h) * W + r.x + i); for (let j = 0; j < r.h; j++) o.push((r.y + j) * W + r.x - 1, (r.y + j) * W + r.x + r.w); return o; };
+  const ox = Math.floor(rnd() * P), oy = Math.floor(rnd() * P);
+  const NX = Math.floor((W - ox - 12) / P), NY = Math.floor((H - oy - 12) / P);
+  const X = (i: number) => ox + 1 + i * P + 0, Y = (j: number) => oy + 1 + j * P;
+  const carre = (m: number) => ({ x: X(m % NX), y: Y((m / NX) | 0) });
+
+  // ─── réseau de rues : lignes des carrés retenus, d'un seul tenant, jusqu'au comptoir ───
+  const rasteriser = (carres: Iterable<number>, bloc: Uint8Array): Uint8Array | null => {
+    const ro = new Uint8Array(N); const met = (c: number) => { if (voie[c] && !bloc[c]) ro[c] = 1; };
+    for (const m of carres) { const { x, y } = carre(m); for (let i = -1; i <= C; i++) { met((y - 1) * W + x + i); met((y + C) * W + x + i); met((y + i) * W + x - 1); met((y + i) * W + x + C); } }
+    // composantes : on relie les grosses, on oublie les miettes
+    for (let tour = 0; tour < 12; tour++) {
+      const comp = new Int32Array(N).fill(-1); const taille: number[] = [];
+      for (let c = 0; c < N; c++) if (ro[c] && comp[c] < 0) { const k = taille.length; const f = [c]; comp[c] = k; for (let p = 0; p < f.length; p++) for (const n of [f[p] - 1, f[p] + 1, f[p] - W, f[p] + W]) if (ro[n] && comp[n] < 0) { comp[n] = k; f.push(n); } taille.push(f.length); }
+      if (!taille.length) return null;
+      const chef = taille.indexOf(Math.max(...taille)); const but = new Set(bord(K));
+      const kOk = [...but].some((c) => comp[c] === chef);
+      if (taille.length === 1 && kOk) return ro;
+      const pr = new Int32Array(N).fill(-2); const f: number[] = []; for (let c = 0; c < N; c++) if (comp[c] === chef) { pr[c] = -1; f.push(c); }
+      let fin = -1;
+      for (let p = 0; p < f.length && fin < 0; p++) for (const n of [f[p] - 1, f[p] + 1, f[p] - W, f[p] + W]) if (pr[n] === -2 && voie[n] && !bloc[n]) { pr[n] = f[p]; if (ro[n] && taille[comp[n]] >= 25 || (!kOk && but.has(n))) { fin = n; break; } f.push(n); }
+      if (fin < 0) { if (!kOk) return null; for (let c = 0; c < N; c++) if (ro[c] && comp[c] !== chef) ro[c] = 0; return ro; }
+      for (let c = fin; c >= 0; c = pr[c]) ro[c] = 1;
+    }
+    return ro;
+  };
+  const remplirCarre = (m: number, ro: Uint8Array, bloc: Uint8Array, plus?: Rect): Remplissage => {
+    const { x, y } = carre(m); const l = new Uint8Array(81), r = new Uint8Array(121);
+    for (let j = 0; j < 9; j++) for (let i = 0; i < 9; i++) { const c = (y + j) * W + x + i; l[j * 9 + i] = terre[c] && !ro[c] && !bloc[c] && !(plus && x + i >= plus.x && x + i < plus.x + plus.w && y + j >= plus.y && y + j < plus.y + plus.h) ? 1 : 0; }
+    for (let j = 0; j < 11; j++) for (let i = 0; i < 11; i++) r[j * 11 + i] = ro[(y - 1 + j) * W + x - 1 + i];
+    return remplir(l, r);
+  };
+
+  // ─── carrés utiles et région ───
+  const vide = new Uint8Array(N); const tous = Array.from({ length: NX * NY }, (_, m) => m).filter((m) => { const { x, y } = carre(m); let n = 0; for (let j = 0; j < 9; j++) for (let i = 0; i < 9; i++) n += terre[(y + j) * W + x + i]; return n >= 24; });
+  let ro = rasteriser(tous, vide); if (!ro) return null;
+  const cap = new Map<number, number>(); for (const m of tous) { const n = remplirCarre(m, ro, vide).n; if (n) cap.set(m, n); }
+  const surfaceGros = services.reduce((s, v) => s + (v.w > 9 || v.h > 9 ? v.w * v.h : 0), 0);
+  const besoin = cible * (1.08 + 0.22 * rnd()) + surfaceGros / 12;
+  const total = [...cap.values()].reduce((a, b) => a + b, 0);
+  let region = [...cap.keys()];
+  if (total > besoin * 1.08) {
+    // centre : beaucoup de terre autour, comptoir pas trop loin
+    const ray = Math.sqrt(besoin / 8) * 0.55; let mieux = -1e9, ctr = 0;
+    for (let e = 0; e < 40; e++) { const m = region[Math.floor(rnd() * region.length)]; const a = m % NX, b = (m / NX) | 0; let s = 0; for (const [n, v] of cap) if (Math.max(Math.abs(n % NX - a), Math.abs(((n / NX) | 0) - b)) <= ray) s += v; const { x, y } = carre(m); s -= Math.max(0, (Math.abs(x - K.x) + Math.abs(y - K.y)) / P - ray) * 6; s += rnd() * 40; if (s > mieux) { mieux = s; ctr = m; } }
+    const cle = (m: number) => { const dx = Math.abs(m % NX - ctr % NX), dy = Math.abs(((m / NX) | 0) - ((ctr / NX) | 0)); return dx + dy + 0.6 * Math.max(dx, dy) + (8 - cap.get(m)!) * 0.15; };
+    const pris = new Set<number>(), bordure = new Set([ctr]); let s = 0;
+    while (s < besoin && bordure.size) { let b = -1, bk = 1e9; for (const m of bordure) { const k = cle(m); if (k < bk) { bk = k; b = m; } } bordure.delete(b); pris.add(b); s += cap.get(b)!; for (const n of [b - 1, b + 1, b - NX, b + NX]) if (cap.has(n) && !pris.has(n)) bordure.add(n); }
+    region = [...pris];
+  }
+  const dans = new Set(region);
+  const bloc = new Uint8Array(N); const poses: Pose[] = []; const mortes = new Set<number>();
+
+  /** Maisons de la région telles que les services déjà posés les laissent. */
+  const maisonsDe = (r: Uint8Array) => { const o: { c: number; m: number }[] = []; const rr = r.slice(); for (const m of region) { const { x, y } = carre(m); const f = remplirCarre(m, r, bloc); for (const [b, a] of f.m) o.push({ c: (y + b) * W + x + a, m }); for (const [b, a] of f.r) rr[(y + b) * W + x + a] = 1; } return { o, rr }; };
+  const dist = new Int16Array(N); let touche: number[] = [];
+  const parcours = (src: number[], r: Uint8Array, R: number) => { for (const c of touche) dist[c] = 0; touche = []; for (const c of src) if (r[c] && !dist[c]) { dist[c] = 1; touche.push(c); } for (let p = 0; p < touche.length; p++) { const c = touche[p]; if (dist[c] >= R) continue; for (const n of [c - 1, c + 1, c - W, c + W]) if (r[n] && !dist[n]) { dist[n] = dist[c] + 1; touche.push(n); } } };
+  const auxPortes = (o: { c: number }[], r: Uint8Array) => { const p = new Map<number, number[]>(); o.forEach((h, i) => { for (const c of bord({ x: h.c % W, y: (h.c / W) | 0, w: 3, h: 3 })) if (r[c]) p.set(c, [...(p.get(c) ?? []), i]); }); return p; };
+  const vues = (portes: Map<number, number[]>, n: number) => { const b = new Uint32Array((n + 31) >> 5); for (const c of touche) { const l = portes.get(c); if (l) for (const i of l) b[i >> 5] |= 1 << (i & 31); } return b; };
+  const ecart = (a: Rect, b: Rect) => Math.max(Math.max(a.x - b.x - b.w, b.x - a.x - a.w, 0), Math.max(a.y - b.y - b.h, b.y - a.y - a.h, 0));
+
+  // ─── services, du plus grand au plus petit ───
+  const ordre = [...services].sort((a, b) => { const ga = Math.max(a.w, a.h) > 9 ? 0 : a.w * a.h > 8 ? 1 : 2, gb = Math.max(b.w, b.h) > 9 ? 0 : b.w * b.h > 8 ? 1 : 2; return ga - gb || (ga === 0 ? b.w * b.h - a.w * a.h : a.R - b.R); });
+  const montagnes = (g.slots ?? []).filter((s) => s.type === "mountain");
+  for (const s of ordre) {
+    const r1 = rasteriser(region, bloc); if (!r1) return null; ro = r1;
+    const { o, rr } = maisonsDe(ro); if (!o.length) return null; const portes = auxPortes(o, rr); const mots = (o.length + 31) >> 5;
+    const vivant = new Uint32Array(mots); o.forEach((h, i) => { if (!mortes.has(h.c)) vivant[i >> 5] |= 1 << (i & 31); });
+    const parCarre = new Map<number, number>(); for (const m of region) parCarre.set(m, remplirCarre(m, ro, bloc).n);
+    const gros = Math.max(s.w, s.h) > 9; const cand: { r: Rect; perte: number; v: Uint32Array }[] = [];
+    const base = gros ? new Set([...region, ...region.flatMap((m) => [m - 1, m + 1, m - NX, m + NX, m - 2, m - 2 * NX, m - 3, m - 3 * NX]).filter((m) => m >= 0 && m < NX * NY)]) : dans;
+    for (const m of base) for (const [w, h] of s.w === s.h ? [[s.w, s.h]] : [[s.w, s.h], [s.h, s.w]]) {
+      const { x, y } = carre(m); const nx = Math.ceil((w + 1) / P) * P - 1, ny = Math.ceil((h + 1) / P) * P - 1;
+      const xs = new Set(gros && nx - w >= 8 ? [0, nx - w] : gros ? [0, nx - w] : [0, nx - w, w <= 3 ? 3 : 0, w <= 2 ? 4 : 0]), ys = new Set(gros ? [0, ny - h] : [0, ny - h, h <= 3 ? 3 : 0, h <= 2 ? 4 : 0]);
+      for (const dx of xs) for (const dy of ys) {
+        const r = { x: x + dx, y: y + dy, w, h }; if (r.x + w >= W - 2 || r.y + h >= H - 2) continue; let ok = true;
+        for (let j = 0; j < h && ok; j++) for (let i = 0; i < w; i++) { const c = (r.y + j) * W + r.x + i; if (!terre[c] || bloc[c] || (!gros && ro[c])) { ok = false; break; } }
+        if (!ok) continue;
+        const src = bord(r).filter((c) => ro![c]); if (src.length < (gros ? 6 : 2)) continue;
+        let perte = 0;
+        if (gros) { for (const [n, v] of parCarre) { const p = carre(n); const a = Math.max(0, Math.min(p.x + 9, r.x + w) - Math.max(p.x, r.x)) * Math.max(0, Math.min(p.y + 9, r.y + h) - Math.max(p.y, r.y)); if (a) perte += v * Math.min(1, a / 60); } }
+        else perte = parCarre.get(m)! - remplirCarre(m, ro, bloc, r).n;
+        const voisins = poses.filter((p) => ecart(p, r) <= 1).length; perte += voisins === 0 ? 0 : voisins === 1 ? 1.5 : 6;
+        if (s.eau && montagnes.length) perte += Math.min(...montagnes.map((t) => Math.abs(t.x - r.x) + Math.abs(t.y - r.y))) * 0.03;
+        parcours(src, rr, s.R - 1); cand.push({ r, perte: perte + rnd() * 0.05, v: vues(portes, o.length) });
+      }
+    }
+    if (!cand.length) return null;
+    // couverture au moindre coût : glouton puis détruire / réparer
+    const reste = vivant.slice(); const compte = new Uint8Array(o.length); let sol: number[] = [];
+    const gain = (k: number) => { let n = 0; const v = cand[k].v; for (let w = 0; w < mots; w++) n += popc(v[w] & reste[w]); return n; };
+    const ajoute = (k: number, d: number) => { const v = cand[k].v; for (let w = 0; w < mots; w++) { let b = v[w]; while (b) { const l = b & -b; const i = w * 32 + (31 - Math.clz32(l)); b ^= l; compte[i] += d; if (d > 0) reste[w] &= ~l; else if (!compte[i] && vivant[w] & l) reste[w] |= l; } } };
+    const heurte = (k: number) => sol.some((j) => ecart(cand[j].r, cand[k].r) <= 1);
+    const repare = (bruit: number) => { for (;;) { let b = -1, bg = sol.length ? 0 : -1e9; for (let k = 0; k < cand.length; k++) { const v = gain(k) * (1 - bruit * rnd()) - COPIE - cand[k].perte; if (v > bg && !heurte(k)) { bg = v; b = k; } } if (b < 0) return; sol.push(b); ajoute(b, 1); } };
+    const cout = () => { let n = 0; for (let w = 0; w < mots; w++) n += popc(reste[w]); return n + sol.reduce((a, k) => a + COPIE + cand[k].perte, 0); };
+    repare(0); let mc = cout(), ms = sol.slice(); const tours = sol.length <= 1 ? 1 : 260;
+    for (let t = 0; t < tours; t++) {
+      const av = sol.slice(); const p = cand[sol[Math.floor(rnd() * sol.length)]].r; const nb = 1 + Math.floor(rnd() * Math.min(4, sol.length));
+      const sort = sol.slice().sort((a, b) => Math.abs(cand[a].r.x - p.x) + Math.abs(cand[a].r.y - p.y) - Math.abs(cand[b].r.x - p.x) - Math.abs(cand[b].r.y - p.y)).slice(0, nb);
+      for (const k of sort) { sol.splice(sol.indexOf(k), 1); ajoute(k, -1); }
+      repare(t % 2 ? 0.25 : 0.1); const c = cout();
+      if (c <= mc) { mc = c; ms = sol.slice(); } else { for (const k of sol) ajoute(k, -1); sol = av; for (const k of sol) ajoute(k, 1); }
+    }
+    for (const k of sol.slice()) ajoute(k, -1); sol = ms; for (const k of sol) ajoute(k, 1);
+    o.forEach((h, i) => { if (reste[i >> 5] & (1 << (i & 31))) mortes.add(h.c); });
+    for (const k of sol) { poses.push({ ...cand[k].r, s }); tamponne(bloc, cand[k].r, 1); }
+  }
+
+  // ─── eau, avant les maisons ───
+  const r2 = rasteriser(region, bloc); if (!r2) return null; ro = r2;
+  const listeRues = (r: Uint8Array) => { const l: RoadTile[] = []; for (let c = 0; c < N; c++) if (r[c]) l.push({ x: c % W, y: (c / W) | 0 } as RoadTile); return l; };
+  const bat = (p: Pose, i: number): PlacedBuilding => ({ uid: "s" + i, defId: p.s.id, x: p.x, y: p.y, rotation: p.w === p.s.w && p.h === p.s.h ? 0 : 90 } as PlacedBuilding);
+  const kb = { uid: "k", defId: K.id, x: K.x, y: K.y, rotation: K.w === (q.lookup(K.id) as BuildingDef).size.w ? 0 : 90 } as PlacedBuilding;
+  let wp = planWater(g, [kb, ...poses.map(bat)], listeRues(ro), q.lookup, q.heights, K);
+  const wp2 = planWater(g, [kb, ...poses.map(bat)], listeRues(ro), q.lookup, q.heights, K, "petits"); const sec = (w: typeof wp) => w.consumers.filter((c) => !c.connected).length; if (sec(wp2) < sec(wp)) wp = wp2;
+  for (const a of wp.aqueducts) if (!ro[a.y * W + a.x]) bloc[a.y * W + a.x] = 1;
+  for (const b of wp.sources) { const d = q.lookup(b.defId)!; const t = b.rotation === 90 || b.rotation === 270; tamponne(bloc, { x: b.x, y: b.y, w: t ? d.size.h : d.size.w, h: t ? d.size.w : d.size.h }, 1); }
+  const secs = new Set(wp.consumers.filter((c) => !c.connected).map((c) => +c.uid.slice(1)));
+
+  // ─── maisons ───
+  let { o, rr } = maisonsDe(ro); let M = o.map((h) => h.c); let S = poses.filter((_, i) => !secs.has(i)); for (const i of secs) tamponne(bloc, poses[i], 0);
+  const contacts = (c: number) => bord({ x: c % W, y: (c / W) | 0, w: 3, h: 3 });
+  const couverture = (r: Uint8Array, L: Pose[]) => L.map((p) => { parcours(bord(p).filter((c) => r[c]), r, p.s.R); const v = new Uint8Array(N); for (const c of touche) v[c] = 1; return v; });
+  let cv = couverture(rr, S); const parType = () => services.map((s) => S.flatMap((p, i) => p.s === s ? [i] : []));
+  let pt = parType(); if (pt.some((l) => !l.length)) return { services: S, maisons: [], routes: listeRues(rr), eauManquante: secs.size, aqueducs: [], sources: [] };
+  const voit = (i: number, c: number) => contacts(c).some((k) => cv[i][k]);
+  const complete = (c: number) => pt.every((l) => l.some((i) => voit(i, c)));
+  const colle = (c: number, set: Set<number>) => { let n = 0; for (let d = -2; d <= 2; d++) n += +set.has(c + d * W + 3) + +set.has(c + d * W - 3) + +set.has(c + 3 * W + d) + +set.has(c - 3 * W + d); return n; };
+  const occ = new Uint8Array(N); const refaitOcc = () => { occ.fill(0); for (let c = 0; c < N; c++) if (!terre[c] || bloc[c] || rr[c]) occ[c] = 1; for (const c of M) tamponne(occ, { x: c % W, y: (c / W) | 0, w: 3, h: 3 }, 1); };
+  const nettoie = () => { M = M.filter(complete); for (;;) { const s = new Set(M); const n = M.filter((c) => colle(c, s)); if (n.length === M.length) break; M = n; } };
+  const ajouteLocal = () => { refaitOcc(); const s = new Set(M); const cs: number[] = []; const vu = new Set<number>(); for (let c = 0; c < N; c++) if (rr[c]) { const x = c % W, y = (c / W) | 0; for (let d = -2; d <= 0; d++) for (const [a, b] of [[x + 1, y + d], [x - 3, y + d], [x + d, y + 1], [x + d, y - 3]]) if (a > 1 && b > 1 && a < W - 5 && b < H - 5) vu.add(b * W + a); }
+    const libre = (c: number) => { for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) if (occ[c + j * W + i]) return false; return true; };
+    for (const c of vu) if (libre(c) && complete(c)) cs.push(c);
+    for (;;) { let b = -1, bn = 0; for (const c of cs) { if (!libre(c)) continue; const n = colle(c, s); if (n > bn) { bn = n; b = c; } } if (b < 0) break; M.push(b); s.add(b); tamponne(occ, { x: b % W, y: (b / W) | 0, w: 3, h: 3 }, 1); } };
+  nettoie(); ajouteLocal();
+  // ─── surplus : le service qui sert le moins de maisons à lui seul part, avec elles ───
+  for (;;) {
+    let b = -1, be: number[] = []; const surplus = M.length - cible;
+    for (let i = 0; i < S.length; i++) { const l = pt.find((l) => l.includes(i))!; if (l.length < 2) continue; const e = M.filter((c) => voit(i, c) && !l.some((j) => j !== i && voit(j, c))); if (e.length <= Math.max(0, surplus) && (b < 0 || e.length < be.length)) { b = i; be = e; } }
+    if (b < 0) break;
+    tamponne(bloc, S[b], 0); S.splice(b, 1); cv.splice(b, 1); pt = parType(); nettoie(); ajouteLocal();
+  }
+  while (M.length > cible) { const s = new Set(M); let b = 0, bn = 1e9; M.forEach((c, i) => { let n = colle(c, s) * 0.5; for (let a = -9; a <= 9; a += 1) for (let d = -9; d <= 9; d += 1) if (s.has(c + a * W + d)) n++; if (n < bn) { bn = n; b = i; } }); M.splice(b, 1); }
+  { for (;;) { const s = new Set(M); const seules = M.filter((c) => !colle(c, s)); if (!seules.length) break; M = M.filter((c) => colle(c, s)); if (M.length < cible) { ajouteLocal(); while (M.length > cible) M.pop(); break; } } }
+
+  // ─── rues inutiles ───
+  const mur = new Uint8Array(N); for (const c of M) tamponne(mur, { x: c % W, y: (c / W) | 0, w: 3, h: 3 }, 1); for (const p of S) tamponne(mur, p, 1); tamponne(mur, K, 1);
+  const v4 = (a: Uint8Array, c: number) => a[c - 1] + a[c + 1] + a[c - W] + a[c + W];
+  const bouts = () => { for (let ch = true; ch;) { ch = false; for (let c = 0; c < N; c++) if (rr[c] && v4(rr, c) <= 1 && !v4(mur, c)) { rr[c] = 0; ch = true; } } }; bouts();
+  const tient = (r: Uint8Array) => { parcours(bord(K).filter((c) => r[c]), r, 30000); let n = 0; for (let c = 0; c < N; c++) n += r[c]; if (touche.length !== n) return false; const cc = couverture(r, S); return M.every((c) => pt.every((l) => l.some((i) => contacts(c).some((k) => cc[i][k])))); };
+  if (tient(rr)) { const garde = new Set<number>(); for (let ch = true; ch;) { ch = false; const vu = new Uint8Array(N);
+    for (let c = 0; c < N && !ch; c++) { const ok = (k: number) => rr[k] && !v4(mur, k) && v4(rr, k) <= 2; if (!ok(c) || vu[c]) continue; const f = [c]; vu[c] = 1; for (let p = 0; p < f.length; p++) for (const n of [f[p] - 1, f[p] + 1, f[p] - W, f[p] + W]) if (!vu[n] && ok(n)) { vu[n] = 1; f.push(n); } if (f.length < 3 || garde.has(c)) continue; for (const k of f) rr[k] = 0; if (tient(rr)) ch = true; else { for (const k of f) rr[k] = 1; garde.add(c); } } } bouts(); }
+  return { services: S, maisons: M.map((c) => ({ x: c % W, y: (c / W) | 0 })), routes: listeRues(rr), eauManquante: secs.size, aqueducs: wp.aqueducts.map((a) => ({ x: a.x, y: a.y })), sources: wp.sources };
+}
