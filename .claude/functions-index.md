@@ -17,7 +17,7 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 ## src/commande
 
 ### `src/commande/carres.ts` — LA VILLE EN CARRÉS : LES SERVICES D'ABORD
-- `disposerCarres` (function, L449) [1] : Pose les quartiers d'une commande en carrés ; null si l'île ou la commande ne s'y prête pas.
+- `disposerCarres` (function, L451) [1] : Pose les quartiers d'une commande en carrés ; null si l'île ou la commande ne s'y prête pas.
 ### `src/commande/comptes.ts`
 - `Option` (interface, L15) [2] : Ce que rend une maison habitée au palier `guid`.
 - `evaluateurDeMaison` (function, L25) [2] : Une option par palier DEMANDÉ, d'après les services qui couvrent la maison ; chacune jugée dans sa propre lignée : en A…
@@ -58,8 +58,8 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `PlanCommande` (interface, L62) [1]
 - `compterEmplacements` (function, L84) [0] : Emplacements de terrain de l'île, par type.
 - `planifierCommande` (function, L90) [10]
-- `ResultatCommande` (interface, L196) [6] : Ce qui traverse la frontière du worker : le plan à poser et le rapport, sans les masques de grille (zone, île) qui pèse…
-- `resumer` (function, L219) [3]
+- `ResultatCommande` (interface, L201) [6] : Ce qui traverse la frontière du worker : le plan à poser et le rapport, sans les masques de grille (zone, île) qui pèse…
+- `resumer` (function, L224) [3]
 ### `src/commande/planifierWorker.ts`
 - `CommandeRequete` (interface, L9) [2]
 - `CommandeMsg` (type, L17) [1]

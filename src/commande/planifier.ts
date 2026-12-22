@@ -98,7 +98,12 @@ export function planifierCommande(
   if (commande.objectif?.length && !commande.emplacements) commande = { ...commande, emplacements: compterEmplacements(grid) };
   // La ville en carrés ne se prête pas à toute commande (aucune maison, pas de littoral) : les
   // îlots prennent alors le relais, et le plan le dit.
-  const enCarres = commande.trame === "carres" ? disposerCarres(grid, commande, catalog, lookup, opts) : null;
+  let enCarres = commande.trame === "carres" ? disposerCarres(grid, commande, catalog, lookup, opts) : null;
+  // un quartier d'ouvriers incomplet laisse des ateliers à l'arrêt : les îlots le logent peut-être
+  if (enCarres?.manques.length && commande.objectif?.length) {
+    const ilots = disposerQuartiers(grid, commande, catalog, lookup, opts);
+    if (ilots.manques.length < enCarres.manques.length) enCarres = ilots;
+  }
   const q = enCarres ?? disposerQuartiers(grid, commande, catalog, lookup, opts);
   if (commande.trame === "carres" && !enCarres && commande.maisons.some((l) => l.maisons > 0)) {
     q.avertissements.push("Aucun plan en carrés trouvé sur cette île : ville disposée en îlots");

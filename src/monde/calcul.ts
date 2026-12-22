@@ -108,7 +108,7 @@ export interface OptionsCalcul {
  * ce qu'il pose : sans elle un monde déjà calculé reprenait ses anciens plans, et une correction
  * du moteur semblait ne pas avoir pris.
  */
-export const VERSION_CALCUL = 7;
+export const VERSION_CALCUL = 8;
 /** Tours de rattrapage après la première pose. Chacun repose les îles qui reçoivent du travail. */
 const TOURS_RATTRAPAGE = 3;
 
@@ -509,7 +509,7 @@ export async function calculerMonde(c: ConfigurationMonde, o: OptionsCalcul): Pr
       const r = await o.executeurs.production({
         grid: grilles.get(cle)!, catalog: o.catalog,
         commande: {
-          region: p.region, maisons: [], objectif: affectation.get(cle)!, routes: c.reglages.routes,
+          region: p.region, maisons: [], objectif: affectation.get(cle)!, routes: c.reglages.routes, trame: "carres",
           fertilites: p.fertilites,
           ...(c.reglages.productiviteGlobale ? { productivite: { globale: c.reglages.productiviteGlobale } } : {}),
           ...(p.dieu ? { dieu: p.dieu } : {}),

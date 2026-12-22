@@ -237,8 +237,8 @@ défaut depuis l'accord de Rémi ; les îlots restent au choix.
 Mêmes commandes : 46 → 35 services sur medium_01, 35 → 21 sur small_06 (200 maisons posées au
 lieu de 165), 71 → 49 sur celtic_large_07, 100 → 44 sur extralarge_02. Audit d'ensemble :
 `docs/AUDIT-2026-12-22.md` ; raisons et mesures : `.claude/decisions.md`. Limites : toutes les
-maisons reçoivent tous les services, pas de diagonales, rien d'essayé en jeu. Le monde et l'île
-de production gardent les îlots. Suite prévue : essai en jeu par Rémi, diagonales, puis monde.
+maisons reçoivent tous les services, pas de diagonales, rien d'essayé en jeu. L'outil « Île de
+production » garde les îlots. Suite prévue : essai en jeu par Rémi, diagonales.
 
 **Règle de palier corrigée** le même jour : un seuil est celui pour QUITTER le palier (textes du
 jeu et 6 728 maisons de neuf parties). Plus de maisons au palier sur les îles mesurées, moins
@@ -263,6 +263,11 @@ multiplie plus rien après coup. Sans réglage passé, un moteur reste au cran F
 **Navires et ordre de construction** le même jour, dans le résultat d'un monde : navires et durée
 d'aller-retour par liaison, réglés sur les trajets enregistrés dans les sauvegardes, et productions
 à lancer palier par palier. Déduits du résultat à l'affichage : rien à recalculer.
+
+**Monde en carrés, îles de production** le même jour : leurs quartiers d'ouvriers passent aux carrés
+(repli sur les îlots si un ouvrier n'est pas logé). Monde d'essai : manques 27 → 23, demande de la
+ville servie toujours 83 %. L'île principale garde « Remplir l'île » : arbitrage ouvert, mesures dans
+`.claude/decisions.md`. `VERSION_CALCUL` = 8.
 
 ## Ce qui reste à faire, par intérêt (12/11/2026)
 

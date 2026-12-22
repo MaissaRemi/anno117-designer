@@ -140,6 +140,12 @@ describe("ville en carrés", () => {
     for (const l of p.lignes) if (l.role === "residence" || l.role === "ouvriers" || l.role === "production") expect(l.pose, l.nom).toBe(l.demande);
   }, 120_000);
 
+  it.each([["roman_island_medium_01", 20], ["roman_island_small_06", 10]])("les ouvriers d'une île de production sont tous logés : %s", async (ile, pains) => {
+    const p = await planifier(ile, { region: "Roman", maisons: [], objectif: [{ good: "2137", parMinute: pains }] });
+    expect(p.manques).toEqual([]);
+    expect(p.mainOeuvre.manque).toEqual({});
+  }, 60_000);
+
   it("une même commande donne le même plan", async () => {
     const c = { region: "Roman", maisons: [{ tierGuid: PLEBEIENS, maisons: 60 }] };
     const lire = (l: Layout) => l.buildings.map((b) => `${b.defId} ${b.x} ${b.y}`);

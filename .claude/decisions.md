@@ -141,8 +141,8 @@ documents datés de `docs/superpowers/`. Les plus récentes en premier.
 ## Second moteur de ville : carrés, services d'abord (22/12/2026)
 
 - **Moteur par défaut de « Ma commande »** depuis l'accord de Rémi (22/12) ; les îlots restent au
-  choix (`Commande.trame`). Le monde et l'île de production gardent `ilots.ts` tant que Rémi n'a
-  pas reconstruit un morceau de ville en jeu. Six autres commandes, 250 à 1 200 maisons : autant
+  choix (`Commande.trame`). L'outil « Île de production » garde `ilots.ts` tant que Rémi n'a
+  pas reconstruit un morceau de ville en jeu ; pour le monde, voir la section suivante. Six autres commandes, 250 à 1 200 maisons : autant
   de maisons logées, 25 à 43 % de services en moins, 0 à 16 % en pâté contre 24 à 81 %.
 - **Les services se posent avant les maisons, au moins de copies possible** (`couvrir.ts`).
   Raison : à maisons et rues fixées, presque aucune copie n'est retirable ; les doublons viennent
@@ -162,6 +162,40 @@ documents datés de `docs/superpowers/`. Les plus récentes en premier.
 - **Le contact d'une conduite par un COIN** reste admis dans les anciens moteurs, refusé dans le
   nouveau. L'interdire partout fait passer celtic_large_07 (« Remplir l'île ») de 29 à 52 % de
   services en pâté : à trancher après vérification en jeu.
+
+## Monde en carrés : îles de production seulement (22/12/2026)
+
+- **Les quartiers d'ouvriers des îles de production du monde sont en carrés**, 16 essais au plus
+  (même plan qu'à 60 sur large_02, plan un peu différent ailleurs, trois fois plus vite). Un
+  quartier incomplet est reposé en îlots, gardés s'ils manquent de moins de choses (small_06).
+  Même objectif, route pavée, hauteurs comprises, îlots → carrés ; tout l'objectif est posé :
+
+  | Île | Services | En pâté | Pire espacement |
+  |---|---|---|---|
+  | medium_01 | 10 → 8 | 100 → 0 % | 0,30 → 1 |
+  | large_02 | 20 → 16 | 60 → 0 % | 0,30 → 0,42 |
+  | celtic_large_02 | 13 → 12 | 54 → 0 % | 0,24 → 0,59 |
+  | small_06 | 8 → 8 (repli) | 100 → 100 % | 1 → 1 |
+
+  Monde d'essai : manques 27 → 23 (36,6 → 33,6 u/min), argent 39 820 → 40 346, demande de la ville
+  servie 83 → 83 %, affecté posé 99 %. Prix : 53 → 184 s de calcul dans l'application.
+- **L'île principale garde « Remplir l'île ».** Avec tous les services, les carrés font 23 à 54 % de
+  services en pâté contre 34 à 89 %, mais ne gagnent pas partout : argent +14 % sur medium_01, −2 %
+  sur large_01, −11 % sur large_03 et medium_08, −29 % en Albion (medium_01). Essayés dans le monde
+  d'essai (gardés dès 95 % de l'argent) : argent 45 681, mais demande servie 83 → 65 %, sous le
+  seuil, et la mine d'or de l'île est perdue.
+- **Arbitrage ouvert, à Rémi : une île principale à la recette minimale** (juste les services qui
+  tiennent le palier). Seule sur l'île, consommation ×1,5, « tous les services » → minimale en carrés :
+
+  | Île | Maisons au palier | Argent | Services | En pâté |
+  |---|---|---|---|---|
+  | medium_01 | 424 → 871 | 32 233 → 68 788 | 91 → 67 | 60 → 4 % |
+  | small_06 | 88 → 358 | 6 981 → 28 111 | 52 → 42 | 88 → 0 % |
+  | celtic_large_07 | 1 033 → 1 418 | 40 453 → 51 463 | 136 → 102 | 52 → 0 % |
+  | large_03 | 1 357 → 2 060 | 113 328 → 162 787 | 211 → 160 | 56 → 2 % |
+
+  Le prix : deux fois plus de biens à fournir (monde d'essai : 108 → 217 u/min, servis à 51 %), et
+  un risque d'incendie plus fort (medium_01 : −1,4 → −4,8 par maison).
 
 ## Règle de palier corrigée (22/12/2026)
 

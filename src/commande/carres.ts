@@ -61,6 +61,8 @@ const PAS = COTE + 1;
 const PRIX_COPIE = 6;
 /** Plans calculés par commande : davantage sur les petites villes, plus rapides et plus variables. */
 const nombreDEssais = (maisons: number) => Math.max(12, Math.min(60, Math.round(2_400_000 / Math.max(1, maisons * maisons))));
+/** Quartier d'ouvriers d'une île de production : un monde en pose une dizaine par calcul. */
+const ESSAIS_OUVRIERS = 16;
 
 /** Générateur à graine (mulberry32) : le plan ne dépend que de la commande. */
 function generateur(graine: number): () => number {
@@ -471,7 +473,8 @@ export function disposerCarres(
   // le moins de rues
   const enPate = (v: Ville) => v.services.filter((a) => v.services.filter((b) => b !== a && ecart(a, b) <= 1).length > 1).length;
   const note = (v: Ville) => v.maisons.length * 10 - v.services.length - enPate(v) / 2 - v.rues.length / 1000;
-  for (let g = 0; g < nombreDEssais(cible); g++) {
+  const essais = commande.objectif?.length ? Math.min(ESSAIS_OUVRIERS, nombreDEssais(cible)) : nombreDEssais(cible);
+  for (let g = 0; g < essais; g++) {
     const v = batirVille({ grid, base, heights: opts.heights, lookup, comptoir }, services, cible, 7919 * g + 13);
     if (v && (!ville || note(v) > note(ville))) ville = v;
   }

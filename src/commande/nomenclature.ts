@@ -71,7 +71,7 @@ export interface Commande {
   /** Type des routes des quartiers : allonge les portées, donc réduit les copies. Défaut terre. */
   routes?: RoadType;
   /** Moteur de la ville : `carres`, services d'abord (`carres.ts`, défaut de « Ma commande » à l'écran), ou
-   *  `ilots` (`ilots.ts`, si absent : le monde et l'île de production). */
+   *  `ilots` (`ilots.ts`, si absent : l'outil « Île de production »). */
   trame?: "ilots" | "carres";
   /** Terre constructible de l'île, pour avertir si la commande ne tient pas. */
   terre?: number;
