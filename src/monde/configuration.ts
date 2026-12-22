@@ -63,9 +63,12 @@ export const LIBELLES_OBJECTIF: Record<ObjectifPrincipale, string> = {
 /** Cran d'un réglage de partie (`datasets.xml` : Low 0, Medium 1, High 2). */
 export type Cran = "faible" | "moyen" | "eleve";
 export const CRANS: readonly Cran[] = ["faible", "moyen", "eleve"];
-export const LIBELLES_CRAN: Record<Cran, string> = { faible: "Faible", moyen: "Moyen", eleve: "Élevé" };
+/** La consommation a un cran de plus que l'entretien (`DCNeedConsumption` : VeryHigh 3). */
+export type CranConsommation = Cran | "tresEleve";
+export const CRANS_CONSOMMATION: readonly CranConsommation[] = [...CRANS, "tresEleve"];
+export const LIBELLES_CRAN: Record<CranConsommation, string> = { faible: "Faible", moyen: "Moyen", eleve: "Élevé", tresEleve: "Très élevé" };
 /** `DifficultySettings/NeedConsumption/ConsumptionFactor` : les biens consommés par les maisons. */
-export const FACTEUR_CONSOMMATION: Record<Cran, number> = { faible: 1, moyen: 1.25, eleve: 1.5 };
+export const FACTEUR_CONSOMMATION: Record<CranConsommation, number> = { faible: 1, moyen: 1.25, eleve: 1.5, tresEleve: 1.75 };
 /** `DifficultySettings/Maintenance/MaintenancePercentage` : argent ET main-d'œuvre d'entretien. */
 export const FACTEUR_ENTRETIEN: Record<Cran, number> = { faible: 1, moyen: 1.22, eleve: 1.4 };
 
@@ -74,12 +77,12 @@ export interface ReglagesMonde {
   routes: RoadType;
   /** Productivité de la recherche et des objets, en points, pour tous les ateliers. */
   productiviteGlobale: number;
-  /** Réglages de la partie (lus dans une sauvegarde) ; défaut : Moyen, le préréglage standard. */
-  consommation: Cran;
+  /** Réglages de la partie (lus dans une sauvegarde) ; défaut : le préréglage standard (GUID 141149). */
+  consommation: CranConsommation;
   entretien: Cran;
 }
 export const reglagesParDefaut = (): ReglagesMonde => ({
-  objectif: "argent", routes: "pavee", productiviteGlobale: 0, consommation: "moyen", entretien: "moyen",
+  objectif: "argent", routes: "pavee", productiviteGlobale: 0, consommation: "eleve", entretien: "moyen",
 });
 
 export interface ConfigurationMonde {
@@ -167,7 +170,7 @@ export function normaliserConfiguration(brut: unknown): ConfigurationMonde | nul
     routes: g.routes === "terre" || g.routes === "pavee" || g.routes === "marbre" ? g.routes : defaut.routes,
     productiviteGlobale: typeof g.productiviteGlobale === "number" && Number.isFinite(g.productiviteGlobale)
       ? Math.max(-90, Math.min(500, g.productiviteGlobale)) : 0,
-    consommation: CRANS.includes(g.consommation as Cran) ? (g.consommation as Cran) : defaut.consommation,
+    consommation: CRANS_CONSOMMATION.includes(g.consommation as CranConsommation) ? (g.consommation as CranConsommation) : defaut.consommation,
     entretien: CRANS.includes(g.entretien as Cran) ? (g.entretien as Cran) : defaut.entretien,
   };
   // le résultat d'un calcul n'est gardé que s'il a sa forme : un fichier abîmé ne doit pas

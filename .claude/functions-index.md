@@ -343,19 +343,21 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `LIBELLES_OBJECTIF` (const, L59) [1]
 - `Cran` (type, L64) [2] : Cran d'un réglage de partie (`datasets.xml` : Low 0, Medium 1, High 2).
 - `CRANS` (const, L65) [2]
-- `LIBELLES_CRAN` (const, L66) [1]
-- `FACTEUR_CONSOMMATION` (const, L68) [1] : `DifficultySettings/NeedConsumption/ConsumptionFactor` : les biens consommés par les maisons.
-- `FACTEUR_ENTRETIEN` (const, L70) [1] : `DifficultySettings/Maintenance/MaintenancePercentage` : argent ET main-d'œuvre d'entretien.
-- `ReglagesMonde` (interface, L72) [0]
-- `reglagesParDefaut` (const, L81) [0]
-- `ConfigurationMonde` (interface, L85) [7]
-- `paliersDeLaProvince` (const, L98) [1] : Paliers résidentiels d'une province, du plus dense au moins dense.
-- `palierParDefaut` (const, L101) [2]
-- `nouvelId` (const, L105) [1] : Identifiant court, unique dans la session (horodatage + compteur).
-- `nouvelleConfiguration` (function, L108) [5]
-- `nouvelleIle` (function, L114) [4]
-- `provinceDe` (const, L119) [4] : Province d'une île de la configuration.
-- `normaliserConfiguration` (function, L131) [3]
+- `CranConsommation` (type, L67) [2] : La consommation a un cran de plus que l'entretien (`DCNeedConsumption` : VeryHigh 3).
+- `CRANS_CONSOMMATION` (const, L68) [2]
+- `LIBELLES_CRAN` (const, L69) [1]
+- `FACTEUR_CONSOMMATION` (const, L71) [1] : `DifficultySettings/NeedConsumption/ConsumptionFactor` : les biens consommés par les maisons.
+- `FACTEUR_ENTRETIEN` (const, L73) [1] : `DifficultySettings/Maintenance/MaintenancePercentage` : argent ET main-d'œuvre d'entretien.
+- `ReglagesMonde` (interface, L75) [0]
+- `reglagesParDefaut` (const, L84) [0]
+- `ConfigurationMonde` (interface, L88) [7]
+- `paliersDeLaProvince` (const, L101) [1] : Paliers résidentiels d'une province, du plus dense au moins dense.
+- `palierParDefaut` (const, L104) [2]
+- `nouvelId` (const, L108) [1] : Identifiant court, unique dans la session (horodatage + compteur).
+- `nouvelleConfiguration` (function, L111) [5]
+- `nouvelleIle` (function, L117) [4]
+- `provinceDe` (const, L122) [4] : Province d'une île de la configuration.
+- `normaliserConfiguration` (function, L134) [3]
 ### `src/monde/fertilites.ts` — FERTILITÉS D'UNE ÎLE, rangées comme le joueur les lit en jeu : terrestres, maritimes, minières, de rivière (et, en Albion, de marais et de prairie).
 - `CategorieFertilite` (type, L16) [0]
 - `LIBELLES_CATEGORIE` (const, L18) [0]
@@ -382,15 +384,15 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 ## src/monde/sauvegarde
 
 ### `src/monde/sauvegarde/filedb.ts` — FILEDB v3 — le format des données d'une sauvegarde (`data.a7s`, et chaque province dedans).
-- `NoeudFileDb` (interface, L19) [1]
+- `NoeudFileDb` (interface, L19) [2]
 - `FiltreFileDb` (type, L25) [0]
 - `lireFileDb` (function, L40) [2]
 - `filtreChemins` (function, L94) [2] : Un filtre qui garde les chemins donnés et tout ce qui est dessous.
 - `enfant` (const, L104) [1]
-- `enfants` (const, L105) [2]
+- `enfants` (const, L105) [3]
 - `chemin` (const, L106) [21]
 - `attribut` (const, L108) [14]
-- `attributs` (const, L109) [22]
+- `attributs` (const, L109) [23]
 - `entier` (function, L112) [20] : Un entier little-endian signé, de la taille de la donnée (1, 2, 4 ou 8 octets).
 - `entier64Texte` (function, L125) [1] : Un entier 64 bits signé, en texte (il ne tient pas dans un nombre JavaScript).
 - `entiers32` (function, L131) [2] : Une suite d'entiers 32 bits little-endian.
@@ -402,7 +404,7 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `IleLue` (interface, L43) [0]
 - `PartieLue` (interface, L56) [2]
 - `ilesDeLaSession` (function, L68) [0] : Les îles d'une province, depuis le FileDB de sa session.
-- `reglagesDeLaPartie` (function, L125) [0] : Réglages de la partie qui changent l'économie, dans `GameSetupManager/Setup…/value@id`.
+- `reglagesDeLaPartie` (function, L125) [1] : Réglages de la partie qui changent l'économie, dans `GameSetupManager/Setup…/value@id`.
 - `lirePartie` (function, L136) [2] : Lit une sauvegarde `.a8s` entière.
 - `configurationDepuisPartie` (function, L172) [2] : La configuration d'un monde tirée d'une partie lue : îles, fertilités, propriétaires.
 ### `src/monde/sauvegarde/rda.ts` — ARCHIVE RDA « Resource File V2.2 » — le conteneur d'une sauvegarde `.a8s` (et des archives du jeu).

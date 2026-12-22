@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { configurationDepuisPartie, joueursDeLaPartie, lirePartie, type PartieLue } from "./partie";
+import { configurationDepuisPartie, joueursDeLaPartie, lirePartie, reglagesDeLaPartie, type PartieLue } from "./partie";
+import type { NoeudFileDb } from "./filedb";
 import { normaliserConfiguration } from "../configuration";
 import { sansEmplacementsInactifs } from "../calcul";
 import { buildIslandGrid } from "../../data/islandGrid";
@@ -61,6 +62,18 @@ describe.skipIf(!existsSync(SAUVEGARDE))("import d'une vraie sauvegarde (Maximil
     expect(montagnes(sansEmplacementsInactifs(grille, l05.emplacementsInactifs))).toBe(8);
     console.log(`sauvegarde lue en ${Math.round(duree)} ms`);
   }, 60_000);
+});
+
+describe("réglages de la partie", () => {
+  const noeud = (nom: string, enfants: NoeudFileDb[] = [], id?: number): NoeudFileDb =>
+    ({ nom, enfants, attributs: new Map(id === undefined ? [] : [["id", [new Uint8Array([id, 0, 0, 0])]]]) });
+  const partie = (conso: number, entretien: number) => noeud("<root>", [noeud("GameSetupManager", [
+    noeud("SetupNeedConsumption", [noeud("value", [], conso)]), noeud("SetupMaintenance", [noeud("value", [], entretien)])])]);
+
+  it("consommation « Très élevé » (cran 3), que l'entretien n'a pas", () => {
+    expect(reglagesDeLaPartie(partie(3, 2))).toEqual({ consommation: "tresEleve", entretien: "eleve" });
+    expect(reglagesDeLaPartie(partie(3, 3))).toBeUndefined();
+  });
 });
 
 describe("partie à plusieurs", () => {

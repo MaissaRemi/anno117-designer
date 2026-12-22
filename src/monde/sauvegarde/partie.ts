@@ -1,6 +1,6 @@
 import { economy } from "../../economy/economy";
 import { islandById } from "../../data/islands";
-import { CRANS, nouvelleConfiguration, nouvelId, type ConfigurationMonde, type Cran, type IleDuMonde, type Propriete } from "../configuration";
+import { CRANS, CRANS_CONSOMMATION, nouvelleConfiguration, nouvelId, type ConfigurationMonde, type Cran, type CranConsommation, type IleDuMonde, type Propriete } from "../configuration";
 import { extraireRda, fichierDeSauvegarde, lireIndexRda } from "./rda";
 import { attribut, attributs, chemin, enfant, enfants, entier, entier64Texte, entiers32, filtreChemins, lireFileDb, texteUtf16, type NoeudFileDb } from "./filedb";
 
@@ -56,7 +56,7 @@ export interface IleLue {
 export interface PartieLue {
   iles: IleLue[];
   /** Réglages de la partie (`gamesetup.a7s`), quand ils sont lus. */
-  reglages?: { consommation: Cran; entretien: Cran };
+  reglages?: { consommation: CranConsommation; entretien: Cran };
   /** Îles de la sauvegarde absentes de notre catalogue (hors comptoirs tiers et décors). */
   inconnues: string[];
 }
@@ -119,16 +119,16 @@ export function ilesDeLaSession(session: NoeudFileDb, numeroSession: number): { 
 /**
  * Réglages de la partie qui changent l'économie, dans `GameSetupManager/Setup…/value@id`. Les
  * numéros de cran viennent de `datasets.xml` : DCNeedConsumption et DCMaintenance, Low 0,
- * Medium 1, High 2. Les impôts (`SetupTaxes`, `LandTaxFactor` ×1 / ×1,5 / ×2) ne sont PAS lus :
- * leur effet sur l'argent des maisons n'est pas établi.
+ * Medium 1, High 2, et VeryHigh 3 pour la consommation. Les impôts (`SetupTaxes`) ne sont PAS
+ * lus : c'est une taxe foncière par île, sans effet sur l'argent des maisons.
  */
-export function reglagesDeLaPartie(racine: NoeudFileDb): { consommation: Cran; entretien: Cran } | undefined {
+export function reglagesDeLaPartie(racine: NoeudFileDb): { consommation: CranConsommation; entretien: Cran } | undefined {
   const gm = enfant(racine, "GameSetupManager");
-  const cran = (nom: string) => {
+  const cran = <T,>(nom: string, crans: readonly T[]): T | undefined => {
     const id = entier(attribut(chemin(gm, nom, "value"), "id"));
-    return id !== undefined && id >= 0 && id <= 2 ? CRANS[id] : undefined;
+    return id === undefined ? undefined : crans[id];
   };
-  const consommation = cran("SetupNeedConsumption"), entretien = cran("SetupMaintenance");
+  const consommation = cran("SetupNeedConsumption", CRANS_CONSOMMATION), entretien = cran("SetupMaintenance", CRANS);
   return consommation && entretien ? { consommation, entretien } : undefined;
 }
 

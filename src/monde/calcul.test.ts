@@ -52,6 +52,7 @@ const mienne = (ileId: string, fertilites: string[], extra: Partial<IleDuMonde> 
 describe("calculer un monde", () => {
   it("île principale du Latium, production répartie sur les deux provinces, flux et bilan", async () => {
     const c = nouvelleConfiguration("Test");
+    c.reglages.consommation = "moyen"; // cran auquel le seuil de demande servie a été mesuré
     c.iles = [
       mienne("roman_island_medium_01", LATIUM, { role: "principale", palier: "1498" }),
       mienne("roman_island_large_03", LATIUM),

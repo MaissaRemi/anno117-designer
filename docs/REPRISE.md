@@ -244,6 +244,10 @@ de production gardent les îlots. Suite prévue : essai en jeu par Rémi, diagon
 jeu et 6 728 maisons de neuf parties). Plus de maisons au palier sur les îles mesurées, moins
 d'habitants en Albion ; mesures dans `.claude/decisions.md`. `VERSION_CALCUL` = 6.
 
+**Modèle comparé aux sauvegardes** le même jour : consommation, argent, main-d'œuvre offerte et
+habitants par maison conformes à ce que le jeu enregistre (`.claude/GAME_MECHANICS.md`,
+[SAUVEGARDES]). Corrigé : cran « Très élevé » de la consommation, préréglage standard.
+
 ## Ce qui reste à faire, par intérêt (12/11/2026)
 
 Feuille de route détaillée : `.claude/ROADMAP.md`.
@@ -298,7 +302,9 @@ chargés de produits finis).
 6. **Réglages dans les outils d'une île** : « Remplir l'île » et « Île de production » sont au
    cran Faible ; une partie standard (Moyen) consomme 25 % de plus et demande 22 % de
    main-d'œuvre et d'entretien en plus.
-7. **Impôts de la partie** (`SetupTaxes`) : à brancher une fois leur effet établi en jeu.
+7. **Taxe foncière** (`SetupTaxes` × `LandTaxPerRegion`) : 20 à 300 par île selon sa taille, ×1 à
+   ×2 selon la partie ; absente du bilan d'argent. De même, le comptoir est toujours compté au
+   cran Moyen (`SetupDistributionWorkforce`) : 50 ouvriers au niveau 3, 65 au cran Plenty.
 8. **Reconnaissance par la minimap** : mise de côté par Rémi (voir la section de l'import).
 9. **Noms des villes** dans l'import (`CityNameGuid`).
 
@@ -320,13 +326,11 @@ chargés de produits finis).
    configuration importée est-elle comme sur la minimap, ou en miroir ?
 2. **Emplacement de montagne inactif** (sans gisement) : accepte-t-il une source d'aqueduc ?
    Supposé que non.
-3. **Impôts** : dans Maximilia Maxima (impôts « Spare »), une maison de Plébéiens au complet
-   rapporte-t-elle 17 ?
+3. ~~**Impôts**~~ : tranché le 22/12 dans les fichiers, c'est une taxe foncière par île.
 4. **Bâtiment côtier** : la partie de l'emprise ni quai ni eau accepte-t-elle terre ET eau ?
 5. **Aqueduc par un coin** : une conduite qui ne touche une citerne ou une source que par un coin
    la raccorde-t-elle ? Les anciens moteurs le supposent, le nouveau non.
-6. Anciennes : consommation par maison ou par habitant, effet d'un
-   manque de main-d'œuvre (`.claude/GAME_MECHANICS.md`, §13).
+6. Ancienne : effet d'un manque de main-d'œuvre (`.claude/GAME_MECHANICS.md`, §13).
 
 ## Pièges connus
 

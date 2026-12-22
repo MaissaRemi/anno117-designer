@@ -133,7 +133,17 @@ Non encore appliqué par l'optimiseur.
   vide = tier final.
 - **[WEB]** Conso de biens liée au NOMBRE DE MAISONS, pas à la population
   (« tied to the amount of residence buildings alone ») — conforme à notre modèle
-  NeedConsumptionRate par maison. [OUVERT in-game #4 pour trancher plein/vide]
+  NeedConsumptionRate par maison.
+- **[SAUVEGARDES, 22/12/2026]** 13 parties de Rémi, valeurs que le jeu enregistre lui-même
+  (`AreaResidenceConsumptionManager/ProductDistributionMap`, `EconomyStatisticManager/History`) :
+  - consommation = Σ maisons × `NeedConsumptionRate`, quel que soit le nombre d'habitants. Parties
+    d'octobre 2026 : 136 couples île-bien sur 143 au millième, les autres PLUS BAS, sur les deux
+    villes de Patriciens (cause non établie, bonus probable) ;
+    parties d'avant : le pain à 0,667 et quelques biens de luxe à 1 ou 2 %, taux changés depuis ;
+  - argent = Σ maisons servies × `Money` du besoin, à 1 ou 2 % près ; main-d'œuvre = habitants ×
+    facteur, plus un bonus de +10 à +30 % sur certaines maisons ;
+  - habitants = Σ `Population` des besoins remplis, écart nul sur les îles sans bonus local.
+  Toutes ces parties sont au cran Low : les facteurs 1,25 et plus ne sont lus que dans les fichiers.
 - **[FICHIERS]** Capacité = Σ `Population` des NeedAttributes des besoins remplis (v1).
 - **[FICHIERS]** `EconomyFeature7` : `ProductivityDeltaSpeedPos/Neg = 0.333`
   (vitesse de transition de productivité), `MissingWorkforce/WorkforceThresholdInPercent = 10`.
@@ -425,6 +435,7 @@ donc une copie par DIVINITÉ : **72 autels** mesurés sur `roman_island_medium_0
    reçoit les services ? (attendu : oui d'après devblog).
 4. **Conso par maison** : île figée, noter la conso t/min d'un bien ; poser 10
    maisons VIDES de plus ; re-noter (attendu si « par maison » : +10×taux immédiat).
+   TRANCHÉ par les sauvegardes le 22/12/2026 : par maison (§ besoins).
 5. **Ferme à moitié de champs** : ferme avec 50 % des modules — productivité 50 % ?
 6. **Propagation feu** : (optionnel, sauvegarde !) feu près d'une mine — distance des
    sauts (attendu 25 tuiles).
@@ -527,15 +538,17 @@ Détail, mesures et code : `docs/REPRISE.md`. Verdicts comme plus haut.
 
 ### Réglages de la partie (`gamesetup.a7s`, `DifficultySettings` dans assets.xml)
 - **[FICHIERS]** Crans des choix dans `datasets.xml` : DCNeedConsumption et DCMaintenance
-  Low 0 / Medium 1 / High 2 ; DCFertilities et DCRawMaterials High 2 / Medium 1 / Low 0 ;
+  Low 0 / Medium 1 / High 2, plus VeryHigh 3 pour DCNeedConsumption ; DCFertilities et DCRawMaterials High 2 / Medium 1 / Low 0 ;
   DCTaxes Spare 2 / Medium 1 / Plenty 0.
-- **[FICHIERS]** `NeedConsumption/ConsumptionFactor` : Low 1, Medium 1,25, High 1,5. Les taux
+- **[FICHIERS]** `NeedConsumption/ConsumptionFactor` : Low 1, Medium 1,25, High 1,5, VeryHigh 1,75. Les taux
   extraits (`NeedConsumptionRate`) sont au cran Low.
 - **[FICHIERS]** `Maintenance/MaintenancePercentage` : 100 / 122 / 140, appliqué à la monnaie
   (1010017) ET à chaque bien de main-d'œuvre (2181, 2184…). Les valeurs extraites sont à 100 %.
 - **[FICHIERS]** `Taxes/LandTaxFactor` : Spare (absent, ×1), Medium 1,5, Plenty 2.
-  **[OUVERT in-game]** effet sur l'argent des maisons (non appliqué par l'outil).
-- **[FICHIERS]** Préréglage Medium : tout en Medium ; profils humains `AvailableHumans` : 41,
+  C'est la TAXE FONCIÈRE (« Land Taxes ») : elle multiplie `LandTaxPerRegion`, un montant par
+  île selon sa taille (Latium / Albion : Small 25/20, Medium 50/40, Large et XL 100/80,
+  Continental 300/240), pas l'argent des maisons. Non appliquée par l'outil.
+- **[FICHIERS]** Préréglage Medium (141149) : tout en Medium, sauf la consommation, en High ; profils humains `AvailableHumans` : 41,
   600069, 600070, 42 (Profile_Human_00 à 03).
 
 ### Sauvegarde `.a8s`
