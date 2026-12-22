@@ -21,8 +21,8 @@ describe("configuration d'un monde", () => {
   it("la normalisation écarte le reste : île inconnue, fertilité inconnue, valeurs hors domaine", () => {
     const c = normaliserConfiguration({
       id: "m1", nom: "", iles: [
-        { cle: "a", ileId: "roman_island_large_03", propriete: "moi", role: "principale", fertilites: [OLIVES, "999999", OLIVES], libelle: "  Roma " },
-        { cle: "a", ileId: "celtic_island_small_03", propriete: "pirate", role: "chef", fertilites: null },
+        { cle: "a", ileId: "roman_island_large_03", propriete: "moi", role: "principale", services: "necessaire", fertilites: [OLIVES, "999999", OLIVES], libelle: "  Roma " },
+        { cle: "a", ileId: "celtic_island_small_03", propriete: "pirate", role: "chef", services: "aucun", fertilites: null },
         { cle: "b", ileId: "ile_qui_n_existe_pas" },
         "n'importe quoi",
       ], extra: 1,
@@ -30,7 +30,8 @@ describe("configuration d'un monde", () => {
     expect(c).not.toBeNull();
     expect(c!.nom).toBe("Sans nom");
     expect(c!.iles).toHaveLength(2);
-    expect(c!.iles[0]).toEqual({ cle: "a", ileId: "roman_island_large_03", libelle: "Roma", propriete: "moi", role: "principale", fertilites: [OLIVES] });
+    expect(c!.iles[0]).toEqual({ cle: "a", ileId: "roman_island_large_03", libelle: "Roma", propriete: "moi", role: "principale", services: "necessaire", fertilites: [OLIVES] });
+    expect(c!.iles[1].services).toBeUndefined();
     expect(c!.iles[1]).toMatchObject({ ileId: "celtic_island_small_03", propriete: "inconnue", role: "auto", fertilites: null });
     expect(c!.iles[1].cle).not.toBe("a"); // clé en double : renouvelée
     expect(normaliserConfiguration({ nom: "sans id" })).toBeNull();

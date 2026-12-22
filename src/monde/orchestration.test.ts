@@ -20,7 +20,7 @@ const catalog = rawCatalog as unknown as BuildingDef[];
 // Pain 2137 (Latium et Albion), Bière 2154 (Albion seulement, orge 2212).
 const PAIN = "2137", BIERE = "2154", ORGE = "2212";
 
-function factices() {
+function factices(maisonsEnCarres = 100) {
   const appels = { principale: 0, production: 0 };
   const executeurs: Executeurs = {
     principale: async (req) => {
@@ -35,6 +35,13 @@ function factices() {
     },
     production: async (req) => {
       appels.production++;
+      if (req.commande.remplir) {
+        return {
+          nomenclature: { biens: [{ good: PAIN, parMinute: 20, source: "import" }] }, habitants: 1800, maisonsParPalier: { x: maisonsEnCarres },
+          argent: { impots: 0, entretien: 0, net: 900 }, bilan: { FireSafety: -200, Health: 5 },
+          buildings: [], roads: [], fields: [], aqueducts: [], manques: [], avertissements: [],
+        } as unknown as ResultatCommande;
+      }
       const entretien = Math.round(30 * (req.commande.facteurEntretien ?? 1));
       return {
         objectif: (req.commande.objectif ?? []).map((ob) => ({ ...ob, nom: "", produit: ob.parMinute, pose: ob.parMinute, chaine: [] })),
@@ -58,6 +65,21 @@ function monde(...iles: IleDuMonde[]): ConfigurationMonde {
 }
 
 describe("orchestration du calcul d'un monde", () => {
+  it("île principale au nécessaire : ville en carrés, risque annoncé, recalculée quand le choix change", async () => {
+    const { executeurs } = factices();
+    const c = monde(ile("roman_island_medium_01", { role: "principale" }));
+    const tous = await calculerMonde(c, { catalog, executeurs });
+    expect(tous.iles[0]).toMatchObject({ habitants: 1000, maisons: 50 });
+    c.iles[0].services = "necessaire";
+    const juste = await calculerMonde(c, { catalog, executeurs, precedent: tous });
+    expect(juste.iles[0]).toMatchObject({ habitants: 1800, maisons: 100, argent: 900, consomme: [{ good: PAIN, parMinute: 20 }] });
+    expect(juste.iles[0].manques.join()).toContain("Sécurité incendie -2.0/maison");
+    // pas de ville en carrés possible : le plan complet reste, et le dit
+    const repli = await calculerMonde(c, { catalog, executeurs: factices(1).executeurs });
+    expect(repli.iles[0]).toMatchObject({ habitants: 1000, maisons: 50 });
+    expect(repli.iles[0].manques.join()).toContain("Aucune ville en carrés");
+  });
+
   it("tout est couvert : la bière vient d'Albion, le pain du Latium ou d'Albion, aucun manque", async () => {
     const { executeurs } = factices();
     const c = monde(

@@ -184,8 +184,9 @@ documents datés de `docs/superpowers/`. Les plus récentes en premier.
   sur large_01, −11 % sur large_03 et medium_08, −29 % en Albion (medium_01). Essayés dans le monde
   d'essai (gardés dès 95 % de l'argent) : argent 45 681, mais demande servie 83 → 65 %, sous le
   seuil, et la mine d'or de l'île est perdue.
-- **Arbitrage ouvert, à Rémi : une île principale à la recette minimale** (juste les services qui
-  tiennent le palier). Seule sur l'île, consommation ×1,5, « tous les services » → minimale en carrés :
+- **Au choix par île principale, accord de Rémi (22/12) : « Juste le nécessaire »** (`IleDuMonde.services`),
+  les seuls services qui tiennent le palier, ville en carrés ; « Tous les services » reste le défaut. Les
+  mines retenues par le plan complet sont redemandées, mais peuvent manquer d'emplacement. Seule sur l'île, consommation ×1,5, « tous les services » → minimale en carrés :
 
   | Île | Maisons au palier | Argent | Services | En pâté |
   |---|---|---|---|---|

@@ -19,7 +19,8 @@ import {
  * Étapes 2 à 4 de la planification globale (`docs/superpowers/specs/2026-10-30-planification-
  * globale-design.md`) :
  *
- *  1. ÎLES PRINCIPALES, en parallèle : des maisons, tous les services, l'objectif du joueur
+ *  1. ÎLES PRINCIPALES, en parallèle : des maisons, tous les services (ou les seuls nécessaires au
+ *     palier, en carrés : `IleDuMonde.services`), l'objectif du joueur
  *     (argent, habitants ou maisons), les mines sur les emplacements que l'eau laisse libres si
  *     l'île en a le gisement. Elles rendent leur demande de biens.
  *  2. DEMANDE TOTALE : celle des villes, moins ce que leurs mines produisent ; puis la répartition
@@ -252,12 +253,52 @@ export function taxeFonciere(ile: Pick<IleDuMonde, "ileId">): number {
 function empreintePrincipale(c: ConfigurationMonde, ile: IleDuMonde, catalog: BuildingDef[]): string {
   return JSON.stringify({
     v: VERSION_CALCUL, n: catalog.length, i: ile.ileId, tierGuid: ile.palier ?? palierParDefaut(provinceDe(ile)),
-    f: ile.fertilites, d: ile.dieu, o: c.reglages.objectif, r: c.reglages.routes, e: ile.emplacementsInactifs, ...facteursDePartie(c.reglages),
+    f: ile.fertilites, d: ile.dieu, o: c.reglages.objectif, r: c.reglages.routes, e: ile.emplacementsInactifs, s: ile.services, ...facteursDePartie(c.reglages),
   });
 }
 
-/** Planifie une île en île principale : des maisons, tous les services, l'objectif de la partie. */
+/** Planifie une île en île principale, avec les services que le joueur a choisis pour elle. */
 async function planifierPrincipale(c: ConfigurationMonde, ile: IleDuMonde, grid: GridShape, o: OptionsCalcul): Promise<IleCalculee> {
+  const complete = await principaleComplete(c, ile, grid, o);
+  return ile.services === "necessaire" ? principaleAuNecessaire(c, ile, grid, complete, o) : complete;
+}
+
+/**
+ * La même île avec les seuls services qui tiennent le palier, en carrés (`commande/carres.ts`) : le
+ * plus de maisons possible, et les exploitations que le plan complet a retenues.
+ */
+async function principaleAuNecessaire(c: ConfigurationMonde, ile: IleDuMonde, grid: GridShape, complete: IleCalculee, o: OptionsCalcul): Promise<IleCalculee> {
+  const tierGuid = ile.palier ?? palierParDefaut(provinceDe(ile));
+  const lookup = makeLookup(o.catalog);
+  const mines = new Map<string, number>();
+  if (complete.produit.length) {
+    for (const b of complete.plan?.buildings ?? []) if (lookup(b.defId)?.slotType && debitDe(b.defId)) mines.set(b.defId, (mines.get(b.defId) ?? 0) + 1);
+  }
+  const r = await o.executeurs.production({
+    grid, catalog: o.catalog,
+    commande: {
+      region: provinceDe(ile), maisons: [{ tierGuid, maisons: 1 }], remplir: true, trame: "carres", services: "minimal",
+      routes: c.reglages.routes, production: [...mines].map(([defId, count]) => ({ defId, count })),
+      ...(ile.fertilites?.length ? { fertilites: ile.fertilites } : {}), ...(ile.dieu ? { dieu: ile.dieu } : {}),
+      ...facteursDePartie(c.reglages),
+    },
+  });
+  const maisons = Object.values(r.maisonsParPalier).reduce((a, b) => a + b, 0);
+  // les îlots de repli ne savent pas remplir une île : ils n'en posent que la maison d'amorce
+  if (maisons <= 1) return { ...complete, manques: [...complete.manques, "Aucune ville en carrés trouvée sur cette île : plan avec tous les services"] };
+  const produit = new Map<string, number>();
+  for (const b of r.buildings) { const d = lookup(b.defId)?.slotType ? debitDe(b.defId) : null; if (d) ajouter(produit, [d]); }
+  const negatifs = Object.entries(RISQUES).filter(([k]) => (r.bilan[k] ?? 0) < 0).map(([k, nom]) => `${nom} ${(r.bilan[k] / maisons).toFixed(1)}/maison`);
+  return {
+    ...complete, plan: plan(r), habitants: r.habitants, maisons, argent: r.argent.net, palier: nomPalier(tierGuid), produit: versListe(produit),
+    consomme: r.nomenclature.biens.filter((b) => b.source === "import").map((b) => ({ good: b.good, parMinute: b.parMinute })),
+    manques: [...r.manques, ...(negatifs.length ? [`Bilan négatif sur l'île (${negatifs.join(", ")}) : risque en jeu`] : [])],
+  };
+}
+const RISQUES: Record<string, string> = { Happiness: "Bonheur", Health: "Santé", FireSafety: "Sécurité incendie" };
+
+/** L'île principale avec tous les services, par le moteur de « Remplir l'île ». */
+async function principaleComplete(c: ConfigurationMonde, ile: IleDuMonde, grid: GridShape, o: OptionsCalcul): Promise<IleCalculee> {
   const f = ile.fertilites;
   const r = await o.executeurs.principale({
     catalog: o.catalog, grid, tierGuid: ile.palier ?? palierParDefaut(provinceDe(ile)),

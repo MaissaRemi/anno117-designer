@@ -453,11 +453,13 @@ export function disposerCarres(
 ): PlanQuartiers | null {
   const W = grid.w;
   const terre = grid.usable.reduce((n, u) => n + (u ? 1 : 0), 0);
-  const nom = nomenclature({ ...commande, terre: commande.terre ?? terre }, catalog, lookup);
+  const devis = (maisons = commande.maisons) => nomenclature({ ...commande, maisons, terre: commande.terre ?? terre }, catalog, lookup);
+  let nom = devis();
   const kontorDef = pickKontorDef(catalog, commande.region);
   const kontor = kontorDef ? reserveKontor(grid, kontorDef) : null;
-  const demandees = nom.lignes.filter((l) => l.role === "residence" || l.role === "ouvriers");
-  const cible = demandees.reduce((s, l) => s + l.nombre, 0);
+  const logements = () => nom.lignes.filter((l) => l.role === "residence" || l.role === "ouvriers");
+  const nombre = () => logements().reduce((s, l) => s + l.nombre, 0);
+  const cible = commande.remplir ? Infinity : nombre();
   if (!kontor || !cible) return null;
 
   const base = blockMountains(keepMainLandmass(kontor.grid, kontor));
@@ -479,6 +481,13 @@ export function disposerCarres(
     if (v && (!ville || note(v) > note(ville))) ville = v;
   }
   if (!ville?.maisons.length) return null;
+  if (commande.remplir) {
+    // les ouvriers des exploitations prennent leur part des maisons posées
+    const { tierGuid } = commande.maisons[0];
+    let n = ville.maisons.length;
+    do nom = devis([{ tierGuid, maisons: n }]); while (nombre() > ville.maisons.length && n-- > 1);
+  }
+  const demandees = logements();
 
   // ─── QUI HABITE OÙ ──────────────────────────────────────────────────────────────────
   const paliers = [...new Set(demandees.map((l) => l.defId))].map((id) => tierByGuid(economy.tiers.find((t) => t.residenceId === id)!.guid)!);

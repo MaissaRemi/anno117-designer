@@ -43,13 +43,13 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `LigneMaisons` (interface, L39) [1]
 - `ChoixServices` (type, L44) [1]
 - `Commande` (interface, L46) [19]
-- `LigneObjectif` (interface, L125) [1] : Un bien de l'objectif : demandé, et ce que l'île en produit (le reste est importé).
-- `ImportObjectif` (interface, L134) [1]
-- `RoleLigne` (type, L141) [0]
-- `LigneNomenclature` (interface, L143) [0]
-- `Nomenclature` (interface, L154) [4]
-- `copiesPourCouvrir` (function, L179) [2] : Copies d'un service à portée-rue pour couvrir une zone : pavage en diamants L1 de rayon effectif `portée − pas du peign…
-- `nomenclature` (function, L191) [24] : La nomenclature d'une commande.
+- `LigneObjectif` (interface, L127) [1] : Un bien de l'objectif : demandé, et ce que l'île en produit (le reste est importé).
+- `ImportObjectif` (interface, L136) [1]
+- `RoleLigne` (type, L143) [0]
+- `LigneNomenclature` (interface, L145) [0]
+- `Nomenclature` (interface, L156) [4]
+- `copiesPourCouvrir` (function, L181) [2] : Copies d'un service à portée-rue pour couvrir une zone : pavage en diamants L1 de rayon effectif `portée − pas du peign…
+- `nomenclature` (function, L193) [24] : La nomenclature d'une commande.
 ### `src/commande/planifier.ts`
 - `MainOeuvre` (interface, L20) [0]
 - `mainOeuvrePosee` (function, L28) [1] : La main-d'œuvre du plan POSÉ, par palier : ce que réclament les bâtiments posés, ce qu'offrent les maisons posées et le…
@@ -217,7 +217,7 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `tileToHT` (const, L143) [1] : 1 tuile-jeu = 2 cellules (½-tuile).
 - `htToTile` (const, L144) [1]
 ### `src/engine/reseauRoutier.ts` — LE RÉSEAU ROUTIER EN GRAPHE
-- `Trame` (interface, L46) [5] : Les dimensions seules : la géométrie des contacts n'a pas besoin des routes.
+- `Trame` (interface, L46) [6] : Les dimensions seules : la géométrie des contacts n'a pas besoin des routes.
 - `trameDe` (const, L53) [1]
 - `ReseauRoutier` (interface, L55) [4]
 - `reseauVide` (function, L65) [3] : Réseau sans route, ou posé sur un masque `droite` existant (le `roadAt` d'un moteur).
@@ -316,24 +316,24 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 ## src/monde
 
 ### `src/monde/calcul.ts` — CALCULER UN MONDE
-- `Executeurs` (interface, L42) [3]
-- `PlanPose` (interface, L47) [0]
-- `IleCalculee` (interface, L55) [3]
-- `Flux` (interface, L78) [1]
-- `Deficit` (interface, L79) [0]
-- `ResultatMonde` (interface, L81) [4]
-- `OptionsCalcul` (interface, L96) [0]
-- `VERSION_CALCUL` (const, L111) [1] : VERSION DES MOTEURS, dans l'empreinte de chaque île.
-- `capaciteCote` (function, L155) [3] : Combien d'exemplaires d'un bâtiment côtier la côte de l'île accueille, posés seuls et serrés : la règle de terrain de l…
-- `versProductrice` (function, L194) [0] : Une île en île de production : ce que la répartition et la pose savent d'elle.
-- `sansEmplacementsInactifs` (function, L234) [1] : L'île telle qu'elle est DANS LA PARTIE : sans les emplacements que le générateur de carte n'a pas activés (lus dans une…
-- `taxeFonciere` (function, L246) [1] : Taxe foncière d'une île, par minute, au cran Faible.
-- `reaffecterMines` (function, L298) [1] : LES MINES DES ÎLES PRINCIPALES SUIVENT CE QUI MANQUE AU MONDE
-- `ConseilPrincipale` (interface, L342) [1]
-- `conseillerPrincipales` (function, L362) [2] : CONSEILLER L'ÎLE PRINCIPALE (exigence E5)
-- `calculerMonde` (function, L381) [3]
-- `nomIle` (const, L696) [0] : Nom lisible d'une île de la configuration.
-- `nomPalier` (const, L697) [0]
+- `Executeurs` (interface, L43) [3]
+- `PlanPose` (interface, L48) [0]
+- `IleCalculee` (interface, L56) [3]
+- `Flux` (interface, L79) [1]
+- `Deficit` (interface, L80) [0]
+- `ResultatMonde` (interface, L82) [4]
+- `OptionsCalcul` (interface, L97) [0]
+- `VERSION_CALCUL` (const, L112) [1] : VERSION DES MOTEURS, dans l'empreinte de chaque île.
+- `capaciteCote` (function, L156) [3] : Combien d'exemplaires d'un bâtiment côtier la côte de l'île accueille, posés seuls et serrés : la règle de terrain de l…
+- `versProductrice` (function, L195) [0] : Une île en île de production : ce que la répartition et la pose savent d'elle.
+- `sansEmplacementsInactifs` (function, L235) [1] : L'île telle qu'elle est DANS LA PARTIE : sans les emplacements que le générateur de carte n'a pas activés (lus dans une…
+- `taxeFonciere` (function, L247) [1] : Taxe foncière d'une île, par minute, au cran Faible.
+- `reaffecterMines` (function, L339) [1] : LES MINES DES ÎLES PRINCIPALES SUIVENT CE QUI MANQUE AU MONDE
+- `ConseilPrincipale` (interface, L383) [1]
+- `conseillerPrincipales` (function, L403) [2] : CONSEILLER L'ÎLE PRINCIPALE (exigence E5)
+- `calculerMonde` (function, L422) [3]
+- `nomIle` (const, L737) [0] : Nom lisible d'une île de la configuration.
+- `nomPalier` (const, L738) [0]
 ### `src/monde/configuration.ts` — CONFIGURATION D'UN MONDE
 - `Propriete` (type, L21) [2] : À qui est l'île.
 - `PROPRIETES` (const, L22) [0]
@@ -341,32 +341,32 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `RoleIle` (type, L28) [0] : Rôle voulu par le joueur ; « auto » laisse le moteur décider (production, pour une île à lui).
 - `ROLES` (const, L29) [3]
 - `IleDuMonde` (interface, L31) [8]
-- `ObjectifPrincipale` (type, L59) [1] : Ce que maximisent les îles principales.
-- `LIBELLES_OBJECTIF` (const, L60) [1]
-- `Cran` (type, L65) [2] : Cran d'un réglage de partie (`datasets.xml` : Low 0, Medium 1, High 2).
-- `CRANS` (const, L66) [3]
-- `CranConsommation` (type, L68) [1] : La consommation a un cran de plus que l'entretien (`DCNeedConsumption` : VeryHigh 3).
-- `CRANS_CONSOMMATION` (const, L69) [2]
-- `LIBELLES_CRAN` (const, L70) [2]
-- `FACTEUR_CONSOMMATION` (const, L72) [0] : `DifficultySettings/NeedConsumption/ConsumptionFactor` : les biens consommés par les maisons.
-- `FACTEUR_ENTRETIEN` (const, L74) [1] : `DifficultySettings/Maintenance/MaintenancePercentage` : argent ET main-d'œuvre d'entretien.
-- `FACTEUR_TAXE` (const, L77) [1] : `DifficultySettings/Taxes/LandTaxFactor` : la taxe foncière de chaque île possédée.
-- `OUVRIERS_COMPTOIR` (const, L79) [2] : `DCDistributionWorkforce` (0 à 2) : les ouvriers que donne le comptoir.
-- `LIBELLES_OUVRIERS_COMPTOIR` (const, L80) [1]
-- `ReglagesPartie` (interface, L83) [3] : Réglages de la partie qu'un moteur d'île applique : ceux du monde et de l'onglet Planifier.
-- `reglagesPartieParDefaut` (const, L89) [1] : Le préréglage standard du jeu (GUID 141149).
-- `facteursDePartie` (const, L91) [4] : Les facteurs, tels que les requêtes des moteurs les attendent.
-- `normaliserReglagesPartie` (function, L95) [1] : Frontière : un cran inconnu (stockage, fichier importé) revient au préréglage standard.
-- `ReglagesMonde` (interface, L105) [1]
-- `reglagesParDefaut` (const, L112) [0]
-- `ConfigurationMonde` (interface, L116) [9]
-- `paliersDeLaProvince` (const, L129) [1] : Paliers résidentiels d'une province, du plus dense au moins dense.
-- `palierParDefaut` (const, L132) [4]
-- `nouvelId` (const, L136) [1] : Identifiant court, unique dans la session (horodatage + compteur).
-- `nouvelleConfiguration` (function, L139) [7]
-- `nouvelleIle` (function, L145) [6]
-- `provinceDe` (const, L150) [6] : Province d'une île de la configuration.
-- `normaliserConfiguration` (function, L162) [3]
+- `ObjectifPrincipale` (type, L61) [1] : Ce que maximisent les îles principales.
+- `LIBELLES_OBJECTIF` (const, L62) [1]
+- `Cran` (type, L67) [2] : Cran d'un réglage de partie (`datasets.xml` : Low 0, Medium 1, High 2).
+- `CRANS` (const, L68) [3]
+- `CranConsommation` (type, L70) [1] : La consommation a un cran de plus que l'entretien (`DCNeedConsumption` : VeryHigh 3).
+- `CRANS_CONSOMMATION` (const, L71) [2]
+- `LIBELLES_CRAN` (const, L72) [2]
+- `FACTEUR_CONSOMMATION` (const, L74) [0] : `DifficultySettings/NeedConsumption/ConsumptionFactor` : les biens consommés par les maisons.
+- `FACTEUR_ENTRETIEN` (const, L76) [1] : `DifficultySettings/Maintenance/MaintenancePercentage` : argent ET main-d'œuvre d'entretien.
+- `FACTEUR_TAXE` (const, L79) [1] : `DifficultySettings/Taxes/LandTaxFactor` : la taxe foncière de chaque île possédée.
+- `OUVRIERS_COMPTOIR` (const, L81) [2] : `DCDistributionWorkforce` (0 à 2) : les ouvriers que donne le comptoir.
+- `LIBELLES_OUVRIERS_COMPTOIR` (const, L82) [1]
+- `ReglagesPartie` (interface, L85) [3] : Réglages de la partie qu'un moteur d'île applique : ceux du monde et de l'onglet Planifier.
+- `reglagesPartieParDefaut` (const, L91) [1] : Le préréglage standard du jeu (GUID 141149).
+- `facteursDePartie` (const, L93) [4] : Les facteurs, tels que les requêtes des moteurs les attendent.
+- `normaliserReglagesPartie` (function, L97) [1] : Frontière : un cran inconnu (stockage, fichier importé) revient au préréglage standard.
+- `ReglagesMonde` (interface, L107) [1]
+- `reglagesParDefaut` (const, L114) [0]
+- `ConfigurationMonde` (interface, L118) [9]
+- `paliersDeLaProvince` (const, L131) [1] : Paliers résidentiels d'une province, du plus dense au moins dense.
+- `palierParDefaut` (const, L134) [4]
+- `nouvelId` (const, L138) [1] : Identifiant court, unique dans la session (horodatage + compteur).
+- `nouvelleConfiguration` (function, L141) [7]
+- `nouvelleIle` (function, L147) [6]
+- `provinceDe` (const, L152) [6] : Province d'une île de la configuration.
+- `normaliserConfiguration` (function, L164) [3]
 ### `src/monde/etapes.ts` — ORDRE DE CONSTRUCTION.
 - `EtapeMonde` (interface, L15) [0]
 - `etapesDuMonde` (function, L33) [2]
@@ -652,7 +652,7 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `setAt` (const, L42) [5]
 - `fits` (function, L47) [4] : Le rectangle tient-il entièrement dans la boîte, sur des cases libres ?
 - `fill` (function, L55) [42]
-- `count` (function, L60) [33] : Nombre de cases portant une valeur donnée.
+- `count` (function, L60) [34] : Nombre de cases portant une valeur donnée.
 - `usableArea` (const, L67) [1] : Surface réellement disponible — le dénominateur honnête de l'efficacité.
 ### `src/prodlayout/pack.ts` — LE PLACEUR — glouton, à ordre total, sans une once d'aléa.
 - `Rot0or90` (type, L28) [0]

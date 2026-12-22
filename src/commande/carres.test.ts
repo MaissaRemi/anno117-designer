@@ -146,6 +146,13 @@ describe("ville en carrés", () => {
     expect(p.mainOeuvre.manque).toEqual({});
   }, 60_000);
 
+  it("remplir : autant de maisons que l'île en loge", async () => {
+    const p = await planifier("roman_island_small_06", { region: "Roman", maisons: [{ tierGuid: PATRICIENS, maisons: 1 }], remplir: true });
+    expect(p.quartiers.maisonsParPalier[PATRICIENS]).toBeGreaterThanOrEqual(350); // mesuré : 358 le 22/12/2026
+    expect(p.manques).toEqual([]);
+    expect(controler(p.layout)).toEqual(SAIN);
+  }, 120_000);
+
   it("une même commande donne le même plan", async () => {
     const c = { region: "Roman", maisons: [{ tierGuid: PLEBEIENS, maisons: 60 }] };
     const lire = (l: Layout) => l.buildings.map((b) => `${b.defId} ${b.x} ${b.y}`);

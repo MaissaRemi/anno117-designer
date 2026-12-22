@@ -73,6 +73,8 @@ export interface Commande {
   /** Moteur de la ville : `carres`, services d'abord (`carres.ts`, défaut de « Ma commande » à l'écran), ou
    *  `ilots` (`ilots.ts`, si absent : l'outil « Île de production »). */
   trame?: "ilots" | "carres";
+  /** Trame `carres` : autant de maisons du premier palier commandé que l'île en loge, au lieu du nombre donné. */
+  remplir?: boolean;
   /** Terre constructible de l'île, pour avertir si la commande ne tient pas. */
   terre?: number;
   /** Dieu tutélaire de l'île (`Patron.id`). Absent : aucun. */

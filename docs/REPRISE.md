@@ -266,8 +266,9 @@ d'aller-retour par liaison, réglés sur les trajets enregistrés dans les sauve
 
 **Monde en carrés, îles de production** le même jour : leurs quartiers d'ouvriers passent aux carrés
 (repli sur les îlots si un ouvrier n'est pas logé). Monde d'essai : manques 27 → 23, demande de la
-ville servie toujours 83 %. L'île principale garde « Remplir l'île » : arbitrage ouvert, mesures dans
-`.claude/decisions.md`. `VERSION_CALCUL` = 8.
+ville servie toujours 83 %. Chaque île principale choisit « Tous les services » (« Remplir l'île », défaut)
+ou « Juste le nécessaire » (carrés) : plus de maisons et d'argent, mais environ deux fois plus de biens à
+fournir et plus de risque d'incendie ; mesures dans `.claude/decisions.md`. `VERSION_CALCUL` = 8.
 
 ## Ce qui reste à faire, par intérêt (12/11/2026)
 

@@ -41,6 +41,8 @@ export interface IleDuMonde {
   role: RoleIle;
   /** Île principale : palier visé (GUID). Absent : le plus haut de sa province (`palierParDefaut`). */
   palier?: string;
+  /** Île principale : `necessaire`, les seuls services qui tiennent le palier, ville en carrés. Absent : tous les services. */
+  services?: "necessaire";
   /** Dieu tutélaire de l'île (`Patron.id`). */
   dieu?: string;
   /** Rotation dans la partie, en quarts de tour (lue dans une sauvegarde). */
@@ -184,6 +186,7 @@ export function normaliserConfiguration(brut: unknown): ConfigurationMonde | nul
       role: ROLES.includes(r.role as RoleIle) ? (r.role as RoleIle) : "auto",
       ...(estChaine(r.palier) && worldOf(tierByGuid(r.palier)?.region ?? "") === worldOf(regionOfIsland(r.ileId)) && tierByGuid(r.palier)?.residenceId
         ? { palier: r.palier } : {}),
+      ...(r.services === "necessaire" ? { services: "necessaire" as const } : {}),
       ...(estChaine(r.dieu) && dieuParId(r.dieu) ? { dieu: r.dieu } : {}),
       ...(Number.isInteger(r.rotation) ? { rotation: (((r.rotation as number) % 4) + 4) % 4 } : {}),
       ...(positionValide(r.position) ? { position: { x: r.position.x, y: r.position.y } } : {}),

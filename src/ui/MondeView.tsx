@@ -273,6 +273,14 @@ export function MondeView() {
                                     {paliersDeLaProvince(w.region).map((t) => <option key={t.guid} value={t.guid}>{t.name}</option>)}
                                   </select>
                                 )}
+                                {i.role === "principale" && (
+                                  <select value={i.services ?? ""} aria-label="Services de la ville"
+                                    title="Juste le nécessaire : seulement les services qui tiennent le palier, ville en carrés. Bien plus de maisons et d'argent, mais environ deux fois plus de biens à fournir et plus de risque d'incendie."
+                                    onChange={(e) => modifierIle(i.cle, (x) => ({ ...x, services: e.target.value === "necessaire" ? "necessaire" : undefined }))}>
+                                    <option value="">Tous les services</option>
+                                    <option value="necessaire">Juste le nécessaire</option>
+                                  </select>
+                                )}
                                 <select value={i.dieu ?? ""} aria-label="Dieu tutélaire"
                                   onChange={(e) => modifierIle(i.cle, (x) => ({ ...x, dieu: e.target.value || undefined }))}>
                                   <option value="">Sans dieu</option>
