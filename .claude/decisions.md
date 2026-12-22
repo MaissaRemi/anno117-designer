@@ -239,3 +239,13 @@ des services de l'île principale suit le réglage d'entretien, ce qui n'était 
 moins qu'avant (large_03 : 89,1 → 87,7 u/min au troisième tour). Elle garde alors sa pose
 précédente. Monde d'essai, les deux changements ensemble : ville servie 83 %, déficits
 38,6 → 36,6 u/min, 99 % de l'affecté posé.
+
+## Navires et ordre de construction (22/12/2026)
+
+- **Durée mesurée, pas simulée** : ni vent ni détours, une droite ajustée sur les sauvegardes
+  (`GAME_MECHANICS.md`, § 11). La distance se prend entre CENTRES d'îles, le comptoir n'étant pas
+  connu avant la pose : écart médian de 10 % avec la distance entre comptoirs.
+- **Navires d'une liaison** : cales du sens le plus chargé, divisées par celles de la coque ; chaque
+  bien prend au moins une cale. Sans position, aucune estimation. L'entretien est montré, hors bilan.
+- **Une étape par palier** : une maison quitte un palier avec les biens de CE palier. Une matière
+  suit le bien fini, un bien d'ouvrier suit l'île qui l'emploie et le palier qui le réclame.

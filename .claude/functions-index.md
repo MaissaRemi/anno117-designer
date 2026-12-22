@@ -82,13 +82,13 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `buildIslandGrid` (function, L7) [31]
 ### `src/data/islands.ts` — Décode le masque RLE en tableau de booléens (longueur w*h).
 - `Island` (interface, L3) [2]
-- `islands` (const, L12) [34]
+- `islands` (const, L12) [36]
 - `decodeMask` (function, L15) [4]
-- `islandById` (function, L28) [8]
+- `islandById` (function, L28) [10]
 - `WORLDS` (const, L37) [4] : MONDES du jeu.
 - `WorldRegion` (type, L41) [2]
-- `worldLabel` (const, L44) [3] : Libellé du monde correspondant à une région (« Latium » / « Albion »).
-- `regionOfIsland` (function, L53) [19] : Région d'une île, lue dans les données extraites — et non devinée à partir de son identifiant.
+- `worldLabel` (const, L44) [4] : Libellé du monde correspondant à une région (« Latium » / « Albion »).
+- `regionOfIsland` (function, L53) [20] : Région d'une île, lue dans les données extraites — et non devinée à partir de son identifiant.
 - `upscale2x` (function, L65) [5] : Suréchantillonne un masque booléen ×2 (chaque tuile → bloc 2×2, plus proche voisin) : conversion tuile → ½-tuile pour l…
 ### `src/data/seed.ts` — Catalogue par défaut : données réelles extraites des fichiers d'Anno 117 (tailles, routes, rayons, champs, production, noms FR, icônes).
 - `seedCatalog` (function, L12) [3]
@@ -139,18 +139,18 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 ### `src/economy/economy.ts`
 - `TierGood` (interface, L3) [0]
 - `TierService` (interface, L15) [0]
-- `Tier` (interface, L25) [11]
+- `Tier` (interface, L25) [12]
 - `BProd` (interface, L53) [1]
 - `ResolvedEffect` (interface, L74) [0] : Un effet, tel que résolu depuis les assets du jeu.
 - `Patron` (interface, L132) [6] : DIVINITÉ TUTÉLAIRE — une par île, choisie par le joueur.
 - `BuildingEffect` (interface, L150) [0]
 - `CityStatusStep` (interface, L181) [0] : PALIER DE RANG DE CITÉ (`EconomyFeature7/CityStatusFeature`).
 - `chainFertilities` (function, L230) [3] : Fertilités/gisements requis par la chaîne de production d'un bien (récursif).
-- `economy` (const, L247) [72]
+- `economy` (const, L247) [74]
 - `tiers` (const, L249) [44]
 - `upkeepOf` (const, L250) [5]
 - `tierByGuid` (const, L254) [13]
-- `residentialChain` (function, L273) [3] : Chaîne résidentielle menant au tier-cible : ses ANCÊTRES dans le graphe de montée, du plus bas à la cible.
+- `residentialChain` (function, L273) [5] : Chaîne résidentielle menant au tier-cible : ses ANCÊTRES dans le graphe de montée, du plus bas à la cible.
 - `residentialChainExtended` (function, L307) [8] : CHAÎNE ÉTENDUE — la chaîne résidentielle, plus les LIGNÉES PARALLÈLES du même monde.
 - `goodName` (const, L323) [12]
 - `priceOf` (const, L327) [6] : Valeur marchande de référence d'un bien (BasePrice), 0 si inconnu.
@@ -159,7 +159,7 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `worldOf` (const, L353) [21] : MONDE d'une culture de population.
 - `cityStatusLadder` (function, L360) [2] : Échelle des rangs de cité telle que la subit une CULTURE donnée : les seuils de population viennent du MONDE (40 rangs…
 - `regionOf` (const, L369) [2] : Région d'un bâtiment ("Roman"/"Celtic"/undefined).
-- `pickProducer` (function, L376) [8] : Producteur d'un bien.
+- `pickProducer` (function, L376) [9] : Producteur d'un bien.
 - `pickProducerInWorld` (function, L398) [5] : Producteur CONSTRUCTIBLE dans un monde donné, ou `undefined`.
 ### `src/economy/needsModel.ts` — MODÈLE DE PALIER ET DE CAPACITÉ — la mécanique réelle d'Anno 117.
 - `TierReach` (interface, L34) [0]
@@ -318,10 +318,10 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 ### `src/monde/calcul.ts` — CALCULER UN MONDE
 - `Executeurs` (interface, L42) [3]
 - `PlanPose` (interface, L47) [0]
-- `IleCalculee` (interface, L55) [2]
-- `Flux` (interface, L78) [0]
+- `IleCalculee` (interface, L55) [3]
+- `Flux` (interface, L78) [1]
 - `Deficit` (interface, L79) [0]
-- `ResultatMonde` (interface, L81) [2]
+- `ResultatMonde` (interface, L81) [4]
 - `OptionsCalcul` (interface, L96) [0]
 - `VERSION_CALCUL` (const, L111) [1] : VERSION DES MOTEURS, dans l'empreinte de chaque île.
 - `capaciteCote` (function, L155) [3] : Combien d'exemplaires d'un bâtiment côtier la côte de l'île accueille, posés seuls et serrés : la règle de terrain de l…
@@ -340,7 +340,7 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `LIBELLES_PROPRIETE` (const, L23) [2]
 - `RoleIle` (type, L28) [0] : Rôle voulu par le joueur ; « auto » laisse le moteur décider (production, pour une île à lui).
 - `ROLES` (const, L29) [3]
-- `IleDuMonde` (interface, L31) [7]
+- `IleDuMonde` (interface, L31) [8]
 - `ObjectifPrincipale` (type, L59) [1] : Ce que maximisent les îles principales.
 - `LIBELLES_OBJECTIF` (const, L60) [1]
 - `Cran` (type, L65) [2] : Cran d'un réglage de partie (`datasets.xml` : Low 0, Medium 1, High 2).
@@ -359,22 +359,32 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `normaliserReglagesPartie` (function, L95) [1] : Frontière : un cran inconnu (stockage, fichier importé) revient au préréglage standard.
 - `ReglagesMonde` (interface, L105) [1]
 - `reglagesParDefaut` (const, L112) [0]
-- `ConfigurationMonde` (interface, L116) [7]
+- `ConfigurationMonde` (interface, L116) [9]
 - `paliersDeLaProvince` (const, L129) [1] : Paliers résidentiels d'une province, du plus dense au moins dense.
-- `palierParDefaut` (const, L132) [2]
+- `palierParDefaut` (const, L132) [4]
 - `nouvelId` (const, L136) [1] : Identifiant court, unique dans la session (horodatage + compteur).
-- `nouvelleConfiguration` (function, L139) [5]
-- `nouvelleIle` (function, L145) [4]
-- `provinceDe` (const, L150) [4] : Province d'une île de la configuration.
+- `nouvelleConfiguration` (function, L139) [7]
+- `nouvelleIle` (function, L145) [6]
+- `provinceDe` (const, L150) [6] : Province d'une île de la configuration.
 - `normaliserConfiguration` (function, L162) [3]
+### `src/monde/etapes.ts` — ORDRE DE CONSTRUCTION.
+- `EtapeMonde` (interface, L15) [0]
+- `etapesDuMonde` (function, L33) [2]
 ### `src/monde/fertilites.ts` — FERTILITÉS D'UNE ÎLE, rangées comme le joueur les lit en jeu : terrestres, maritimes, minières, de rivière (et, en Albion, de marais et de prairie).
 - `CategorieFertilite` (type, L16) [0]
 - `LIBELLES_CATEGORIE` (const, L18) [0]
 - `FertiliteProposee` (interface, L39) [0]
 - `fertilitesDeLaProvince` (function, L50) [2] : Fertilités qu'un bâtiment de la province exige, groupées par catégorie, dans l'ordre d'affichage.
 - `fertilitesLisibles` (const, L78) [2] : Les fertilités d'une île, en clair (« lin, olives, Gisement de fer »).
+### `src/monde/navires.ts` — NAVIRES PAR LIAISON.
+- `Navire` (interface, L13) [1]
+- `NAVIRES` (const, L14) [2]
+- `NAVIRE_PAR_DEFAUT` (const, L16) [1] : La trirème : la coque la plus employée dans les sauvegardes mesurées.
+- `Liaison` (interface, L23) [0]
+- `allerRetour` (function, L40) [1] : Durée d'un aller-retour entre deux îles, en minutes.
+- `liaisons` (function, L53) [5] : Une cale porte un seul bien et une pile au plus : chaque bien occupe donc au moins une cale.
 ### `src/monde/repartition.ts` — RÉPARTIR LA DEMANDE D'UN MONDE ENTRE SES ÎLES DE PRODUCTION
-- `BienDebit` (interface, L21) [1]
+- `BienDebit` (interface, L21) [3]
 - `IleProductrice` (interface, L23) [2]
 - `OptionsRepartition` (interface, L38) [2]
 - `AUCUNE_FERTILITE` (const, L59) [0] : Les moteurs d'île lisent une liste de fertilités VIDE comme « tout est présent » (convention de « Remplir l'île », où l…
@@ -399,7 +409,7 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `filtreChemins` (function, L94) [2] : Un filtre qui garde les chemins donnés et tout ce qui est dessous.
 - `enfant` (const, L104) [1]
 - `enfants` (const, L105) [3]
-- `chemin` (const, L106) [21]
+- `chemin` (const, L106) [22]
 - `attribut` (const, L108) [14]
 - `attributs` (const, L109) [23]
 - `entier` (function, L112) [20] : Un entier little-endian signé, de la taille de la donnée (1, 2, 4 ou 8 octets).
@@ -597,7 +607,7 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 ### `src/prodlayout/chain.ts` — DONNÉES DE CHAÎNE — la seule porte de ce module vers les données économiques.
 - `eco` (const, L33) [3]
 - `ratePerMin` (const, L36) [6] : Débit d'un bâtiment pour un bien, en unités par minute.
-- `pickProducer` (function, L43) [8] : Producteur d'un bien, en préférant la région demandée.
+- `pickProducer` (function, L43) [9] : Producteur d'un bien, en préférant la région demandée.
 - `goodName` (const, L49) [12]
 - `isProducer` (const, L59) [2] : Le bâtiment produit-il réellement quelque chose ?
 ### `src/prodlayout/complete.ts` — COMPLÉTER LE PANIER — un geste explicite, jamais un effet de bord.
@@ -758,7 +768,7 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `EtapeAssistant` (type, L15) [1] : ASSISTANT D'UNE CONFIGURATION DE MONDE — une grande fenêtre au premier plan, en trois étapes : le nom, les îles de la c…
 - `AssistantMonde` (function, L33) [1]
 ### `src/ui/monde/ResultatMondeVue.tsx`
-- `ResultatMondeVue` (function, L29) [1]
+- `ResultatMondeVue` (function, L31) [1]
 
 ## src/ui/shell
 

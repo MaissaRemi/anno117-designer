@@ -393,6 +393,15 @@ donc une copie par DIVINITÉ : **72 autels** mesurés sur `roman_island_medium_0
 - **[FICHIERS]** Rues de quai = routes normales (template Street).
 - **[FICHIERS]** Pêcheries/côtiers : fertilités côtières requises (maquereaux,
   huîtres…), MaxTransporterRange 40-80.
+- **[FICHIERS]** Navires (sans module) : pentécontère 4,77 cases/s et 3 cales, trirème 4,3 et 5,
+  quinquérème 3,82 et 7. Une cale porte un bien, 50 au plus (`StackLimit`). Passage entre provinces :
+  480 s à la vitesse 5,348 (`SessionTransferFeature`).
+- **[SAUVEGARDES]** Aller-retour entre deux îles d'une province : `119 s + 1,01 × 2 × distance /
+  vitesse` (50 routes à deux escales et un navire, distance à vol d'oiseau entre comptoirs ; écart
+  médian 12 %, 9 routes sur 50 au-delà de 25 %). Le jeu l'enregistre dans
+  `AreaInfo/PassiveTrade/History/TradeRouteEntries`.
+- **[SAUVEGARDES]** Entre provinces : 37 à 56 min en trirème, ~51 en quinquérème (quatre routes) ;
+  ajusté par le passage plus ~3 000 cases de mer par trajet.
 - LoadingPier/piers : débit navire (LoadingSpeed 0.15). [non bloquant planner v1]
 
 ## 12. Albion / celtique

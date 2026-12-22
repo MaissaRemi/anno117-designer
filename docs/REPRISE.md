@@ -260,6 +260,10 @@ du jeu. Les moteurs d'île les appliquent (`facteursDePartie`, `monde/configurat
 multiplie plus rien après coup. Sans réglage passé, un moteur reste au cran Faible (tests, panneau).
 `VERSION_CALCUL` = 7.
 
+**Navires et ordre de construction** le même jour, dans le résultat d'un monde : navires et durée
+d'aller-retour par liaison, réglés sur les trajets enregistrés dans les sauvegardes, et productions
+à lancer palier par palier. Déduits du résultat à l'affichage : rien à recalculer.
+
 ## Ce qui reste à faire, par intérêt (12/11/2026)
 
 Feuille de route détaillée : `.claude/ROADMAP.md`.
@@ -306,9 +310,10 @@ chargés de produits finis).
    côte ne tient).
 2. ~~**Ouvriers des ateliers de luxe**~~ : fait le 22/12, le luxe qui manque n'est plus compté pour eux
    (avertissement dans le résultat).
-3. **Navires** (étape 5 de la conception) : temps de trajet entre îles à partir des positions
-   lues dans la sauvegarde, puis nombre de navires par flux.
-4. **Plan de développement par étapes** : dans quel ordre construire les îles.
+3. ~~**Navires**~~ : fait le 22/12 (`monde/navires.ts`). Reste : les modules (une cale chacun) et les
+   routes à plus de deux escales.
+4. ~~**Plan de développement par étapes**~~ : fait le 22/12 (`monde/etapes.ts`), une étape par palier.
+   Reste : quantités par étape, matériaux de construction, argent de départ.
 5. ~~**Main-d'œuvre des îles principales au réglage d'entretien**~~ : fait le 22/12, les moteurs
    appliquent eux-mêmes les réglages.
 6. ~~**Réglages dans les outils d'une île**~~ : fait le 22/12, bandeau de l'onglet Planifier. Reste :

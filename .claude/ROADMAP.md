@@ -29,8 +29,8 @@ reconstruire en jeu. Données toujours lues dans le jeu ou dans la sauvegarde du
 1. **Estimation de terre** des fermes et bâtiments à aire libre dans la répartition (devis trop
    optimiste, rattrapage partiel).
 2. **Ouvriers de luxe** visibles dans le résultat du monde.
-3. **Navires** : temps de trajet (positions de la sauvegarde), nombre de navires par flux.
-4. **Plan de développement par étapes**.
+3. ~~**Navires**~~ (fait le 22/12) : temps de trajet (positions de la sauvegarde), nombre de navires par flux.
+4. ~~**Plan de développement par étapes**~~ (fait le 22/12).
 5. **Main-d'œuvre des îles principales** au réglage d'entretien (moteur d'île).
 6. **Réglages de la partie dans les outils d'une île** (« Remplir l'île », « Île de production »).
 7. **Impôts** de la partie, après vérification en jeu.

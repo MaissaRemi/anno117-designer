@@ -1,11 +1,13 @@
 import { useMemo, useState } from "react";
 import { useStore } from "../../state/store";
 import { buildIslandGrid } from "../../data/islandGrid";
-import { islandById } from "../../data/islands";
+import { islandById, regionOfIsland, worldLabel } from "../../data/islands";
 import { goodName } from "../../economy/economy";
 import { makeLookup } from "../../engine/rules";
 import type { ConfigurationMonde } from "../../monde/configuration";
 import type { IleCalculee, ResultatMonde } from "../../monde/calcul";
+import { etapesDuMonde } from "../../monde/etapes";
+import { liaisons, NAVIRE_PAR_DEFAUT, NAVIRES } from "../../monde/navires";
 import { PlanPreview } from "../components/PlanPreview";
 
 /**
@@ -29,20 +31,19 @@ interface Props {
 export function ResultatMondeVue({ c, r, occupe, onAcheter, onRefuser }: Props) {
   const nomDe = (cle: string) => {
     const i = c.iles.find((x) => x.cle === cle);
-    return i ? i.libelle ?? nomCourt(i.ileId) : cle;
+    if (!i) return cle;
+    const nom = i.libelle ?? nomCourt(i.ileId);
+    // « Grande 02 » existe dans les deux provinces
+    const homonyme = c.iles.some((x) => x.cle !== cle && (x.libelle ?? nomCourt(x.ileId)) === nom);
+    return homonyme ? `${nom} (${worldLabel(regionOfIsland(i.ileId))})` : nom;
   };
-  // les flux, regroupés par route
-  const routes = useMemo(() => {
-    const m = new Map<string, { de: string; vers: string; biens: { good: string; parMinute: number }[]; total: number }>();
-    for (const f of r.flux) {
-      const k = `${f.de}>${f.vers}`;
-      const x = m.get(k) ?? { de: f.de, vers: f.vers, biens: [], total: 0 };
-      x.biens.push({ good: f.good, parMinute: f.parMinute });
-      x.total += f.parMinute;
-      m.set(k, x);
-    }
-    return [...m.values()].sort((a, b) => b.total - a.total);
-  }, [r.flux]);
+  const [guidNavire, setGuidNavire] = useState(NAVIRE_PAR_DEFAUT);
+  const navire = NAVIRES.find((n) => n.guid === guidNavire)!;
+  const routes = useMemo(() => liaisons(r.flux, c, navire), [r.flux, c, navire]);
+  const flotte = routes.reduce((s, l) => s + (l.navires ?? 0), 0);
+  const sansDuree = routes.filter((l) => l.navires === undefined).length;
+  const etapes = useMemo(() => etapesDuMonde(c, r), [c, r]);
+  const biens = (l: { good: string; parMinute: number }[]) => l.map((b) => `${goodName(b.good)} ${fr(b.parMinute)}`).join(" · ");
   // une île refusée (« Pas possible ») ou achetée depuis le calcul ne se propose plus
   const suggestions = (r.suggestions ?? []).filter((s) => {
     const p = c.iles.find((x) => x.cle === s.cle)?.propriete;
@@ -55,13 +56,13 @@ export function ResultatMondeVue({ c, r, occupe, onAcheter, onRefuser }: Props) 
         <div><b>{fr(r.bilan.habitants)}</b><span className="muted">habitants</span></div>
         <div><b>{fr(r.bilan.argent)}</b><span className="muted">argent / min{r.bilan.taxe ? `, ${fr(r.bilan.taxe)} de taxe foncière déduits` : ""}</span></div>
         <div><b>{fr(r.bilan.maisons)}</b><span className="muted">maisons</span></div>
-        <div><b>{routes.length}</b><span className="muted">routes commerciales</span></div>
+        <div><b>{routes.length}</b><span className="muted">liaisons entre îles{flotte ? `, ~${flotte} navires` : ""}</span></div>
         <div className={r.deficits.length ? "manque" : ""}><b>{r.deficits.length}</b><span className="muted">bien(s) en manque</span></div>
       </div>
       <p className="muted">
         Calculé le {new Date(r.calculeLe).toLocaleString("fr")}
         {r.reutilisees ? ` · ${r.reutilisees} île(s) reprise(s) du calcul précédent, ${r.recalculees ?? 0} recalculée(s)` : ""}.
-        Sans navires : les flux sont des débits en régime établi.
+        Les flux sont des débits en régime établi.
       </p>
       {r.avertissements.map((a) => <div key={a} className="warn">{a}</div>)}
 
@@ -117,13 +118,49 @@ export function ResultatMondeVue({ c, r, occupe, onAcheter, onRefuser }: Props) 
         </>
       )}
 
+      {etapes.length > 0 && (
+        <>
+          <h4>Ordre de construction</h4>
+          <p className="muted">
+            Une étape par palier de la ville : lance ces productions, puis fais monter les maisons. Dans une étape, les îles qui
+            fournissent les autres viennent d'abord. Tous les biens d'une étape ne sont pas
+            indispensables pour monter au palier suivant. Les débits sont ceux du plan final ; les matériaux de construction ne sont pas comptés.
+          </p>
+          <ol className="monde-ordre">
+            {etapes.map((e, k) => (
+              <li key={k} className="monde-route">
+                <b>{e.paliers.join(", ")}</b>
+                {!e.iles.length && <div className="muted">Aucune production nouvelle.</div>}
+                {e.iles.map((i) => <div key={i.cle}>{nomDe(i.cle)} <span className="muted">: {biens(i.biens)}</span></div>)}
+                {e.manquants.length > 0 && <div className="warn-texte">Il en manque : {biens(e.manquants)}</div>}
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
+
       <h4>Routes commerciales</h4>
       {!routes.length && <p className="muted">Aucun échange entre îles.</p>}
-      {routes.map((rt) => (
-        <div key={`${rt.de}>${rt.vers}`} className="monde-route">
-          <b>{nomDe(rt.de)} → {nomDe(rt.vers)}</b>
-          <span className="muted"> · {fr(rt.total)} u/min</span>
-          <div className="muted">{rt.biens.map((b) => `${goodName(b.good)} ${fr(b.parMinute)}`).join(" · ")}</div>
+      {routes.length > 0 && (
+        <>
+          <label className="field">
+            <span>Navire</span>
+            <select value={guidNavire} onChange={(e) => setGuidNavire(e.target.value)}>
+              {NAVIRES.map((n) => <option key={n.guid} value={n.guid}>{n.nom}, {n.cales} cales</option>)}
+            </select>
+          </label>
+          <p className="muted">
+            {flotte > 0 && `~${flotte} navires en tout, ${fr(flotte * navire.entretien)} d'argent par minute d'entretien, non compris dans le bilan. Durées estimées d'après des trajets mesurés dans des sauvegardes, navire sans module. `}
+            {sansDuree > 0 && `${sansDuree} liaison(s) sans durée : la position des îles manque, elle vient de l'import d'une sauvegarde.`}
+          </p>
+        </>
+      )}
+      {routes.map((l) => (
+        <div key={`${l.a}>${l.b}`} className="monde-route">
+          <b>{nomDe(l.a)} ↔ {nomDe(l.b)}</b>
+          {l.navires !== undefined && <span className="muted"> · {l.navires} navire{l.navires > 1 ? "s" : ""}, aller-retour ~{Math.round(l.minutes!)} min</span>}
+          {l.aller.length > 0 && <div className="muted">→ {nomDe(l.b)} : {biens(l.aller)}</div>}
+          {l.retour.length > 0 && <div className="muted">→ {nomDe(l.a)} : {biens(l.retour)}</div>}
         </div>
       ))}
 

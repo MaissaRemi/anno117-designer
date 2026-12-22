@@ -1,0 +1,30 @@
+{
+ "navires": [
+  {
+   "guid": "37222",
+   "nom": "Pentécontère",
+   "vitesse": 4.77,
+   "cales": 3,
+   "entretien": 15
+  },
+  {
+   "guid": "37223",
+   "nom": "Trirème",
+   "vitesse": 4.3,
+   "cales": 5,
+   "entretien": 50
+  },
+  {
+   "guid": "37224",
+   "nom": "Quinquérème",
+   "vitesse": 3.82,
+   "cales": 7,
+   "entretien": 100
+  }
+ ],
+ "pile": 50,
+ "passage": {
+  "secondes": 480.0,
+  "vitesse": 5.348
+ }
+}

@@ -41,7 +41,7 @@ navigateur ; les moteurs lourds dans des Web Workers.
 | `optimizer/` | « Remplir l'île » (`planIslandImport`) : recette de services, trame de rues, maisons, eau (aqueducs), emplacements, comptoir, réparation, plans au choix, trame diagonale. Aussi les invariants des plans et l'adaptateur demi-tuile | `islandPlan.ts`, `planLattice.ts`, `waterPlan.ts`, `slotPlan.ts`, `kontor.ts`, `halfTileAdapter.ts`, `invariants.ts`, `plansAuChoix.ts`, `cadreDiagonal.ts` |
 | `commande/` | « Ma commande » et « Île de production » (`planifierCommande`) : nomenclature (devis), quartiers en îlots ou en carrés (`Commande.trame`), production posée autour (via `prodlayout`), argent | `nomenclature.ts`, `ilots.ts`, `carres.ts` (avec `couvrir.ts`, `remplissage.ts`), `comptes.ts`, `production.ts`, `planifier.ts`, `disposition.ts` |
 | `prodlayout/` | Placeur de lots de production (blueprints) : panier, chaînes en ratios exacts, boîte, sortie de route. Appelé par `commande/production.ts` | `index.ts` (`planFromBasket`), `pack.ts`, `search.ts`, `chain.ts`, `basket.ts` |
-| `monde/` | Planification d'une partie : configuration et réglages, calcul (îles principales, répartition, pose, flux, achats), stockage IndexedDB, import de sauvegarde | `configuration.ts`, `calcul.ts`, `repartition.ts`, `stockage.ts`, `fertilites.ts`, `sauvegarde/{rda,filedb,partie}.ts` |
+| `monde/` | Planification d'une partie : configuration et réglages, calcul (îles principales, répartition, pose, flux, achats), stockage IndexedDB, import de sauvegarde | `configuration.ts`, `calcul.ts`, `repartition.ts`, `navires.ts`, `etapes.ts`, `stockage.ts`, `fertilites.ts`, `sauvegarde/{rda,filedb,partie}.ts` |
 | `state/` | Store Zustand : catalogue, grille, plan, outils, annulation | `store.ts` |
 | `persist/` | Sauvegarde locale (localStorage, migrations), JSON, PNG, profil de ressources | `local.ts`, `json.ts`, `party.ts` |
 | `render/` | Dessin Canvas 2D de la scène et export d'image | `draw.ts`, `exportImage.ts` |
@@ -120,6 +120,7 @@ Invariants de tout plan (pas de chevauchement, rien hors de l'île, tout relié 
 | `build_catalog.py` | `catalog.generated.json` (emprises `BuildBlocker`, portées, côtiers) |
 | `build_economy.py` | `economy.generated.json` (paliers, besoins, chaînes, main-d'œuvre, dieux) |
 | `build_islands.py`, `build_terrain.py` | îles et terrain |
+| `extraire_navires.py` | coques de commerce, taille d'une pile, passage entre provinces → `navires.generated.json` |
 | `extraire_quais.py`, `extraire_ids_emplacements.py` | quais des côtiers, `ObjectId` des emplacements |
 | `extract_icons.py` | icônes (non versionnées) |
 | `gen_architecture_diagram.py` | schéma du README depuis les imports |
