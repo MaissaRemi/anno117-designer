@@ -953,8 +953,8 @@ function disposer(
    * ville de 800 où ce sont les Forums qui restent à sec.
    */
   const routerEau = (bats: PlacedBuilding[], rt: RoadTile[], lesMaisons: Maison[]) => {
-    const a = planWater(base, bats, rt, lookup, opts.heights, kontorRect, "petits", false, false, commande.routes);
-    const b = planWater(base, bats, rt, lookup, opts.heights, kontorRect, "volume", false, false, commande.routes);
+    const a = planWater(base, bats, rt, lookup, opts.heights, kontorRect, "petits", false, commande.routes);
+    const b = planWater(base, bats, rt, lookup, opts.heights, kontorRect, "volume", false, commande.routes);
     const qa = qualifieesAvec(a, bats, lesMaisons), qb = qualifieesAvec(b, bats, lesMaisons);
     if (qa !== qb) return qa > qb ? a : b;
     const secs = (w: typeof a) => w.consumers.filter((c) => !c.connected).length;

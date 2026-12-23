@@ -321,6 +321,11 @@ Barlow et icônes `lucide-react` embarqués), petits composants partagés dans `
 `ui/nom-ile.ts`. L'éditeur cadre l'île entière et peint le terrain en un calque ; le résultat d'un monde est en onglets.
 Ordinateur seulement : pas de mise en page téléphone, à la demande de Rémi. Raisons : `.claude/decisions.md`.
 
+**Retours d'essai en jeu** (23/12) : une conduite se relie par un côté, jamais par un coin, dans tous les moteurs ; l'éditeur
+accepte mines, carrières et sources sur leur emplacement ; la légende d'un plan filtre la carte (services, paliers,
+bâtiments de travail) ; « Ma commande » et « Remplir l'île » laissent choisir les biens produits sur l'île, tous ou une
+liste. `VERSION_CALCUL` = 17. Raisons et limites : `.claude/decisions.md`.
+
 ## Ce qui reste à faire, par intérêt (12/11/2026)
 
 Feuille de route détaillée : `.claude/ROADMAP.md`.
@@ -399,8 +404,7 @@ chargés de produits finis).
    Supposé que non.
 3. ~~**Impôts**~~ : tranché le 22/12 dans les fichiers, c'est une taxe foncière par île.
 4. **Bâtiment côtier** : la partie de l'emprise ni quai ni eau accepte-t-elle terre ET eau ?
-5. **Aqueduc par un coin** : une conduite qui ne touche une citerne ou une source que par un coin
-   la raccorde-t-elle ? « Remplir l'île » et les îlots le supposent ; les carrés et l'irrigation, non.
+5. ~~**Aqueduc par un coin**~~ : tranché en jeu par Rémi le 23/12, un coin ne raccorde pas ; tous les moteurs l'excluent.
 6. Ancienne : effet d'un manque de main-d'œuvre (`.claude/GAME_MECHANICS.md`, §13).
 
 ## Pièges connus

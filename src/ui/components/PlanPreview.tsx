@@ -65,6 +65,7 @@ const COL_AQUA: RGB = [64, 176, 208];
 const COL_CHAMP: RGB = [104, 142, 62];
 const COL_AIRE_LIBRE: RGB = [52, 74, 44];
 const COL_SERVICE: RGB = [221, 99, 80];
+const COL_ATELIER: RGB = [224, 122, 182];
 const COL_ROOT: RGB = [255, 255, 255];
 const COL_REACH: RGB = [88, 224, 120]; // rues à portée du service survolé
 const COL_FOCUS: RGB = [255, 255, 255]; // le service survolé lui-même
@@ -88,12 +89,28 @@ const BUFFER = 1024;
 type Vue = { z: number; ox: number; oy: number };
 const VUE_ENTIERE: Vue = { z: 1, ox: 0, oy: 0 };
 
+/** Catégories que la légende sait isoler ; une maison a pour catégorie sa résidence (`defId`). */
+const NOMS: Record<string, { nom: string; couleur: RGB }> = {
+  services: { nom: "Services", couleur: COL_SERVICE },
+  ateliers: { nom: "Bâtiments de travail", couleur: COL_ATELIER },
+  comptoir: { nom: "Comptoir et entrepôts", couleur: COL_ROOT },
+  aqueduc: { nom: "Aqueduc", couleur: COL_AQUA },
+  champs: { nom: "Champs", couleur: COL_CHAMP },
+  aireLibre: { nom: "Aire libre", couleur: COL_AIRE_LIBRE },
+};
+const categorieDe = (defId: string, lookup: DefLookup): string =>
+  PALIERS.has(defId) ? defId
+    : lookup(defId)?.roadRoot ? "comptoir"
+      : economy.buildingProd[defId]?.outputs.length ? "ateliers" : "services";
+const categorieDuChamp = (f: FieldTile): string => (f.fieldType === AIRE_LIBRE ? "aireLibre" : "champs");
+
 export function PlanPreview({ grid, buildings, roads, aqueducts, fields, lookup, roadType, size = 720, pivoter45 = false }: PlanPreviewProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const baseRef = useRef<HTMLCanvasElement | null>(null);
   const hlRef = useRef<HTMLCanvasElement | null>(null);
   const [view, setView] = useState<Vue>(VUE_ENTIERE);
   const [hover, setHover] = useState<number>(-1); // index du bâtiment survolé
+  /** Catégories isolées par le joueur ; aucune : tout est affiché. */
+  const [isolees, setIsolees] = useState<string[]>([]);
   const dragRef = useRef<{ x: number; y: number; ox: number; oy: number } | null>(null);
 
   const W = grid.w, H = grid.h;
@@ -104,18 +121,32 @@ export function PlanPreview({ grid, buildings, roads, aqueducts, fields, lookup,
   /** px de tampon par case de grille */
   const unit = cw / W;
 
+  /** Ce que CE plan contient, catégorie par catégorie : les paliers d'abord, du plus haut au plus bas. */
+  const comptes = useMemo(() => {
+    const n = new Map<string, number>();
+    for (const b of buildings) { const c = categorieDe(b.defId, lookup); n.set(c, (n.get(c) ?? 0) + 1); }
+    if (aqueducts?.length) n.set("aqueduc", 0);
+    for (const f of fields ?? []) n.set(categorieDuChamp(f), 0);
+    return new Map([...PALIERS.keys(), ...Object.keys(NOMS)].filter((c) => n.has(c)).map((c) => [c, n.get(c)!]));
+  }, [buildings, aqueducts, fields, lookup]);
+  // une catégorie absente du plan qu'on regarde ne doit pas laisser la carte vide
+  const visible = useMemo(() => {
+    const presentes = isolees.filter((c) => comptes.has(c));
+    return (c: string) => !presentes.length || presentes.includes(c);
+  }, [isolees, comptes]);
+
   /** Index case → indice de bâtiment, pour le pointage au survol. Une seule passe. */
   const hitMap = useMemo(() => {
     const m = new Int32Array(W * H).fill(-1);
     for (let i = 0; i < buildings.length; i++) {
       const def = lookup(buildings[i].defId);
-      if (!def) continue;
+      if (!def || !visible(categorieDe(def.id, lookup))) continue;
       for (const c of footprintCells(def, buildings[i].x, buildings[i].y, buildings[i].rotation, cpt)) {
         if (c.x >= 0 && c.y >= 0 && c.x < W && c.y < H) m[c.y * W + c.x] = i;
       }
     }
     return m;
-  }, [buildings, lookup, W, H, cpt]);
+  }, [buildings, lookup, W, H, cpt, visible]);
 
   const roadSet = useMemo(() => {
     const s = new Set<number>();
@@ -124,7 +155,7 @@ export function PlanPreview({ grid, buildings, roads, aqueducts, fields, lookup,
   }, [roads, W, H]);
 
   // ---- couche de FOND : terrain, voirie, conduites, bâtiments ----
-  useEffect(() => {
+  const base = useMemo(() => {
     const img = new ImageData(W, H);
     const px = img.data;
     const put = (x: number, y: number, c: RGB) => {
@@ -141,13 +172,14 @@ export function PlanPreview({ grid, buildings, roads, aqueducts, fields, lookup,
       px[o] = c[0]; px[o + 1] = c[1]; px[o + 2] = c[2]; px[o + 3] = 255;
     }
     // les champs d'abord : sans eux une île de production semblait à moitié vide
-    for (const f of fields ?? []) put(f.x, f.y, f.fieldType === AIRE_LIBRE ? COL_AIRE_LIBRE : COL_CHAMP);
+    for (const f of fields ?? []) if (visible(categorieDuChamp(f))) put(f.x, f.y, f.fieldType === AIRE_LIBRE ? COL_AIRE_LIBRE : COL_CHAMP);
     for (const r of roads) put(r.x, r.y, COL_ROAD);
-    for (const a of aqueducts ?? []) put(a.x, a.y, COL_AQUA);
+    if (visible("aqueduc")) for (const a of aqueducts ?? []) put(a.x, a.y, COL_AQUA);
     for (const b of buildings) {
       const def = lookup(b.defId);
-      if (!def) continue;
-      const col = def.roadRoot ? COL_ROOT : (PALIERS.has(b.defId) ? hexToRgb(PALIERS.get(b.defId)!.couleur) : COL_SERVICE);
+      const cat = categorieDe(b.defId, lookup);
+      if (!def || !visible(cat)) continue;
+      const col = NOMS[cat]?.couleur ?? hexToRgb(PALIERS.get(cat)!.couleur);
       const { w, h } = footprintSize(def, b.rotation, cpt);
       // CHAQUE BÂTIMENT SE DÉTACHE DE SES VOISINS. Sans contour, huit maisons d'un îlot se
       // fondaient en un seul bloc de couleur. On assombrit le bord droit et le bord bas : deux
@@ -161,9 +193,10 @@ export function PlanPreview({ grid, buildings, roads, aqueducts, fields, lookup,
     const off = document.createElement("canvas");
     off.width = W; off.height = H;
     off.getContext("2d")!.putImageData(img, 0, 0);
-    baseRef.current = off;
-    setView(VUE_ENTIERE);
-  }, [grid, buildings, roads, aqueducts, fields, lookup, W, H, cpt]);
+    return off;
+  }, [grid, buildings, roads, aqueducts, fields, lookup, W, H, cpt, visible]);
+  // un autre plan se regarde en entier ; isoler une catégorie garde le zoom
+  useEffect(() => setView(VUE_ENTIERE), [grid, buildings]);
 
   // ---- couche de SURLIGNAGE : portée-rue du service survolé ----
   const hovered = hover >= 0 ? buildings[hover] : null;
@@ -216,8 +249,8 @@ export function PlanPreview({ grid, buildings, roads, aqueducts, fields, lookup,
 
   // ---- composition (tout en pixels de TAMPON) ----
   const paint = useCallback(() => {
-    const canvas = canvasRef.current, base = baseRef.current;
-    if (!canvas || !base) return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
     if (canvas.width !== cw) canvas.width = cw;
     if (canvas.height !== ch) canvas.height = ch;
     const ctx = canvas.getContext("2d");
@@ -229,7 +262,7 @@ export function PlanPreview({ grid, buildings, roads, aqueducts, fields, lookup,
     ctx.scale(view.z, view.z);
     ctx.drawImage(base, 0, 0, cw, ch);
     if (hlRef.current) ctx.drawImage(hlRef.current, 0, 0, cw, ch);
-  }, [cw, ch, view]);
+  }, [cw, ch, view, base]);
 
   useEffect(paint, [paint, hover]);
 
@@ -320,7 +353,7 @@ export function PlanPreview({ grid, buildings, roads, aqueducts, fields, lookup,
         <button type="button" title="Zoom avant" aria-label="Zoom avant" onClick={() => zoomer(1.6, cw / 2, ch / 2)}><Plus size={17} /></button>
         <button type="button" title="Vue entière" aria-label="Vue entière" disabled={view.z <= 1} onClick={() => setView(VUE_ENTIERE)}><Maximize size={16} /></button>
       </div>
-      <Legende buildings={buildings} aqueducts={aqueducts} fields={fields} lookup={lookup} />
+      <Legende comptes={comptes} isolees={isolees.filter((c) => comptes.has(c))} onChange={setIsolees} />
       <div className="plan-preview-hint">
         {hoveredDef
           ? <><b>{hoveredDef.name}</b>{hoveredRange > 0 && `, portée de ${hoveredRange} cases de route : les rues atteintes sont en vert`}</>
@@ -330,31 +363,25 @@ export function PlanPreview({ grid, buildings, roads, aqueducts, fields, lookup,
   );
 }
 
-/** Légende : seulement ce que CE plan contient, les paliers avec leur nombre de maisons. */
-function Legende({ buildings, aqueducts, fields, lookup }: Pick<PlanPreviewProps, "buildings" | "aqueducts" | "fields" | "lookup">) {
-  const items = useMemo(() => {
-    const maisons = new Map<string, number>();
-    let autres = 0, comptoir = false;
-    for (const b of buildings) {
-      if (PALIERS.has(b.defId)) maisons.set(b.defId, (maisons.get(b.defId) ?? 0) + 1);
-      else if (lookup(b.defId)?.roadRoot) comptoir = true;
-      else autres++;
-    }
-    const css = (c: RGB) => `rgb(${c.join(",")})`;
-    return [
-      ...[...PALIERS].filter(([id]) => maisons.has(id)).map(([id, p]) => ({ nom: p.nom, couleur: p.couleur, n: maisons.get(id) })),
-      ...(autres ? [{ nom: maisons.size ? "Services et ateliers" : "Ateliers", couleur: css(COL_SERVICE) }] : []),
-      ...(comptoir ? [{ nom: "Comptoir et entrepôts", couleur: css(COL_ROOT) }] : []),
-      ...(aqueducts?.length ? [{ nom: "Aqueduc", couleur: css(COL_AQUA) }] : []),
-      ...(fields?.some((f) => f.fieldType !== AIRE_LIBRE) ? [{ nom: "Champs", couleur: css(COL_CHAMP) }] : []),
-      ...(fields?.some((f) => f.fieldType === AIRE_LIBRE) ? [{ nom: "Aire libre", couleur: css(COL_AIRE_LIBRE) }] : []),
-    ] as { nom: string; couleur: string; n?: number }[];
-  }, [buildings, aqueducts, fields, lookup]);
+/** Légende de ce que CE plan contient, et filtre : un clic n'affiche que la catégorie, un autre en ajoute une. */
+function Legende({ comptes, isolees, onChange }: { comptes: Map<string, number>; isolees: string[]; onChange: (c: string[]) => void }) {
+  const maisons = [...comptes.keys()].filter((c) => PALIERS.has(c));
+  const toutesLesMaisons = maisons.length > 0 && maisons.length === isolees.length && maisons.every((c) => isolees.includes(c));
   return (
-    <div className="plan-legend">
-      {items.map((x) => (
-        <span key={x.nom}><i style={{ background: x.couleur }} />{x.nom}{x.n !== undefined && <b>{x.n.toLocaleString("fr")}</b>}</span>
-      ))}
+    <div className="plan-legend" role="group" aria-label="Afficher seulement">
+      <button type="button" aria-pressed={!isolees.length} onClick={() => onChange([])}>Tout</button>
+      {maisons.length > 1 && (
+        <button type="button" aria-pressed={toutesLesMaisons} onClick={() => onChange(toutesLesMaisons ? [] : maisons)}>Toutes les maisons</button>
+      )}
+      {[...comptes].map(([c, n]) => {
+        const active = isolees.includes(c);
+        return (
+          <button key={c} type="button" aria-pressed={active} onClick={() => onChange(active ? isolees.filter((x) => x !== c) : [...isolees, c])}>
+            <i style={{ background: PALIERS.get(c)?.couleur ?? `rgb(${NOMS[c].couleur.join(",")})` }} />
+            {PALIERS.get(c)?.nom ?? NOMS[c].nom}{n > 0 && <b>{n.toLocaleString("fr")}</b>}
+          </button>
+        );
+      })}
     </div>
   );
 }

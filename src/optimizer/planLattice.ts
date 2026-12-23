@@ -892,7 +892,7 @@ export function planLattice(
     const cout = (r: WaterPlanResult) =>
       r.consumers.filter((c) => !c.connected).length * 1e6 + (r.sources.length + r.citernes.length) * 1e4 + r.aqueducts.length;
     water = (["volume", "petits"] as const)
-      .map((ordre) => planWater(grid, buildings, roadsNow, lookup, opts.heights, opts.reserved, ordre, true, false, opts.roadType))
+      .map((ordre) => planWater(grid, buildings, roadsNow, lookup, opts.heights, opts.reserved, ordre, true, opts.roadType))
       .reduce((a, b) => (cout(b) < cout(a) ? b : a));
     // consommateurs DÉPLACÉS pour être raccordés : sol, registre de portée, adjacence
     for (const m of water.moved ?? []) {

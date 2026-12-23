@@ -19,7 +19,7 @@ import { connectKontor, keepMainLandmass, pickKontorDef, repairRoadConnectivity,
 import { planSlots, reserverEmplacements, type ExploitedSlot } from "./slotPlan";
 import { WorkforceLedger } from "./workforceLedger";
 import { workforceGrant, type Difficulty } from "../economy/workforce";
-import { netOf, planLocalProduction, type LocalWorkshop } from "./localProd";
+import { netOf, planLocalProduction, type LocalProdOptions, type LocalWorkshop } from "./localProd";
 import { regionOfIsland } from "../data/islands";
 // LA RÈGLE DE VIABILITÉ NE VIT QU'À UN ENDROIT (cf. `viability.ts`) : le verdict tolérant et
 // le garde-fou strict y cohabitent, et personne ne réécrit sa propre version du test.
@@ -67,6 +67,8 @@ export interface IslandPlanRequest {
    *  posés tant que le bilan d'attributs de l'île reste positif — le surplus de Santé et
    *  d'Argent est exactement le budget qu'ils dépensent. Défaut false. */
   localProduction?: boolean;
+  /** Avec `localProduction` : produire en entier tous les besoins, ou ces biens-là seulement (GUID). */
+  biensProduits?: LocalProdOptions["biens"];
   /** Fertilités/gisements disponibles sur l'île (GUIDs) — vide = toutes supposées OK. */
   islandFertilities?: string[];
   /** Hauteurs quantifiées de l'île (q = h/16, mer < 0) — pente des aqueducs.
@@ -709,7 +711,7 @@ export function planIslandImport(
   }
   const evaluate = (cand: Cand, relevant: Set<string> | null): Evaluated => {
     const water = cand.water
-      ?? planWater(req.grid, cand.buildings, cand.roads, lookup, req.heights, kontorRect, "volume", false, false, req.roadType);
+      ?? planWater(req.grid, cand.buildings, cand.roads, lookup, req.heights, kontorRect, "volume", false, req.roadType);
     const buildings = cand.water ? cand.buildings : [...cand.buildings, ...water.sources, ...water.citernes];
     // types de service dont AUCUN exemplaire n'est raccordé → inactifs en jeu
     const defOfUid = new Map(buildings.map((b) => [b.uid, b.defId]));
@@ -1504,14 +1506,30 @@ export function planIslandImport(
     let kept: LocalWorkshop[] = [];
     let trial: ReturnType<typeof settleWith> | null = null;
     if (req.localProduction) {
-      const lp = planLocalProduction(
+      const produire = (part: number, livre: WorkforceLedger) => planLocalProduction(
         req.grid, lookup, buildings, roads, residenceIds,
-        importGoods.map((g) => ({ good: g.good, perMin: g.perMin })),
+        importGoods.map((g) => ({ good: g.good, perMin: g.perMin * part })),
         // En indicatif, les ateliers restent bornés par la demande, la main-d'œuvre, la place
         // et le quota du module — pas par un bilan que l'on a choisi de ne pas imposer.
         regle.strict ? attrsTotal : BUDGET_ILLIMITE,
-        { region: islandRegion, workforce: ledger, preferred, requested: req.wanted?.workshops, productivity },
+        { region: islandRegion, workforce: livre, preferred, requested: req.wanted?.workshops, productivity, biens: req.biensProduits },
       );
+      let lp = produire(1, ledger);
+      if (req.biensProduits && lp.removed.length) {
+        // PRODUIRE EN ENTIER prend la place de maisons, dont les besoins disparaissent avec elles :
+        // on cherche la plus petite production qui sert encore les maisons laissées debout.
+        const debout = (r: typeof lp) => 1 - r.removed.length / Math.max(1, houses);
+        const uids = new Set(buildings.map((b) => b.uid));
+        let bas = 0, haut = 1;
+        for (let k = 0; k < 6; k++) {
+          const part = (bas + haut) / 2;
+          const livre = new WorkforceLedger((dist.plots ?? []).filter((p) => uids.has(p.uid)), grants, islandRegion, req.facteurEntretien);
+          livre.charge(baseCharge);
+          const essai = produire(part, livre);
+          if (part >= debout(essai)) { haut = part; lp = essai; } else bas = part;
+        }
+        for (const g of importGoods) g.perMin = Math.round(g.perMin * debout(lp) * 100) / 100;
+      }
       // ═══ RECUL SUR POSE ═══════════════════════════════════════════════════════════════
       // Le garde-fou de `planLocalProduction` compare un devis PRÉDICTIF à son budget, et ce
       // devis ne peut pas être exact : il chiffre l'effet de zone et les conversions tels qu'il
@@ -1648,7 +1666,7 @@ export function planIslandImport(
         else if (!(def.streetRange || def.radius?.range)) gaps.push(`${def.name} : rayon inconnu (non couvrable)`);
       }
     }
-    if (removedHouses) gaps.push(`${removedHouses} maison(s) rasée(s) pour raccorder le comptoir`);
+    if (removedHouses) gaps.push(`${removedHouses} maison(s) rasée(s) pour les ateliers, les emplacements et le comptoir`);
     // MAIN-D'ŒUVRE. Un déficit n'est jamais silencieux : en jeu, les bâtiments concernés
     // tournent au ralenti. Une demande « hors monde » est pire — aucune maison de l'île ne
     // peut la satisfaire, quel que soit le nombre de conversions.

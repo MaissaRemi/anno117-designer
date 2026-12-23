@@ -49,13 +49,13 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `LigneMaisons` (interface, L43) [1]
 - `ChoixServices` (type, L48) [1]
 - `Commande` (interface, L50) [19]
-- `LigneObjectif` (interface, L140) [1] : Un bien de l'objectif : demandé, et ce que l'île en produit (le reste est importé).
-- `ImportObjectif` (interface, L149) [1]
-- `RoleLigne` (type, L156) [0]
-- `LigneNomenclature` (interface, L158) [0]
-- `Nomenclature` (interface, L171) [4]
-- `copiesPourCouvrir` (function, L199) [2] : Copies d'un service à portée-rue pour couvrir une zone : pavage en diamants L1 de rayon effectif `portée − pas du peign…
-- `nomenclature` (function, L216) [25] : La nomenclature d'une commande.
+- `LigneObjectif` (interface, L142) [1] : Un bien de l'objectif : demandé, et ce que l'île en produit (le reste est importé).
+- `ImportObjectif` (interface, L151) [1]
+- `RoleLigne` (type, L158) [0]
+- `LigneNomenclature` (interface, L160) [0]
+- `Nomenclature` (interface, L173) [4]
+- `copiesPourCouvrir` (function, L201) [2] : Copies d'un service à portée-rue pour couvrir une zone : pavage en diamants L1 de rayon effectif `portée − pas du peign…
+- `nomenclature` (function, L218) [25] : La nomenclature d'une commande.
 ### `src/commande/planifier.ts`
 - `MainOeuvre` (interface, L23) [0]
 - `mainOeuvrePosee` (function, L31) [1] : La main-d'œuvre du plan POSÉ, par palier : ce que réclament les bâtiments posés, ce qu'offrent les maisons posées et le…
@@ -88,7 +88,7 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 
 ### `src/data/islandGrid.ts` — Cases que le jeu COUPE EN DEUX : deux côtés voisins (pas opposés) donnent sur la mer non constructible, la roche ou une rivière.
 - `casesCoupees` (function, L11) [1]
-- `buildIslandGrid` (function, L22) [35] : Construit la grille VIVANTE ½-tuile (cellsPerTile=2) d'une île à partir de son id.
+- `buildIslandGrid` (function, L22) [37] : Construit la grille VIVANTE ½-tuile (cellsPerTile=2) d'une île à partir de son id.
 ### `src/data/islands.ts` — Décode le masque RLE en tableau de booléens (longueur w*h).
 - `Island` (interface, L3) [3]
 - `islands` (const, L12) [39]
@@ -109,7 +109,7 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `zonesOf` (function, L73) [2] : LE JEU DIT LUI-MÊME OÙ L'ON BÂTIT (AreaIDs × Water dans le gamedata de l'île) : terre constructible, bande d'eau côtièr…
 - `hasHeights` (function, L81) [9] : Vrai si l'île a des hauteurs extraites (le décodage peut malgré tout échouer côté navigateur).
 - `slotsOf` (function, L86) [1] : Slots posables (montagne/rivière/marais — les blockers sont ignorés), repère de l'image.
-- `heightsOf` (function, L100) [13]
+- `heightsOf` (function, L100) [14]
 
 ## src/economy
 
@@ -156,7 +156,7 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `BuildingEffect` (interface, L151) [1]
 - `CityStatusStep` (interface, L184) [0] : PALIER DE RANG DE CITÉ (`EconomyFeature7/CityStatusFeature`).
 - `chainFertilities` (function, L237) [3] : Fertilités/gisements requis par la chaîne de production d'un bien (récursif).
-- `economy` (const, L254) [90]
+- `economy` (const, L254) [91]
 - `COMBUSTIBLE` (const, L258) [4] : Le combustible des ateliers : du charbon.
 - `combustibleDe` (const, L263) [4] : Charbon brûlé par minute par UN atelier.
 - `intrantsDe` (const, L266) [2] : Biens qu'un atelier consomme, combustible compris.
@@ -164,8 +164,8 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `upkeepOf` (const, L270) [5]
 - `tierByGuid` (const, L274) [13]
 - `residentialChain` (function, L293) [5] : Chaîne résidentielle menant au tier-cible : ses ANCÊTRES dans le graphe de montée, du plus bas à la cible.
-- `residentialChainExtended` (function, L327) [8] : CHAÎNE ÉTENDUE — la chaîne résidentielle, plus les LIGNÉES PARALLÈLES du même monde.
-- `goodName` (const, L343) [14]
+- `residentialChainExtended` (function, L327) [9] : CHAÎNE ÉTENDUE — la chaîne résidentielle, plus les LIGNÉES PARALLÈLES du même monde.
+- `goodName` (const, L343) [15]
 - `priceOf` (const, L347) [6] : Valeur marchande de référence d'un bien (BasePrice), 0 si inconnu.
 - `effectOf` (const, L351) [1] : Effet de zone d'un bâtiment, ou undefined s'il n'en porte pas.
 - `effetsDeZone` (const, L355) [5] : Tous les effets de zone d'un bâtiment, ceux de la recherche compris.
@@ -174,7 +174,7 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `cityStatusLadder` (function, L386) [2] : Échelle des rangs de cité telle que la subit une CULTURE donnée : les seuils de population viennent du MONDE (40 rangs…
 - `regionOf` (const, L395) [2] : Région d'un bâtiment ("Roman"/"Celtic"/undefined).
 - `pickProducer` (function, L402) [9] : Producteur d'un bien.
-- `pickProducerInWorld` (function, L424) [7] : Producteur CONSTRUCTIBLE dans un monde donné, ou `undefined`.
+- `pickProducerInWorld` (function, L424) [9] : Producteur CONSTRUCTIBLE dans un monde donné, ou `undefined`.
 ### `src/economy/needsModel.ts` — MODÈLE DE PALIER ET DE CAPACITÉ — la mécanique réelle d'Anno 117.
 - `TierReach` (interface, L34) [0]
 - `EvaluatorOptions` (interface, L44) [0]
@@ -231,7 +231,7 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 ### `src/engine/geometry.ts`
 - `isDiagonal` (const, L11) [1] : Rotation diagonale (diamant) ?
 - `gridScale` (const, L14) [6] : Cellules par tuile d'une grille (½-tuile = 2 ; tuile/optimiseur = 1 par défaut).
-- `footprintSize` (function, L17) [26] : Dimensions effectives après rotation, EN CELLULES (def.size ×scale).
+- `footprintSize` (function, L17) [27] : Dimensions effectives après rotation, EN CELLULES (def.size ×scale).
 - `partieEauPosee` (function, L32) [5] : Partie dans l'eau d'un bâtiment côtier posé avec `rot`, en cases relatives à son coin (même échelle que l'emprise), ou…
 - `partieQuaiPosee` (function, L39) [1] : Le quai d'un bâtiment côtier posé avec `rot` (cf.
 - `footprintCells` (function, L59) [9] : Liste des cases occupées (EN CELLULES) par un bâtiment posé en (x,y).
@@ -294,17 +294,17 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `planningRange` (function, L39) [16] : Portée de PLANIFICATION d'un bâtiment, en cases de route du type donné.
 - `porteeDeTrajet` (function, L49) [2] : Portée en LONGUEUR de trajet, sans arrondi : pour un réseau qui mêle cases droites (1) et losanges diagonaux (√2, cf.
 ### `src/engine/rules.ts`
-- `DefLookup` (type, L37) [32]
-- `makeLookup` (function, L71) [53]
-- `canPlace` (function, L103) [3] : Peut-on poser `def` en (x,y,rot) ?
-- `terrainConvient` (function, L133) [7] : Le terrain convient-il à `def` posé en (x, y) ?
-- `rootedRoadSet` (function, L160) [17] : Ensemble des cases de route reliées à un comptoir (roadRoot), via BFS sur le réseau (4-connexité).
-- `roadConnected` (function, L220) [14] : Le bâtiment touche-t-il une route reliée au comptoir ?
-- `FieldResult` (interface, L250) [0]
-- `validateFields` (function, L259) [6] : Valide le champ d'un bâtiment : assez de cases, connectées, touchant le bâtiment.
-- `computeRadiusCoverage` (function, L421) [8] : Cases couvertes par le rayon de chaque bâtiment d'influence.
-- `BuildingIssues` (interface, L448) [1]
-- `validateLayout` (function, L470) [5] : Valide toute la disposition, renvoie les problèmes par bâtiment.
+- `DefLookup` (type, L38) [32]
+- `makeLookup` (function, L72) [54]
+- `canPlace` (function, L104) [3] : Peut-on poser `def` en (x,y,rot) ?
+- `terrainConvient` (function, L148) [8] : Le terrain convient-il à `def` posé en (x, y) ?
+- `rootedRoadSet` (function, L176) [17] : Ensemble des cases de route reliées à un comptoir (roadRoot), via BFS sur le réseau (4-connexité).
+- `roadConnected` (function, L236) [14] : Le bâtiment touche-t-il une route reliée au comptoir ?
+- `FieldResult` (interface, L266) [0]
+- `validateFields` (function, L275) [6] : Valide le champ d'un bâtiment : assez de cases, connectées, touchant le bâtiment.
+- `computeRadiusCoverage` (function, L437) [8] : Cases couvertes par le rayon de chaque bâtiment d'influence.
+- `BuildingIssues` (interface, L464) [1]
+- `validateLayout` (function, L486) [5] : Valide toute la disposition, renvoie les problèmes par bâtiment.
 
 ## src/formes
 
@@ -361,7 +361,7 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `FieldSpec` (interface, L14) [1]
 - `ProductionGood` (interface, L21) [0]
 - `ProductionSpec` (interface, L26) [0]
-- `BuildingDef` (interface, L33) [98] : Définition catalogue : gabarit réutilisable d'un type de bâtiment.
+- `BuildingDef` (interface, L33) [100] : Définition catalogue : gabarit réutilisable d'un type de bâtiment.
 - `PlacedBuilding` (interface, L91) [28] : Instance d'un bâtiment posé sur la grille.
 - `FieldTile` (interface, L100) [6]
 - `AIRE_LIBRE` (const, L112) [8] : `fieldType` d'une case d'AIRE LIBRE : la terre qu'un bûcheron ou un rucher (`freeArea`) doit garder nue autour de lui.
@@ -481,7 +481,7 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `chemin` (const, L106) [23]
 - `attribut` (const, L108) [17]
 - `attributs` (const, L109) [23]
-- `entier` (function, L112) [24] : Un entier little-endian signé, de la taille de la donnée (1, 2, 4 ou 8 octets).
+- `entier` (function, L112) [25] : Un entier little-endian signé, de la taille de la donnée (1, 2, 4 ou 8 octets).
 - `entier64Texte` (function, L125) [1] : Un entier 64 bits signé, en texte (il ne tient pas dans un nombre JavaScript).
 - `entiers32` (function, L131) [2] : Une suite d'entiers 32 bits little-endian.
 - `texteUtf16` (const, L139) [1]
@@ -529,11 +529,11 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `effetsVoisins` (function, L12) [4]
 ### `src/optimizer/emplacements.ts` — Pose d'un bâtiment d'emplacement : coin haut-gauche et orientation.
 - `PoseEmplacement` (interface, L4) [0]
-- `posesSurEmplacement` (function, L26) [3] : UN EMPLACEMENT EST UN ENDROIT PRÉDÉFINI
+- `posesSurEmplacement` (function, L26) [5] : UN EMPLACEMENT EST UN ENDROIT PRÉDÉFINI
 - `facadeDe` (function, L67) [2] : FAÇADE d'une pose : la rangée de cases le long du grand côté qui donne sur le plus de terre constructible.
 ### `src/optimizer/halfTileAdapter.ts` — Adaptateur ½-tuile ⇄ tuile pour l'optimiseur.
 - `gridWithObstacles` (function, L22) [4] : Marque l'emprise des bâtiments donnés comme NON constructible (obstacle) sur une copie de la grille.
-- `downscaleGrid` (function, L44) [33] : Inverse de upscale2x : ½-tuile → tuile (coin haut-gauche de chaque bloc 2×2).
+- `downscaleGrid` (function, L44) [35] : Inverse de upscale2x : ½-tuile → tuile (coin haut-gauche de chaque bloc 2×2).
 - `upscaleBuildings` (function, L76) [1] : Bâtiments tuile → ½-tuile : position ×2 (l'emprise re-double via cellsPerTile=2).
 - `upscaleTiles` (function, L81) [1] : Tuiles (route/champ/aqueduc) tuile → ½-tuile : 1 tuile → bloc 2×2 (route large 1 tuile).
 - `scaleResultToHalfTile` (function, L92) [4] : Reprojette un résultat de plan d'île (tuile) en ½-tuiles si la grille d'origine l'était.
@@ -546,10 +546,10 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `groupByRule` (function, L328) [1] : Regroupe des violations par règle, pour l'inventaire.
 ### `src/optimizer/islandPlan.ts` — Choix des services à poser : - "auto" (défaut) : RECHERCHE DE RECETTE — on énumère les sous-ensembles minimaux qui franchissent les seuils du palier,…
 - `IslandPlanRequest` (interface, L37) [9]
-- `ImportGood` (interface, L202) [0]
-- `IslandPlanResult` (interface, L208) [8]
-- `planIsland` (function, L308) [3] : Point d'entrée UNIQUE du plan d'île.
-- `planIslandImport` (function, L580) [19]
+- `ImportGood` (interface, L204) [0]
+- `IslandPlanResult` (interface, L210) [8]
+- `planIsland` (function, L310) [3] : Point d'entrée UNIQUE du plan d'île.
+- `planIslandImport` (function, L582) [20]
 ### `src/optimizer/islandPlanWorker.ts`
 - `IslandPlanMsg` (type, L6) [1]
 ### `src/optimizer/kontor.ts` — COMPTOIR (kontor) — racine du réseau de routes et point d'entrée des marchandises.
@@ -563,11 +563,12 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `OptionsLiaison` (interface, L708) [0] : Options de tracé des liaisons (comptoir, réparation des îlots).
 - `PRIX_CASE_RASEE` (const, L730) [0] : UNE MAISON RASÉE COÛTE PLUS QU'UN DÉTOUR
 ### `src/optimizer/localProd.ts` — PRODUCTION FINALE SUR L'ÎLE — dépenser le budget d'attributs.
-- `LocalProdOptions` (interface, L27) [0]
-- `LocalWorkshop` (interface, L63) [1]
-- `LocalProdResult` (interface, L81) [0]
-- `planLocalProduction` (function, L111) [1] : Pose des ateliers de production finale tant que le bilan d'attributs de l'île le permet.
-- `netOf` (function, L413) [1] : BILAN DES BIENS d'un ensemble d'ateliers : positif = produit ici, négatif = à acheminer en plus pour l'alimenter.
+- `posableEnVille` (const, L28) [2] : Un atelier qui tient entre les maisons.
+- `LocalProdOptions` (interface, L30) [1]
+- `LocalWorkshop` (interface, L71) [1]
+- `LocalProdResult` (interface, L89) [0]
+- `planLocalProduction` (function, L119) [1] : Pose des ateliers de production finale tant que le bilan d'attributs de l'île le permet.
+- `netOf` (function, L434) [1] : BILAN DES BIENS d'un ensemble d'ateliers : positif = produit ici, négatif = à acheminer en plus pour l'alimenter.
 ### `src/optimizer/maillageTriangles.ts` — LE MAILLAGE COMMUN : 4 TRIANGLES PAR CASE
 - `HAUT` (const, L17) [2]
 - `triangle` (const, L20) [2] : Indice du triangle `t` de la case droite (x, y).
@@ -643,8 +644,8 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `waterDemandOf` (const, L105) [1] : Unités d'eau qu'un bâtiment prélève sur sa source (0 s'il n'en consomme pas).
 - `needsWater` (const, L108) [4] : Le bâtiment a-t-il besoin du réseau d'eau ?
 - `consommateursASec` (function, L114) [4] : Consommateurs obligatoires À SEC d'un plan posé : aucune citerne touchant une conduite à portée de rue.
-- `blockMountains` (function, L146) [6] : Réserve les emplacements de montagne dans une COPIE du masque usable — à donner aux moteurs de placement pour qu'ils n'…
-- `planWater` (function, L179) [6] : Planifie le réseau d'eau pour une disposition donnée : pose les sources sur les slots montagne, trace les conduites en…
+- `blockMountains` (function, L149) [6] : Réserve les emplacements de montagne dans une COPIE du masque usable — à donner aux moteurs de placement pour qu'ils n'…
+- `planWater` (function, L182) [6] : Planifie le réseau d'eau pour une disposition donnée : pose les sources sur les slots montagne, trace les conduites en…
 ### `src/optimizer/workforceLedger.ts` — CASCADE DE MAIN-D'ŒUVRE — le grand-livre qui décide quelles maisons deviennent ouvrières.
 - `Conversion` (interface, L32) [0] : Une conversion retenue, pour restitution à l'utilisateur.
 - `SettleResult` (interface, L39) [0]
@@ -683,7 +684,7 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `eco` (const, L33) [3]
 - `ratePerMin` (const, L36) [6] : Débit d'un bâtiment pour un bien, en unités par minute.
 - `pickProducer` (function, L43) [9] : Producteur d'un bien, en préférant la région demandée.
-- `goodName` (const, L49) [14]
+- `goodName` (const, L49) [15]
 - `isProducer` (const, L59) [2] : Le bâtiment produit-il réellement quelque chose ?
 ### `src/prodlayout/complete.ts` — COMPLÉTER LE PANIER — un geste explicite, jamais un effet de bord.
 - `completeBasket` (function, L27) [3]
@@ -787,7 +788,7 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 ### `src/ui/CatalogEditor.tsx`
 - `CatalogEditor` (function, L14) [1]
 ### `src/ui/CommandePlanner.tsx` — ONGLET COMMANDE — le joueur commande, le moteur dispose.
-- `CommandePlanner` (function, L43) [1]
+- `CommandePlanner` (function, L44) [1]
 ### `src/ui/CoveragePanel.tsx`
 - `CoveragePanel` (function, L19) [1] : Diagnostic de couverture des services publics : rapport par service (% de résidences servies) et surlignage des maisons…
 ### `src/ui/EditorView.tsx` — Vue ÉDITEUR : catalogue, carte (outils et diagnostics flottants), et un panneau droit qui n'apparaît que s'il a quelque chose à dire : bâtiment sélec…
@@ -799,7 +800,7 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 ### `src/ui/IslandPicker.tsx`
 - `IslandPicker` (function, L13) [2]
 ### `src/ui/IslandPlanner.tsx`
-- `IslandPlanner` (function, L39) [2]
+- `IslandPlanner` (function, L41) [2]
 ### `src/ui/Modal.tsx` — Coquille de modale partagée : backdrop, stop-propagation, fermeture au clic backdrop, Escape, rôle/aria-modal et focus à l'ouverture.
 - `Modal` (function, L15) [4]
 ### `src/ui/MondeView.tsx` — ONGLET MONDE — la planification globale d'une partie.
@@ -825,13 +826,13 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `BatimentsVoulus` (function, L15) [3]
 ### `src/ui/components/Biens.tsx` — Biens et débits par minute, en colonnes.
 - `BienAffiche` (interface, L3) [0]
-- `Biens` (function, L6) [10]
+- `Biens` (function, L6) [11]
 - `BiensEnLigne` (function, L21) [1] : Les mêmes, au fil du texte : dans une carte où ils ne sont qu'une ligne parmi d'autres.
 ### `src/ui/components/Chiffres.tsx` — Les chiffres qui jugent un plan, le plus important d'abord : il s'affiche en plus grand.
 - `Chiffre` (interface, L3) [0]
 - `Chiffres` (function, L6) [5]
 ### `src/ui/components/ChipMultiSelect.tsx` — Multiselect à chips : puces des sélectionnés (× pour retirer) + recherche + liste d'ajout.
-- `ChipMultiSelect` (function, L14) [1]
+- `ChipMultiSelect` (function, L14) [3]
 ### `src/ui/components/DieuSelect.tsx` — Dévotion : celle qu'atteindra l'île (sa Foi), ou un palier imposé.
 - `ChoixDevotion` (type, L4) [4]
 - `DieuSelect` (function, L23) [4] : Choix du dieu tutélaire et de sa dévotion.
@@ -843,7 +844,7 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `IslandThumb` (function, L32) [5]
 ### `src/ui/components/PlanPreview.tsx` — Carte de prévisualisation d'un plan — colorée par PALIER ATTEINT, navigable, et capable de montrer la portée réelle d'un service au survol.
 - `PlanPreviewProps` (interface, L26) [0]
-- `PlanPreview` (function, L91) [4]
+- `PlanPreview` (function, L107) [4]
 ### `src/ui/components/PlansAuChoix.tsx`
 - `PlansAuChoix` (function, L28) [1] : PLANS AU CHOIX : une carte par plan proposé, le recommandé d'abord.
 ### `src/ui/components/Provinces.tsx` — Latium ou Albion : ni les mêmes bâtiments, ni les mêmes paliers, ni les mêmes îles.
@@ -879,8 +880,8 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `ilesParTaille` (function, L19) [3] : Îles d'une province, rangées par taille puis par nom ; celles du DLC après les autres.
 ### `src/ui/requete-remplir.ts`
 - `NeedMode` (type, L11) [1] : Choix des services : recette cherchée pour les habitants, pour les maisons, ou tous les services.
-- `ChoixRemplir` (interface, L14) [1] : Ce que le joueur a réglé dans « Remplir l'île » ; pourcentages de 0 à 100.
-- `requeteRemplir` (function, L34) [2] : La requête du moteur : l'île sans les bâtiments verrouillés, aux réglages de la partie.
+- `ChoixRemplir` (interface, L14) [2] : Ce que le joueur a réglé dans « Remplir l'île » ; pourcentages de 0 à 100.
+- `requeteRemplir` (function, L37) [2] : La requête du moteur : l'île sans les bâtiments verrouillés, aux réglages de la partie.
 
 ## src/ui/shell
 

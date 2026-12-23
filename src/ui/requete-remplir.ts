@@ -18,6 +18,9 @@ export interface ChoixRemplir {
   exploitSlots: boolean;
   roadType: RoadType;
   localProduction: boolean;
+  /** Ce que l'île produit : quelques ateliers au choix du moteur, tous les besoins, ou ceux de `biens`. */
+  partProduite: "moteur" | "tous" | "choisis";
+  biens: string[];
   autoTier: boolean;
   essayerDiagonale: boolean;
   strictBilan: boolean;
@@ -39,6 +42,7 @@ export function requeteRemplir(layout: Layout, catalog: BuildingDef[], reglages:
     needMode: c.needMode === "maisons" ? "auto" : c.needMode,
     objectif: c.needMode === "maisons" ? "maisons" : "habitants",
     exploitSlots: c.exploitSlots, roadType: c.roadType, localProduction: c.localProduction, autoTier: c.autoTier,
+    ...(c.localProduction && c.partProduite !== "moteur" ? { biensProduits: c.partProduite === "tous" ? "tous" as const : c.biens } : {}),
     ...(c.essayerDiagonale ? { essayerDiagonale: true } : {}),
     ...(c.strictBilan
       ? { viability: "strict" as const, ...(c.tolerance > 0 ? { tolerance: c.tolerance } : {}) }

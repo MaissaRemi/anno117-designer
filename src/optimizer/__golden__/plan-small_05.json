@@ -11,8 +11,8 @@
       "1499": 5
     },
     "batiments": 347,
-    "routes": 1309,
-    "conduites": 70,
+    "routes": 1311,
+    "conduites": 72,
     "champs": 0,
     "eau": {
       "sources": 2,
@@ -20,13 +20,13 @@
     },
     "repere": "droit",
     "analyse": {
-      "reseauEnracine": 1309,
+      "reseauEnracine": 1311,
       "batimentsCoupes": 0,
-      "casesCouvertes": 46541,
-      "hachageCouvertures": "d3644f28e95d0776"
+      "casesCouvertes": 46631,
+      "hachageCouvertures": "0f8f4a0a910227ec"
     },
     "violations": 0,
-    "hachage": "355976c68931108b"
+    "hachage": "841fb2c4f68edf34"
   },
   "alternatives": [
     {
@@ -40,8 +40,8 @@
         "1499": 5
       },
       "batiments": 338,
-      "routes": 1301,
-      "conduites": 70,
+      "routes": 1303,
+      "conduites": 72,
       "champs": 0,
       "eau": {
         "sources": 2,
@@ -49,13 +49,13 @@
       },
       "repere": "droit",
       "analyse": {
-        "reseauEnracine": 1301,
+        "reseauEnracine": 1303,
         "batimentsCoupes": 0,
-        "casesCouvertes": 48671,
-        "hachageCouvertures": "125804f60b39e9c0"
+        "casesCouvertes": 48761,
+        "hachageCouvertures": "c81c840c0671e31c"
       },
       "violations": 0,
-      "hachage": "fcac68d870806e87"
+      "hachage": "7de4bd7fd3d22346"
     }
   ]
 }

@@ -124,7 +124,10 @@ export function consommateursASec(
     if (!d || !estCiterne(d)) continue;
     const f = footprintOf(b, d);
     let reliee = false;
-    for (let j = -1; j <= f.h; j++) for (let i = -1; i <= f.w; i++) if (conduites.has((f.y + j) * W + f.x + i)) reliee = true;
+    for (let j = -1; j <= f.h; j++) for (let i = -1; i <= f.w; i++) {
+      const coin = (j < 0 || j === f.h) && (i < 0 || i === f.w);
+      if (!coin && conduites.has((f.y + j) * W + f.x + i)) reliee = true;
+    }
     if (!reliee) continue;
     parcourir(reseau, p, contacts(b, d), planningRange(d, roadType));
     for (const r of p.atteints) servis.add(r);
@@ -206,9 +209,6 @@ export function planWater(
    * terre libre autour des services.
    */
   deplacer = false,
-  /** Un contact par le seul coin d'une emprise ne raccorde pas. Défaut : admis, comme avant le
-   *  22/12/2026 ; l'exclure partout double les pâtés de « Remplir l'île » sur celtic_large_07. */
-  sansCoins = false,
   /** Type des routes : allonge la portée des citernes. */
   roadType?: RoadType,
 ): WaterPlanResult {
@@ -330,9 +330,10 @@ export function planWater(
   const srcUsed: number[] = []; // budget consommé par source
   const srcMaxQ: number[] = []; // hauteur de tête par source (plafond de montée propre)
 
+  // par un côté seulement : un contact par le coin ne raccorde pas (vérifié en jeu par Rémi, 23/12/2026)
   const perimeter = (fp: FP): number[] => {
     const out: number[] = [];
-    for (let i = sansCoins ? 0 : -1; i < fp.w + (sansCoins ? 0 : 1); i++) {
+    for (let i = 0; i < fp.w; i++) {
       for (const y of [fp.y - 1, fp.y + fp.h]) {
         const x = fp.x + i;
         if (x >= 0 && y >= 0 && x < W && y < H) out.push(y * W + x);
@@ -544,9 +545,7 @@ export function planWater(
         const x = c.fp.x + dx, y = c.fp.y + dy;
         if (!libre({ x, y, w, h })) continue;
         const per = perimeter({ x, y, w, h });
-        // contre une route : par un côté, ou un losange par sa pointe. Le périmètre de
-        // `perimeter`, coins compris, acceptait une route qui ne touche l'emprise que par un coin :
-        // le service déplacé n'avait alors aucun accès en jeu.
+        // contre une route : par un côté, ou un losange par sa pointe
         if (!routesAuContactRect(reseau, x, y, w, h).length) continue;
         cands.push({ x, y, d: Math.abs(dx) + Math.abs(dy), touche: per.some((q) => netDist[q] >= 0 && !roadAt[q]) });
       }

@@ -55,7 +55,7 @@ export function irriguer(
 
   let grid = layout.grid;
   for (let essai = 0; essai < 4; essai++) {
-    const eau = planWater(grid, obstacles, layout.roads, lk, opts.heights, opts.comptoir, "volume", false, true, roadType);
+    const eau = planWater(grid, obstacles, layout.roads, lk, opts.heights, opts.comptoir, "volume", false, roadType);
     if (!eau.sources.length) return null;
     // chaque source a besoin d'une route ; celle qui n'en trouve pas rend son emplacement
     const roads = [...layout.roads];

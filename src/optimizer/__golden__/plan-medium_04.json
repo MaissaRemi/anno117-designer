@@ -1,18 +1,18 @@
 {
   "recommande": {
     "palier": "1498",
-    "maisons": 631,
-    "habitants": 22075,
-    "maisonsAuPalier": 562,
+    "maisons": 630,
+    "habitants": 22038,
+    "maisonsAuPalier": 561,
     "paliers": {
       "1496": 16,
       "1497": 23,
-      "1498": 562,
+      "1498": 561,
       "1499": 30
     },
-    "batiments": 704,
+    "batiments": 703,
     "routes": 2673,
-    "conduites": 228,
+    "conduites": 229,
     "champs": 0,
     "eau": {
       "sources": 2,
@@ -26,7 +26,7 @@
       "hachageCouvertures": "7e9cc657130ebbfb"
     },
     "violations": 0,
-    "hachage": "baf6394974d8225d"
+    "hachage": "ebae6ce7ca26b1b1"
   },
   "alternatives": []
 }

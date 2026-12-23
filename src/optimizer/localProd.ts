@@ -24,6 +24,9 @@ import type { BuildingDef, GridShape, PlacedBuilding, RoadTile } from "../model/
  * manifeste par débit décroissant — les plus lourds à importer d'abord.
  */
 
+/** Un atelier qui tient entre les maisons. Champs, aires libres, côte et emplacements ne se posent pas ici. */
+export const posableEnVille = (d: BuildingDef): boolean => !d.slotType && !d.field && !d.freeArea && !d.partieEau;
+
 export interface LocalProdOptions {
   /** Région de l'île : on ne pose pas une chaîne celtique sur une île romaine. */
   region?: string;
@@ -58,6 +61,11 @@ export interface LocalProdOptions {
    * La file épuisée, le moteur enchaîne sur son choix automatique avec le budget restant.
    */
   requested?: { defId: string; count: number }[];
+  /**
+   * Biens à produire EN ENTIER, sans quota de copies ni de bâtiments : tous ceux de la demande, ou
+   * ceux de la liste — les autres biens de la demande ne se produisent alors pas du tout.
+   */
+  biens?: "tous" | string[];
 }
 
 export interface LocalWorkshop {
@@ -119,7 +127,9 @@ export function planLocalProduction(
   opts: LocalProdOptions = {},
 ): LocalProdResult {
   const W = grid.w, H = grid.h, N = W * H;
-  const maxBuildings = opts.maxBuildings ?? 40;
+  const complet = opts.biens !== undefined;
+  const maxBuildings = opts.maxBuildings ?? (complet ? Infinity : 40);
+  const refuses = new Set(Array.isArray(opts.biens) ? demand.map((d) => d.good).filter((g) => !opts.biens!.includes(g)) : []);
   const out: LocalProdResult = { buildings: [], removed: [], workshops: [], netPerMin: {}, gaps: [] };
 
   // --- occupation courante ------------------------------------------------------------
@@ -253,7 +263,7 @@ export function planLocalProduction(
       if (vacant(def, q.x, q.y) && roadAccess(def, q.x, q.y)) return { x: q.x, y: q.y };
     }
     return spiral((x, y) => vacant(def, x, y) && roadAccess(def, x, y))
-      ?? spiral((x, y) => fits(def, x, y));
+      ?? spiral((x, y) => fits(def, x, y) && roadAccess(def, x, y));
   };
 
   // --- file de production : les VŒUX d'abord, puis le manifeste ------------------------
@@ -271,37 +281,38 @@ export function planLocalProduction(
       out.gaps.push(`${lookup(w.defId)?.name ?? w.defId} : demandé mais non productible ici`);
       continue;
     }
-    if (def.slotType) {
-      out.gaps.push(`${def.name} : demandé mais c'est une exploitation d'emplacement`);
+    if (!posableEnVille(def)) {
+      out.gaps.push(`${def.name} : demandé, mais il lui faut un champ, une aire libre, une côte ou un emplacement`);
       continue;
     }
     wishes.push({ good, perMin: 0, defId: w.defId, copies: w.count, wish: true });
   }
   const wanted: Want[] = [
     ...wishes,
-    ...[...demand].sort((a, b) => b.perMin - a.perMin || a.good.localeCompare(b.good))
+    ...demand.filter((d) => !refuses.has(d.good)).sort((a, b) => b.perMin - a.perMin || a.good.localeCompare(b.good))
       .map((d) => ({ good: d.good, perMin: d.perMin })),
   ];
   // La file s'allonge au fil de la remontée de chaîne (cf. plus bas). `queued` évite de
   // traiter deux fois un bien réclamé par plusieurs ateliers, et coupe les cycles.
   const queued = new Set(wanted.map((d) => d.good));
-  for (const d of wanted) {
+  const sansAtelier = new Set<string>();
+  for (const [k, d] of wanted.entries()) {
     if (out.buildings.length >= maxBuildings) break;
     // `pickProducerInWorld`, pas `pickProducer` : ce dernier RETOMBE sur l'autre monde
     // quand la région ne produit pas le bien. On posait ainsi 12 ateliers romains sur une
     // île celtique — non constructibles en jeu, et réclamant une main-d'œuvre plébéienne
     // qu'Albion ne peut pas fournir. Le bien reste simplement au manifeste d'import.
     const defId = d.defId ?? (opts.region ? pickProducerInWorld(d.good, opts.region) : undefined);
-    if (!defId) continue;
-    const def = lookup(defId);
-    if (!def || def.slotType) continue; // les productions à emplacement passent par slotPlan
+    const def = defId ? lookup(defId) : undefined;
+    // les productions à emplacement passent par slotPlan
+    if (!defId || !def || !posableEnVille(def)) { sansAtelier.add(goodName(d.good)); continue; }
     // un atelier dopé par le dieu tourne plus vite : il produit ET consomme davantage
     const vitesse = opts.productivity?.[defId] ?? 1;
     const rate = ratePerMin(defId, d.good) * vitesse;
     if (rate <= 0) continue;
     // un vœu impose son nombre ; une entrée de manifeste le déduit du débit, borné pour ne
     // pas bétonner l'île
-    const copies = d.copies ?? Math.min(4, Math.ceil(d.perMin / rate));
+    const copies = d.copies ?? Math.min(complet ? Infinity : 4, Math.ceil(d.perMin / rate));
     const ws: LocalWorkshop = {
       defId, name: def.name, good: d.good, goodName: goodName(d.good),
       perMin: 0, copies: 0, attrs: {}, inputs: [], placed: [], razed: [],
@@ -371,6 +382,10 @@ export function planLocalProduction(
         );
       }
     }
+    if (complet && !d.wish && ws.copies < copies) {
+      const u = (v: number) => v.toLocaleString("fr", { maximumFractionDigits: 1 });
+      out.gaps.push(`${ws.goodName} : ${u(ws.perMin)} produits sur ${u(d.perMin)} par minute${stopped ? ` — ${stopped}` : ""}`);
+    }
     if (!ws.copies) continue;
 
     // ═══ REMONTÉE DE CHAÎNE ═══════════════════════════════════════════════════════════
@@ -390,12 +405,18 @@ export function planLocalProduction(
         const need = parAtelier * ws.copies;
         if (need <= 0) continue;
         ws.inputs.push({ good, perMin: Math.round(need * 100) / 100 });
-        if (!queued.has(good)) { queued.add(good); wanted.push({ good, perMin: need }); }
+        if (refuses.has(good)) continue;
+        if (!queued.has(good)) { queued.add(good); wanted.push({ good, perMin: need }); continue; }
+        if (!complet) continue;
+        // un intrant partagé se produit pour TOUS ses ateliers
+        const attente = wanted.slice(k + 1).find((w) => w.good === good && !w.wish);
+        if (attente) attente.perMin += need; else wanted.push({ good, perMin: need });
       }
     }
     out.workshops.push(ws);
   }
 
+  if (complet && sansAtelier.size) out.gaps.push(`Importés, faute d'atelier posable en ville : ${[...sansAtelier].join(", ")}`);
   out.removed = [...removed];
   if (!out.workshops.length) out.gaps.push("Aucun atelier local posable (place ou budget d'attributs insuffisant)");
   out.netPerMin = netOf(out.workshops);

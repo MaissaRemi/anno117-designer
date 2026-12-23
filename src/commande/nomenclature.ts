@@ -68,6 +68,8 @@ export interface Commande {
   completerProduction?: boolean;
   /** Biens consommés par les maisons : `importer` (défaut) ou `produire` sur l'île. */
   biensDesMaisons?: "importer" | "produire";
+  /** Avec `produire` : seulement ces biens des maisons (GUID), avec leur chaîne ; les autres sont importés. */
+  biensProduits?: string[];
   /**
    * Main-d'œuvre manquante : `loger` (défaut) ajoute les maisons ouvrières nécessaires,
    * `signaler` se contente de la chiffrer. Il n'y a AUCUNE substitution entre paliers
@@ -175,7 +177,7 @@ export interface Nomenclature {
   /** Palier effectivement atteint par chaque ligne de maisons avec les services retenus. */
   paliers: { demande: string; atteint: string; capacite: number }[];
   /** Biens consommés par les maisons, et d'où ils viennent. */
-  biens: { good: string; nom: string; parMinute: number; source: "import" | "produit" }[];
+  biens: { good: string; nom: string; parMinute: number; source: "import" | "produit"; /** matière d'un atelier, pas un bien des maisons */ intrant?: true }[];
   mainOeuvre: { demande: Record<string, number>; offre: Record<string, number>; manque: Record<string, number> };
   /** Surface estimée, en cases : quartiers d'habitation et zone de production. */
   surface: { quartiers: number; production: number; total: number };
@@ -493,13 +495,19 @@ export function nomenclature(commande: Commande, catalog: BuildingDef[], lookup:
     const res = residentsDe(m);
     const caps: Record<string, number> = {};
     for (const [g] of m) caps[g] = capacite.get(g) ?? tierByGuid(g)!.capacityDefault;
+    const plafonds = { ...plafondsFertilite };
+    if (commande.biensProduits) {
+      for (const [g] of m) for (const t of evalDe(g).chaine) for (const b of t.goods) {
+        if (b.good && !commande.biensProduits.includes(b.good)) plafonds[b.good] = 0;
+      }
+    }
     return solve(
       Object.entries(res).map(([tier, pop]) => ({ tier, pop })),
       {
         includeProduction: produire, includeServices: false, includeWorkforce: false, capacities: caps,
         region: commande.region, strictWorld: true,
         productivity: productiviteDe(m),
-        plafonds: plafondsFertilite,
+        plafonds,
         consommation: commande.consommation,
         ...(commande.privations?.length ? { prives: (g: string) => evalDe(g).prives } : {}),
       },
@@ -675,11 +683,14 @@ export function nomenclature(commande: Commande, catalog: BuildingDef[], lookup:
   }
 
   // ─── BIENS, HABITANTS, SURFACE ──────────────────────────────────────────────────────
-  const biens: Nomenclature["biens"] = Object.entries(sol.goodsPerMin)
+  // un bien importé l'est aussi pour les ateliers qui le consomment
+  const importes = produire ? sol.imports : {};
+  const biens: Nomenclature["biens"] = Object.entries({ ...importes, ...sol.goodsPerMin })
     .filter(([, v]) => v > 1e-9)
     .map(([good, v]) => ({
-      good, nom: goodName(good), parMinute: Math.round(v * 100) / 100,
-      source: (produire && !(good in sol.imports) ? "produit" : "import") as "produit" | "import",
+      good, nom: goodName(good), parMinute: Math.round((importes[good] ?? v) * 100) / 100,
+      source: (produire && !(good in importes) ? "produit" : "import") as "produit" | "import",
+      ...(good in sol.goodsPerMin ? {} : { intrant: true as const }),
     }))
     .sort((a, b) => b.parMinute - a.parMinute);
   const toutes = new Map(maisons);

@@ -543,3 +543,15 @@ Choisie par Rémi parmi plusieurs directions, avec une exigence : une vraie inte
 - **Terrain de l'éditeur en un calque** d'un pixel par case, étiré : la vue entière peignait 400 000 cases par image.
 - **Police et icônes embarquées** (`@fontsource`, `lucide-react`) : rien n'est demandé à un serveur extérieur.
 - **Pas de format téléphone** : Rémi n'utilise l'application que sur ordinateur.
+
+## Retours d'essai en jeu (23/12/2026)
+
+- **Aqueduc** : vérifié en jeu par Rémi, une conduite qui ne touche une citerne que par un coin ne la relie pas. L'option
+  `sansCoins` de `planWater` devient la seule règle, dans `consommateursASec` aussi. Panneau de qualité : une maison au
+  palier d'écart au plus, pâtés et espacement identiques.
+- **Emplacements dans l'éditeur** : `terrainConvient` accepte un bâtiment de montagne ou de rivière posé sur un emplacement
+  de son type (tolérance d'une case, comme `posesSurEmplacement`). Il exigeait de la terre constructible.
+- **Biens produits sur l'île** (`biensProduits`). « Ma commande » : les biens de la liste avec leur chaîne entière, fermes et
+  côte comprises. « Remplir l'île » : ateliers seulement ; il posait des fermes sans champ et des pêcheurs à terre, il les
+  importe désormais (`posableEnVille`). Produire en entier rase des maisons : la production est ajustée aux maisons
+  restantes. Petite 06, tous les besoins : 156 maisons au lieu de 352, les matières premières restant importées.

@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { CircleCheck, Hammer, LoaderCircle, PackageOpen, Plus, Search, Table2, TriangleAlert, X } from "lucide-react";
 import { useStore } from "../state/store";
-import { tiers, worldOf } from "../economy/economy";
+import { pickProducerInWorld, tiers, worldOf } from "../economy/economy";
 import { makeLookup } from "../engine/rules";
 import { regionOfIsland } from "../data/islands";
 import { facteursDePartie, grilleDePartie } from "../monde/configuration";
@@ -18,6 +18,7 @@ import { DieuSelect, type ChoixDevotion } from "./components/DieuSelect";
 import { BatimentsVoulus } from "./components/BatimentsVoulus";
 import { Attributs } from "./components/Attributs";
 import { Biens } from "./components/Biens";
+import { ChipMultiSelect } from "./components/ChipMultiSelect";
 import { Chiffres } from "./components/Chiffres";
 import { EtatVide } from "./components/EtatVide";
 import type { Voulu } from "../economy/voulus";
@@ -73,7 +74,8 @@ export function CommandePlanner() {
   const [voulus, setVoulus] = useState<Voulu[]>([]);
   useEffect(() => setVoulus([]), [region]); // un bâtiment ne se construit que dans sa province
   const [completer, setCompleter] = useState(true);
-  const [biens, setBiens] = useState<"importer" | "produire">("importer");
+  const [biens, setBiens] = useState<"importer" | "choisis" | "produire">("importer");
+  const [biensChoisis, setBiensChoisis] = useState<string[]>([]);
   const [mainOeuvre, setMainOeuvre] = useState<"loger" | "signaler">("loger");
   const [routes, setRoutes] = useState<RoadType>("pavee");
   const [trame, setTrame] = useState<"ilots" | "carres">("carres");
@@ -93,7 +95,8 @@ export function CommandePlanner() {
     ...(voulus.length ? { voulus } : {}),
     production: production.filter((l) => l.count > 0),
     completerProduction: completer,
-    biensDesMaisons: biens,
+    biensDesMaisons: biens === "importer" ? "importer" : "produire",
+    ...(biens === "choisis" ? { biensProduits: biensChoisis } : {}),
     mainOeuvre,
     routes,
     trame,
@@ -101,8 +104,12 @@ export function CommandePlanner() {
     ...facteursDePartie(reglages),
     ...(dieu ? { dieu } : {}),
     ...(devotion === "foi" ? {} : { devotion }),
-  }), [region, maisons, services, institutions, voulus, production, completer, biens, mainOeuvre, routes, trame, islandId, terre, dieu, devotion, reglages]);
+  }), [region, maisons, services, institutions, voulus, production, completer, biens, biensChoisis, mainOeuvre, routes, trame, islandId, terre, dieu, devotion, reglages]);
   const devis = useMemo(() => nomenclature(commande, catalog, lookup), [commande, catalog, lookup]);
+
+  /** Ce que les maisons commandées consomment et que ce monde sait produire. */
+  const optionsBiens = useMemo(() => devis.biens.filter((b) => !b.intrant && pickProducerInWorld(b.good, region))
+    .map((b) => ({ value: b.good, label: b.nom })).sort((a, b) => a.label.localeCompare(b.label, "fr")), [devis, region]);
 
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -201,6 +208,16 @@ export function CommandePlanner() {
 
         <section className="bloc">
         <h4>Production</h4>
+        <div className="field haut">
+          <span>Biens consommés par les maisons</span>
+          <select aria-label="Biens consommés par les maisons" value={biens} onChange={(e) => setBiens(e.target.value as typeof biens)}>
+            <option value="importer">Tous importés</option>
+            <option value="choisis">Une partie produite sur l'île, que je choisis</option>
+            <option value="produire">Tous produits sur l'île</option>
+          </select>
+          {biens === "choisis" && <ChipMultiSelect options={optionsBiens} selected={biensChoisis} onChange={setBiensChoisis} placeholder="Ajouter un bien à produire" />}
+          {biens !== "importer" && <span className="muted">Avec leur chaîne, jusqu'aux matières premières. Le reste est importé.</span>}
+        </div>
         <span className="avec-icone ajout">
           <Search size={16} aria-hidden />
           <input type="search" placeholder="Ajouter un atelier ou une ferme" aria-label="Ajouter un bâtiment de production" value={recherche}
@@ -234,13 +251,6 @@ export function CommandePlanner() {
           <label className="checkbox">
             <input type="checkbox" checked={completer} onChange={(e) => setCompleter(e.target.checked)} />
             <span>Compléter les chaînes jusqu'aux matières premières</span>
-          </label>
-          <label className="field haut">
-            <span>Biens consommés par les maisons</span>
-            <select value={biens} onChange={(e) => setBiens(e.target.value as "importer" | "produire")}>
-              <option value="importer">Importés (le comptoir les reçoit)</option>
-              <option value="produire">Produits sur l'île</option>
-            </select>
           </label>
           <label className="field haut">
             <span>Main-d'œuvre manquante</span>

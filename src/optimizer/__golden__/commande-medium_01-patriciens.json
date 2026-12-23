@@ -1,7 +1,7 @@
 {
   "batiments": 339,
   "routes": 1040,
-  "conduites": 68,
+  "conduites": 70,
   "champs": 0,
   "servi": true,
   "manques": [],
@@ -12,5 +12,5 @@
     "casesCouvertes": 40065,
     "hachageCouvertures": "2d6b3c8d3b60bd2d"
   },
-  "hachage": "d78944f7a99ab528"
+  "hachage": "8e6db8e9430c3667"
 }

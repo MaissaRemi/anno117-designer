@@ -69,6 +69,15 @@ describe("nomenclature d'une commande", () => {
     expect(n.biens.some((b) => b.source === "produit")).toBe(true);
   });
 
+  it("produire une partie des biens : ceux de la liste avec leur chaîne, les autres importés", () => {
+    const pain = "2137";
+    const n = devis({ maisons: [{ tierGuid: PATRICIENS, maisons: 100 }], biensDesMaisons: "produire", biensProduits: [pain] });
+    expect(n.biens.filter((b) => b.source === "produit").map((b) => b.good)).toEqual([pain]);
+    for (const id of [BOULANGERIE, MOULIN, FERME_CEREALES]) expect(ligne(n, id)).toBeDefined();
+    const tout = devis({ maisons: [{ tierGuid: PATRICIENS, maisons: 100 }], biensDesMaisons: "produire" });
+    expect(n.lignes.filter((l) => l.role === "production").length).toBeLessThan(tout.lignes.filter((l) => l.role === "production").length);
+  });
+
   it("main-d'œuvre « signaler » : aucune maison ajoutée, le manque est dit", () => {
     const n = devis({
       maisons: [{ tierGuid: PATRICIENS, maisons: 100 }], biensDesMaisons: "produire", mainOeuvre: "signaler",

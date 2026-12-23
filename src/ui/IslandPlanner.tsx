@@ -1,21 +1,23 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowUp, Droplets, Factory, LayoutGrid, LoaderCircle, PackageOpen, Pickaxe, Search, Sparkles, UsersRound, X } from "lucide-react";
 import { useStore } from "../state/store";
-import { economy, tiers, worldOf } from "../economy/economy";
+import { economy, goodName, pickProducerInWorld, residentialChainExtended, tiers, worldOf } from "../economy/economy";
 import { runIslandPlan, type AnyIslandPlanResult } from "../optimizer/runIslandPlan";
+import { posableEnVille } from "../optimizer/localProd";
 import { PRIX_DU_BILAN } from "../optimizer/prixDuBilan";
 import { makeLookup } from "../engine/rules";
 import { producibleGoods as producibleGoodsSet } from "../economy/resources";
 import { RunPanel } from "./components/RunPanel";
 import { Attributs } from "./components/Attributs";
 import { Biens } from "./components/Biens";
+import { ChipMultiSelect } from "./components/ChipMultiSelect";
 import { Chiffres } from "./components/Chiffres";
 import { EtatVide } from "./components/EtatVide";
 import { PlanPreview } from "./components/PlanPreview";
 import { RoadTypeSelect } from "./components/RoadTypeSelect";
 import type { RoadType } from "../engine/roads";
 import { regionOfIsland } from "../data/islands";
-import { requeteRemplir, type NeedMode } from "./requete-remplir";
+import { requeteRemplir, type ChoixRemplir, type NeedMode } from "./requete-remplir";
 import { BatimentsVoulus } from "./components/BatimentsVoulus";
 import type { Voulu } from "../economy/voulus";
 import { DieuSelect, type ChoixDevotion } from "./components/DieuSelect";
@@ -50,6 +52,8 @@ export function IslandPlanner({ onClose }: Props) {
   const [exploitSlots, setExploitSlots] = useState(false);
   const [roadType, setRoadType] = useState<RoadType>("pavee");
   const [localProduction, setLocalProduction] = useState(false);
+  const [partProduite, setPartProduite] = useState<ChoixRemplir["partProduite"]>("moteur");
+  const [biensChoisis, setBiensChoisis] = useState<string[]>([]);
   const [autoTier, setAutoTier] = useState(false);
   const [essayerDiagonale, setEssayerDiagonale] = useState(false);
   /** Liste de vœux : ateliers demandés, DANS L'ORDRE — c'est la priorité. */
@@ -105,7 +109,7 @@ export function IslandPlanner({ onClose }: Props) {
     const producible = producibleGoodsSet(effProfile, islandRegion);
     const q = wishSearch.trim().toLowerCase();
     return catalog
-      .filter((d) => !d.slotType && (!d.region || worldOf(d.region) === worldOf(islandRegion)))
+      .filter((d) => posableEnVille(d) && (!d.region || worldOf(d.region) === worldOf(islandRegion)))
       .filter((d) => {
         const out = economy.buildingProd[d.id]?.outputs?.[0]?.good;
         return !!out && producible.has(out);
@@ -124,6 +128,16 @@ export function IslandPlanner({ onClose }: Props) {
     .filter((d) => d.slotType === type && (!d.region || worldOf(d.region) === worldOf(islandRegion)))
     .sort((a, b) => a.name.localeCompare(b.name));
 
+  /** Biens de la ville dont l'atelier tient entre les maisons ; les autres s'importent. */
+  const optionsBiens = useMemo(() => {
+    const ids = residentialChainExtended(tierGuid).flatMap((t) => t.goods.map((g) => g.good)).filter((g): g is string => {
+      const def = g ? lookup(pickProducerInWorld(g, islandRegion) ?? "") : undefined;
+      return !!def && posableEnVille(def);
+    });
+    return [...new Set(ids)].map((g) => ({ value: g, label: goodName(g) })).sort((a, b) => a.label.localeCompare(b.label, "fr"));
+  }, [tierGuid, islandRegion, lookup]);
+  const biens = biensChoisis.filter((g) => optionsBiens.some((o) => o.value === g));
+
   const cancelRef = useRef<(() => void) | null>(null);
   useEffect(() => () => cancelRef.current?.(), []);
 
@@ -133,7 +147,7 @@ export function IslandPlanner({ onClose }: Props) {
     cancelRef.current?.();
     const { promise, cancel } = runIslandPlan(
       requeteRemplir(s.layout, s.catalog, s.reglagesPartie, {
-        tierGuid, needMode, floor, exploitSlots, roadType, localProduction, autoTier, essayerDiagonale, strictBilan, tolerance,
+        tierGuid, needMode, floor, exploitSlots, roadType, localProduction, partProduite, biens, autoTier, essayerDiagonale, strictBilan, tolerance,
         prixBilan, dieu, devotion, voulus, wishes, slotWish,
       }),
       (step, total) => setProgress({ step, total }),
@@ -243,6 +257,23 @@ export function IslandPlanner({ onClose }: Props) {
                   </span>
                 </span>
               </label>
+              {localProduction && (
+                <div className="field haut">
+                  <span>Ce que l'île produit</span>
+                  <select aria-label="Ce que l'île produit" value={partProduite} onChange={(e) => setPartProduite(e.target.value as ChoixRemplir["partProduite"])}>
+                    <option value="moteur">Une partie, au choix du moteur</option>
+                    <option value="choisis">Une partie, que je choisis</option>
+                    <option value="tous">Tous les besoins de l'île</option>
+                  </select>
+                  {partProduite === "choisis" && <ChipMultiSelect options={optionsBiens} selected={biens} onChange={setBiensChoisis} placeholder="Ajouter un bien à produire" />}
+                  {partProduite !== "moteur" && (
+                    <span className="muted">
+                      Les ateliers prennent la place de maisons. Fermes et bâtiments côtiers ne se posent pas avec cet outil :
+                      leurs matières sont importées. Pour les chaînes complètes, utilise « Ma commande ».
+                    </span>
+                  )}
+                </div>
+              )}
               {localProduction && (
                 <div className="field haut" title="Une liste de vœux est servie AVANT le choix automatique du moteur : le plan peut donc loger MOINS de monde qu'avec « Produire sur l'île » seule. Ce qui ne tient pas dans le budget ou la main-d'œuvre est annoncé dans les trous, avec sa cause. Une préférence d'emplacement ne peut que restreindre — jamais poser un bâtiment d'un autre monde ou sans son gisement.">
                   <span>Ateliers voulus, servis en premier et dans l'ordre</span>

@@ -9,6 +9,7 @@ import type {
 import {
   cellKey,
   footprintCells,
+  footprintSize,
   gridScale,
   isBuildable,
   isUsable,
@@ -119,6 +120,20 @@ export function canPlace(
 }
 
 /**
+ * Une mine, une carrière, une source d'aqueduc ou une exploitation de rivière posée SUR un
+ * emplacement de son type : l'île y prévoit le bâtiment, hors de la terre constructible. Même
+ * tolérance d'une case que la pose des moteurs (`posesSurEmplacement`).
+ */
+function surEmplacement(grid: Layout["grid"], def: BuildingDef, x: number, y: number, rot: Rotation, scale: number): boolean {
+  const type = def.template === "AqueductProducerSlot" ? "mountain" : def.slotType;
+  if (type !== "mountain" && type !== "river") return false;
+  const { w, h } = footprintSize(def, rot);
+  return !!grid.slots?.some((s) => s.type === type
+    && Math.abs(x - s.x + (w >> 1) * scale) <= scale && Math.abs(y - s.y + (h >> 1) * scale) <= scale)
+    && x >= 0 && y >= 0 && x + w * scale <= grid.w && y + h * scale <= grid.h;
+}
+
+/**
  * Le terrain convient-il à `def` posé en (x, y) ? Un bâtiment côtier (`partieEau`) a sa partie
  * dans l'eau sur l'eau constructible — y compris là où elle déborde de l'emprise — et le reste
  * à terre, côté quai ; tout autre bâtiment a chaque case selon son terrain de pose. Exiger toute
@@ -134,6 +149,7 @@ export function terrainConvient(
   grid: Layout["grid"], def: BuildingDef, x: number, y: number, rot: Rotation, scale: number,
 ): boolean {
   const eau = partieEauPosee(def, rot, scale);
+  if (surEmplacement(grid, def, x, y, rot, scale)) return true;
   if (!eau) {
     for (const c of footprintCells(def, x, y, rot, scale)) if (!isBuildable(grid, c.x, c.y, def.placement)) return false;
     return true;

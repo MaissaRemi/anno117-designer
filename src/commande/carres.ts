@@ -344,7 +344,7 @@ function batirVille(terrain: Terrain, services: Service[], cible: number, graine
   const batiments = [comptoir, ...poses.map((p, i): PlacedBuilding => ({ uid: String(i), defId: p.service.def.id, x: p.x, y: p.y, rotation: p.w === p.service.w && p.h === p.service.h ? 0 : 90, locked: false }))];
   let eau: ReturnType<typeof planWater> | null = null;
   if (poses.some((p) => needsWater(p.service.def))) {
-    const essais = (["volume", "petits"] as const).map((o) => planWater(grid, batiments, enListe(rue), lookup, terrain.heights, comptoir, o, false, true, terrain.routes));
+    const essais = (["volume", "petits"] as const).map((o) => planWater(grid, batiments, enListe(rue), lookup, terrain.heights, comptoir, o, false, terrain.routes));
     const secs = (w: ReturnType<typeof planWater>) => w.consumers.filter((c) => !c.connected).length;
     eau = secs(essais[1]) < secs(essais[0]) ? essais[1] : essais[0];
     for (const a of eau.aqueducts) if (!rue[a.y * W + a.x]) bloque[a.y * W + a.x] = 1;

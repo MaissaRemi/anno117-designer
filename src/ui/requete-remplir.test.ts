@@ -12,7 +12,7 @@ const layout = (locked: boolean): Layout => {
   return { grid, roads: [], fields: [], buildings: [{ uid: "a", defId: "g71264", x: c % grid.w, y: Math.floor(c / grid.w), rotation: 0, locked }] };
 };
 const CHOIX: ChoixRemplir = {
-  tierGuid: "1498", needMode: "auto", floor: 80, exploitSlots: false, roadType: "pavee", localProduction: false, autoTier: false,
+  tierGuid: "1498", needMode: "auto", floor: 80, exploitSlots: false, roadType: "pavee", localProduction: false, partProduite: "moteur", biens: [], autoTier: false,
   essayerDiagonale: false, strictBilan: false, tolerance: 1, prixBilan: 20, dieu: "", devotion: "foi", voulus: [], wishes: [], slotWish: {},
 };
 const requete = (c: Partial<ChoixRemplir> = {}, locked = false) => requeteRemplir(layout(locked), catalog, reglagesPartieParDefaut(), { ...CHOIX, ...c });
@@ -26,6 +26,11 @@ describe("requête de « Remplir l'île »", () => {
   it("« maisons » est un objectif, pas un jeu de services", () => {
     expect(requete({ needMode: "maisons" })).toMatchObject({ needMode: "auto", objectif: "maisons" });
     expect(requete({ needMode: "all" })).toMatchObject({ needMode: "all", objectif: "habitants" });
+  });
+  it("ce que l'île produit : au choix du moteur, tout, ou une liste", () => {
+    const r = (c: Partial<ChoixRemplir>) => requete({ localProduction: true, biens: ["2178"], ...c }).biensProduits;
+    expect([r({}), r({ partProduite: "tous" }), r({ partProduite: "choisis" })]).toEqual([undefined, "tous", ["2178"]]);
+    expect(r({ partProduite: "tous", localProduction: false })).toBeUndefined();
   });
   it("bilan strict : la tolérance remplace le prix", () => {
     const r = requete({ strictBilan: true });

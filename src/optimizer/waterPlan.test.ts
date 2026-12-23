@@ -22,6 +22,20 @@ function gridWithMountain(w = 140, h = 140, slots = [{ type: "mountain", x: 20, 
   return { ...g, slots };
 }
 
+describe("raccordement par un côté", () => {
+  it("une conduite qui ne touche la citerne que par un coin ne la relie pas", () => {
+    const grid = gridWithMountain(), roads = rue(60, 40, 120);
+    const buildings = [pb(BAINS, 60, 40), pb(CITERNE, 64, 61)];
+    const { w, h } = lookup(CITERNE)!.size;
+    const avec = (x: number, y: number) => consommateursASec({ grid, buildings, roads, aqueducts: [{ x, y }] }, lookup).length;
+    expect(avec(64 + w, 61 + h - 1)).toBe(0); // contre le côté droit
+    expect(avec(64 + w, 61 + h)).toBe(1); // contre le coin
+    // et le moteur ne trace que des contacts par un côté
+    const r = planWater(grid, buildings, roads, lookup);
+    expect(consommateursASec({ grid, buildings: [...buildings, ...r.sources], roads, aqueducts: r.aqueducts }, lookup)).toEqual([]);
+  });
+});
+
 describe("planWater", () => {
   it("pose une source, relie les citernes, et sert Bains et Forum par la rue", () => {
     const grid = gridWithMountain();
@@ -48,7 +62,7 @@ describe("planWater", () => {
     const plan = { grid, buildings: [...buildings, ...terre.sources, ...terre.citernes], roads, aqueducts: terre.aqueducts };
     expect(consommateursASec(plan, lookup)).toEqual([]);
     expect(consommateursASec({ ...plan, buildings: plan.buildings.filter((b) => b !== terre.citernes[0]) }, lookup).length).toBe(1);
-    const pavee = planWater(grid, buildings, roads, lookup, null, undefined, "volume", false, false, "pavee");
+    const pavee = planWater(grid, buildings, roads, lookup, null, undefined, "volume", false, "pavee");
     expect(pavee.citernes).toEqual([]);
     expect(pavee.consumers.every((c) => c.connected)).toBe(true);
     expect(planWater(grid, [pb(BAINS, 50, 40)], [], lookup).consumers[0].connected).toBe(false);
