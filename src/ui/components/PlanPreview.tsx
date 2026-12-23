@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Maximize, Minus, Plus } from "lucide-react";
 import { footprintCells, footprintSize } from "../../engine/geometry";
 import type { DefLookup } from "../../engine/rules";
-import { economy } from "../../economy/economy";
+import { economy, worldOf } from "../../economy/economy";
 import { AIRE_LIBRE, type FieldTile, type GridShape, type PlacedBuilding, type RoadTile } from "../../model/types";
 import { planningRange, type RoadType } from "../../engine/roads";
 
@@ -41,24 +42,30 @@ export interface PlanPreviewProps {
   pivoter45?: boolean;
 }
 
-/** Palette par rang dans la chaîne résidentielle : sombre en bas, or au palier cible. */
-const TIER_RAMP = ["#4a5568", "#5b7fa8", "#3fa796", "#c9a227", "#e8c547"];
-const COL_SEA: RGB = [8, 14, 24];
+/** Couleur des maisons par rang dans leur province, du palier le plus haut au plus bas : des
+ *  teintes franchement distinctes, deux jaunes voisins se confondaient. */
+const COULEURS_PALIER = ["#edc84b", "#b38be0", "#3fb5a3", "#6c97d2", "#93a1b0"];
+/** Maison → son palier et sa couleur, province par province. */
+const PALIERS = new Map(["Roman", "Celtic"].flatMap((province) =>
+  economy.tiers.filter((t) => t.residenceId && worldOf(t.region) === province)
+    .sort((a, b) => b.capacityDefault - a.capacityDefault)
+    .map((t, i) => [t.residenceId!, { nom: t.name, couleur: COULEURS_PALIER[Math.min(i, COULEURS_PALIER.length - 1)] }] as const)));
+const COL_SEA: RGB = [17, 26, 36];
 /** Facteur de luminosité du contour d'un bâtiment. */
 const EDGE_SHADE = 0.55;
 const shade = (c: RGB, k: number): RGB => [Math.round(c[0] * k), Math.round(c[1] * k), Math.round(c[2] * k)];
-const COL_LAND: RGB = [30, 34, 40];
+const COL_LAND: RGB = [62, 75, 87];
 /** Montagne et falaise : de la terre, mais pas constructible (relief, d'après le jeu). */
-const COL_ROCK: RGB = [74, 76, 82];
-const COL_RIVER: RGB = [45, 90, 115];
+const COL_ROCK: RGB = [39, 46, 54];
+const COL_RIVER: RGB = [50, 106, 138];
 /** Eau côtière constructible (ports, pêcheurs, salines). */
-const COL_COAST: RGB = [18, 44, 64];
-const COL_ROAD: RGB = [96, 100, 108];
+const COL_COAST: RGB = [27, 60, 86];
+const COL_ROAD: RGB = [134, 146, 158];
 const COL_AQUA: RGB = [64, 176, 208];
 const COL_CHAMP: RGB = [104, 142, 62];
 const COL_AIRE_LIBRE: RGB = [52, 74, 44];
-const COL_SERVICE: RGB = [214, 92, 76];
-const COL_ROOT: RGB = [255, 214, 92];
+const COL_SERVICE: RGB = [221, 99, 80];
+const COL_ROOT: RGB = [255, 255, 255];
 const COL_REACH: RGB = [88, 224, 120]; // rues à portée du service survolé
 const COL_FOCUS: RGB = [255, 255, 255]; // le service survolé lui-même
 
@@ -78,11 +85,14 @@ const hexToRgb = (h: string): RGB => [
  */
 const BUFFER = 1024;
 
+type Vue = { z: number; ox: number; oy: number };
+const VUE_ENTIERE: Vue = { z: 1, ox: 0, oy: 0 };
+
 export function PlanPreview({ grid, buildings, roads, aqueducts, fields, lookup, roadType, size = 720, pivoter45 = false }: PlanPreviewProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const baseRef = useRef<HTMLCanvasElement | null>(null);
   const hlRef = useRef<HTMLCanvasElement | null>(null);
-  const [view, setView] = useState({ z: 1, ox: 0, oy: 0 });
+  const [view, setView] = useState<Vue>(VUE_ENTIERE);
   const [hover, setHover] = useState<number>(-1); // index du bâtiment survolé
   const dragRef = useRef<{ x: number; y: number; ox: number; oy: number } | null>(null);
 
@@ -93,17 +103,6 @@ export function PlanPreview({ grid, buildings, roads, aqueducts, fields, lookup,
   const ch = H >= W ? BUFFER : Math.max(1, Math.round((BUFFER * H) / W));
   /** px de tampon par case de grille */
   const unit = cw / W;
-
-  /** residenceId → couleur, par rang dans la chaîne (capacité croissante). */
-  const colorOfResidence = useMemo(() => {
-    const res = economy.tiers.filter((t) => t.residenceId).sort((a, b) => a.capacityDefault - b.capacityDefault);
-    const m = new Map<string, RGB>();
-    res.forEach((t, i) => {
-      const c = TIER_RAMP[Math.min(TIER_RAMP.length - 1, Math.round((i / Math.max(1, res.length - 1)) * (TIER_RAMP.length - 1)))];
-      m.set(t.residenceId!, hexToRgb(c));
-    });
-    return m;
-  }, []);
 
   /** Index case → indice de bâtiment, pour le pointage au survol. Une seule passe. */
   const hitMap = useMemo(() => {
@@ -148,7 +147,7 @@ export function PlanPreview({ grid, buildings, roads, aqueducts, fields, lookup,
     for (const b of buildings) {
       const def = lookup(b.defId);
       if (!def) continue;
-      const col = def.roadRoot ? COL_ROOT : (colorOfResidence.get(b.defId) ?? COL_SERVICE);
+      const col = def.roadRoot ? COL_ROOT : (PALIERS.has(b.defId) ? hexToRgb(PALIERS.get(b.defId)!.couleur) : COL_SERVICE);
       const { w, h } = footprintSize(def, b.rotation, cpt);
       // CHAQUE BÂTIMENT SE DÉTACHE DE SES VOISINS. Sans contour, huit maisons d'un îlot se
       // fondaient en un seul bloc de couleur. On assombrit le bord droit et le bord bas : deux
@@ -163,8 +162,8 @@ export function PlanPreview({ grid, buildings, roads, aqueducts, fields, lookup,
     off.width = W; off.height = H;
     off.getContext("2d")!.putImageData(img, 0, 0);
     baseRef.current = off;
-    setView({ z: 1, ox: 0, oy: 0 });
-  }, [grid, buildings, roads, aqueducts, fields, lookup, colorOfResidence, W, H, cpt]);
+    setView(VUE_ENTIERE);
+  }, [grid, buildings, roads, aqueducts, fields, lookup, W, H, cpt]);
 
   // ---- couche de SURLIGNAGE : portée-rue du service survolé ----
   const hovered = hover >= 0 ? buildings[hover] : null;
@@ -241,6 +240,17 @@ export function PlanPreview({ grid, buildings, roads, aqueducts, fields, lookup,
   });
 
   // ---- interactions : molette = zoom au curseur, glisser = déplacement ----
+  /** Zoom d'un facteur `f` : le point (mx, my) du tampon reste immobile, sans vide autour. */
+  const zoomer = useCallback((f: number, mx: number, my: number) => setView((v) => {
+    const z = Math.min(24, Math.max(1, v.z * f));
+    if (z === v.z) return v;
+    const k = z / v.z;
+    return {
+      z,
+      ox: Math.min(0, Math.max(cw - cw * z, mx - (mx - v.ox) * k)),
+      oy: Math.min(0, Math.max(ch - ch * z, my - (my - v.oy) * k)),
+    };
+  }), [cw, ch]);
   // La molette est câblée à la main en NON PASSIF : React attache `onWheel` en passif, donc
   // `preventDefault` y est ignoré et la page défilait au lieu de zoomer.
   useEffect(() => {
@@ -249,29 +259,18 @@ export function PlanPreview({ grid, buildings, roads, aqueducts, fields, lookup,
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
       const rect = canvas.getBoundingClientRect();
-      const mx = ((e.clientX - rect.left) / Math.max(1, rect.width)) * cw;
-      const my = ((e.clientY - rect.top) / Math.max(1, rect.height)) * ch;
-      setView((v) => {
-        const z = Math.min(24, Math.max(1, v.z * (e.deltaY < 0 ? 1.25 : 1 / 1.25)));
-        if (z === v.z) return v;
-        // le point sous le curseur reste immobile
-        const k = z / v.z;
-        let ox = mx - (mx - v.ox) * k;
-        let oy = my - (my - v.oy) * k;
-        // pas de vide autour de la carte
-        ox = Math.min(0, Math.max(cw - cw * z, ox));
-        oy = Math.min(0, Math.max(ch - ch * z, oy));
-        return { z, ox, oy };
-      });
+      zoomer(e.deltaY < 0 ? 1.25 : 1 / 1.25,
+        ((e.clientX - rect.left) / Math.max(1, rect.width)) * cw, ((e.clientY - rect.top) / Math.max(1, rect.height)) * ch);
     };
     canvas.addEventListener("wheel", onWheel, { passive: false });
     return () => canvas.removeEventListener("wheel", onWheel);
-  }, [cw, ch]);
-  const onDown = (e: React.MouseEvent<HTMLCanvasElement>) => {
+  }, [cw, ch, zoomer]);
+  const onDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    e.currentTarget.setPointerCapture(e.pointerId);
     dragRef.current = { x: e.clientX, y: e.clientY, ox: view.ox, oy: view.oy };
   };
   const onUp = () => { dragRef.current = null; };
-  const onMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
+  const onMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
     const d = dragRef.current;
     if (d) {
@@ -292,58 +291,70 @@ export function PlanPreview({ grid, buildings, roads, aqueducts, fields, lookup,
     setHover((h) => (h === idx ? h : idx));
   };
 
-  const legendRange = hoveredRange > 0 ? hoveredRange : null;
   return (
-    <div className="plan-preview-box" style={pivoter45 ? { overflow: "hidden" } : undefined}>
-      <canvas
-        ref={canvasRef}
-        className="plan-preview"
-        // Le CSS étire le tampon. Les DEUX bornes (largeur max, hauteur d'écran) sont
-        // repliées en une SEULE contrainte de largeur : appliquer un `max-height` en plus
-        // d'un `aspect-ratio` laisse le navigateur écraser l'île.
-        // Repère diagonal : +c va vers (1, 1) et +r vers (−1, 1) dans l'île, soit une rotation
-        // de 45° et un facteur √2 ; les coins de la grille tournée sortent du cadre.
-        style={{
-          aspectRatio: `${cw} / ${ch}`, maxWidth: `min(${size}px, calc(62vh * ${(cw / ch).toFixed(4)}))`,
-          ...(pivoter45 ? { transform: "rotate(45deg) scale(1.4142)" } : {}),
-        }}
-        onMouseDown={onDown}
-        onMouseUp={onUp}
-        onMouseMove={onMove}
-        onMouseLeave={() => { dragRef.current = null; setHover(-1); }}
-        onDoubleClick={() => setView({ z: 1, ox: 0, oy: 0 })}
-      />
+    <div className="plan-preview-box">
+      <div className="plan-cadre">
+        <canvas
+          ref={canvasRef}
+          className="plan-preview"
+          role="img"
+          aria-label="Carte du plan"
+          // Le CSS étire le tampon. Les DEUX bornes (largeur max, hauteur d'écran) sont
+          // repliées en une SEULE contrainte de largeur : appliquer un `max-height` en plus
+          // d'un `aspect-ratio` laisse le navigateur écraser l'île.
+          // Repère diagonal : +c va vers (1, 1) et +r vers (−1, 1) dans l'île, soit une rotation
+          // de 45° et un facteur √2 ; les coins de la grille tournée sortent du cadre.
+          style={{
+            aspectRatio: `${cw} / ${ch}`, maxWidth: `min(${size}px, calc(66vh * ${(cw / ch).toFixed(4)}))`,
+            ...(pivoter45 ? { transform: "rotate(45deg) scale(1.4142)" } : {}),
+          }}
+          onPointerDown={onDown}
+          onPointerUp={onUp}
+          onPointerMove={onMove}
+          onPointerLeave={() => { dragRef.current = null; setHover(-1); }}
+          onDoubleClick={() => setView(VUE_ENTIERE)}
+        />
+      </div>
+      <div className="flottant plan-zoom">
+        <button type="button" title="Zoom arrière" aria-label="Zoom arrière" disabled={view.z <= 1} onClick={() => zoomer(1 / 1.6, cw / 2, ch / 2)}><Minus size={17} /></button>
+        <button type="button" title="Zoom avant" aria-label="Zoom avant" onClick={() => zoomer(1.6, cw / 2, ch / 2)}><Plus size={17} /></button>
+        <button type="button" title="Vue entière" aria-label="Vue entière" disabled={view.z <= 1} onClick={() => setView(VUE_ENTIERE)}><Maximize size={16} /></button>
+      </div>
+      <Legende buildings={buildings} aqueducts={aqueducts} fields={fields} lookup={lookup} />
       <div className="plan-preview-hint">
         {hoveredDef
-          ? <><b>{hoveredDef.name}</b>{legendRange ? ` · portée-rue ${legendRange} — les rues atteintes sont en vert` : " · aucune portée"}</>
-          : <>molette = zoom · glisser = déplacer · double-clic = vue entière · survoler un service montre sa portée</>}
-        {view.z > 1 && <span className="muted"> · ×{view.z.toFixed(1)}</span>}
+          ? <><b>{hoveredDef.name}</b>{hoveredRange > 0 && `, portée de ${hoveredRange} cases de route : les rues atteintes sont en vert`}</>
+          : pivoter45 ? "Molette : zoom. Glisser : déplacer." : "Molette : zoom. Glisser : déplacer. Survole un service pour voir sa portée."}
       </div>
     </div>
   );
 }
 
-/** Légende : une pastille par palier présent + les repères de lecture. */
-export function PlanPreviewLegend({ tierCounts }: { tierCounts: Record<string, number> }) {
-  const res = economy.tiers.filter((t) => t.residenceId).sort((a, b) => a.capacityDefault - b.capacityDefault);
-  const items = res
-    .map((t, i) => ({
-      name: t.name,
-      n: tierCounts[t.guid] ?? 0,
-      color: TIER_RAMP[Math.min(TIER_RAMP.length - 1, Math.round((i / Math.max(1, res.length - 1)) * (TIER_RAMP.length - 1)))],
-    }))
-    .filter((x) => x.n > 0)
-    .reverse();
+/** Légende : seulement ce que CE plan contient, les paliers avec leur nombre de maisons. */
+function Legende({ buildings, aqueducts, fields, lookup }: Pick<PlanPreviewProps, "buildings" | "aqueducts" | "fields" | "lookup">) {
+  const items = useMemo(() => {
+    const maisons = new Map<string, number>();
+    let autres = 0, comptoir = false;
+    for (const b of buildings) {
+      if (PALIERS.has(b.defId)) maisons.set(b.defId, (maisons.get(b.defId) ?? 0) + 1);
+      else if (lookup(b.defId)?.roadRoot) comptoir = true;
+      else autres++;
+    }
+    const css = (c: RGB) => `rgb(${c.join(",")})`;
+    return [
+      ...[...PALIERS].filter(([id]) => maisons.has(id)).map(([id, p]) => ({ nom: p.nom, couleur: p.couleur, n: maisons.get(id) })),
+      ...(autres ? [{ nom: maisons.size ? "Services et ateliers" : "Ateliers", couleur: css(COL_SERVICE) }] : []),
+      ...(comptoir ? [{ nom: "Comptoir et entrepôts", couleur: css(COL_ROOT) }] : []),
+      ...(aqueducts?.length ? [{ nom: "Aqueduc", couleur: css(COL_AQUA) }] : []),
+      ...(fields?.some((f) => f.fieldType !== AIRE_LIBRE) ? [{ nom: "Champs", couleur: css(COL_CHAMP) }] : []),
+      ...(fields?.some((f) => f.fieldType === AIRE_LIBRE) ? [{ nom: "Aire libre", couleur: css(COL_AIRE_LIBRE) }] : []),
+    ] as { nom: string; couleur: string; n?: number }[];
+  }, [buildings, aqueducts, fields, lookup]);
   return (
     <div className="plan-legend">
       {items.map((x) => (
-        <span key={x.name}><i style={{ background: x.color }} />{x.name} {x.n.toLocaleString("fr")}</span>
+        <span key={x.nom}><i style={{ background: x.couleur }} />{x.nom}{x.n !== undefined && <b>{x.n.toLocaleString("fr")}</b>}</span>
       ))}
-      <span><i style={{ background: "#d65c4c" }} />services</span>
-      <span><i style={{ background: "#ffd65c" }} />comptoir</span>
-      <span><i style={{ background: "#40b0d0" }} />aqueduc</span>
-      <span><i style={{ background: "#688e3e" }} />champs</span>
-      <span><i style={{ background: "#344a2c" }} />aire libre</span>
     </div>
   );
 }

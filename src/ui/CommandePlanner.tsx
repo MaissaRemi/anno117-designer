@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { CircleCheck, Hammer, LoaderCircle, PackageOpen, Plus, Search, Table2, TriangleAlert, X } from "lucide-react";
 import { useStore } from "../state/store";
 import { tiers, worldOf } from "../economy/economy";
 import { makeLookup } from "../engine/rules";
@@ -15,6 +16,10 @@ import { PlanPreview } from "./components/PlanPreview";
 import { RoadTypeSelect } from "./components/RoadTypeSelect";
 import { DieuSelect, type ChoixDevotion } from "./components/DieuSelect";
 import { BatimentsVoulus } from "./components/BatimentsVoulus";
+import { Attributs } from "./components/Attributs";
+import { Biens } from "./components/Biens";
+import { Chiffres } from "./components/Chiffres";
+import { EtatVide } from "./components/EtatVide";
 import type { Voulu } from "../economy/voulus";
 import type { RoadType } from "../engine/roads";
 
@@ -34,7 +39,6 @@ const ROLES: Record<string, string> = {
   residence: "Maisons", ouvriers: "Maisons ouvrières", service: "Services", institution: "Institutions",
   production: "Production", comptoir: "Comptoir",
 };
-const ATTRS: Record<string, string> = { Happiness: "🙂 Bonheur", Money: "💰 Argent", Health: "❤ Santé", FireSafety: "🔥 Incendie", Knowledge: "📚 Connaissance", Prestige: "🏛 Prestige" };
 
 export function CommandePlanner() {
   const catalog = useStore((s) => s.catalog);
@@ -137,56 +141,79 @@ export function CommandePlanner() {
   const nom = (id: string) => lookup(id)?.name ?? id;
   const nbBatiments = devis.lignes.reduce((s, l) => s + l.nombre, 0);
 
+  const maisonsLignes = result?.lignes.filter((l) => l.role === "residence" || l.role === "ouvriers") ?? [];
+  const maisonsPosees = maisonsLignes.reduce((n, l) => n + l.pose, 0);
+  const maisonsDemandees = maisonsLignes.reduce((n, l) => n + l.demande, 0);
+  const importes = result?.nomenclature.biens.filter((b) => b.source === "import") ?? [];
+  const pct = result?.qualite.pct;
+  const sol: [string, number, string][] = pct
+    ? ([["Maisons", pct.residence, "#edc84b"], ["Services", pct.service, "#dd6350"], ["Production", pct.production, "#688e3e"],
+      ["Routes", pct.roads, "#93a1b0"], ["Libre", pct.free, "var(--s3)"]] as [string, number, string][]).filter((x) => x[1] > 0)
+    : [];
+
   return (
     <div className="mode-pane">
       <div className="pane-config">
-        {!islandId && <div className="warn">Charge une île d'abord (bouton « Charger une île » en haut).</div>}
+        {!islandId && <div className="warn">Choisis d'abord une île, en haut à gauche.</div>}
 
+        <section className="bloc">
         <h4>Maisons</h4>
         {maisons.map((l, i) => (
           <div className="ligne-commande" key={i}>
             <select value={l.tierGuid} onChange={(e) => setMaisons((m) => m.map((x, k) => (k === i ? { ...x, tierGuid: e.target.value } : x)))}>
               {paliers.map((t) => <option key={t.guid} value={t.guid}>{t.name}</option>)}
             </select>
-            <input type="number" min={0} step={10} value={l.maisons}
+            <input type="number" aria-label="Nombre de maisons" min={0} step={10} value={l.maisons}
               onChange={(e) => setMaisons((m) => m.map((x, k) => (k === i ? { ...x, maisons: Math.max(0, Number(e.target.value) || 0) } : x)))} />
-            <span className="muted">maisons</span>
-            <button type="button" title="Retirer" onClick={() => setMaisons((m) => m.filter((_, k) => k !== i))}>✕</button>
+            <button type="button" className="icon-btn" title="Retirer" aria-label="Retirer" onClick={() => setMaisons((m) => m.filter((_, k) => k !== i))}><X size={16} /></button>
           </div>
         ))}
-        <button type="button" onClick={() => setMaisons((m) => [...m, { tierGuid: paliers[0]?.guid ?? "", maisons: 50 }])}>+ Palier</button>
+        <button type="button" onClick={() => setMaisons((m) => [...m, { tierGuid: paliers[0]?.guid ?? "", maisons: 50 }])}><Plus size={16} aria-hidden />Ajouter un palier</button>
+        </section>
 
-        <div className="field">
+        <section className="bloc">
+        <h4>Ville</h4>
+
+        <label className="field">
           <span>Services</span>
           <select value={services} onChange={(e) => setServices(e.target.value as "minimal" | "complet")}>
-            <option value="minimal">Recette minimale (le moins de sol)</option>
-            <option value="complet">Tous les services (plus d'habitants par maison)</option>
+            <option value="minimal">Le nécessaire, le moins de sol</option>
+            <option value="complet">Tous, plus d'habitants par maison</option>
           </select>
-        </div>
+        </label>
         <label className="field">
-          <span>Forme de la ville</span>
+          <span>Forme</span>
           <select value={trame} onChange={(e) => setTrame(e.target.value as "ilots" | "carres")}>
-            <option value="carres">Carrés, services d'abord (10 à 30 s)</option>
-            <option value="ilots">Îlots en rangées (ancien moteur, plus rapide)</option>
+            <option value="carres">Carrés (10 à 30 s)</option>
+            <option value="ilots">Îlots en rangées (plus rapide)</option>
           </select>
         </label>
         <RoadTypeSelect value={routes} onChange={setRoutes} />
         <DieuSelect dieu={dieu} onDieu={setDieu} devotion={devotion} onDevotion={setDevotion} vide="aucun" />
 
-        <h4>Bâtiments voulus</h4>
+        </section>
+
+        <section className="bloc">
+        <h4>Bâtiments en plus</h4>
         <BatimentsVoulus catalog={catalog} province={region} dieu={dieu} voulus={voulus} onChange={setVoulus} />
 
+        </section>
+
+        <section className="bloc">
         <h4>Production</h4>
-        <input type="search" placeholder="Ajouter un bâtiment de production…" value={recherche}
-          onChange={(e) => setRecherche(e.target.value)} style={{ width: "100%" }} />
+        <span className="avec-icone ajout">
+          <Search size={16} aria-hidden />
+          <input type="search" placeholder="Ajouter un atelier ou une ferme" aria-label="Ajouter un bâtiment de production" value={recherche}
+            onChange={(e) => setRecherche(e.target.value)} />
+        </span>
         {candidats.length > 0 && (
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 4 }}>
+          <div className="puces">
             {candidats.map((d) => (
-              <button key={d.id} type="button" style={{ fontSize: 11, padding: "2px 6px" }}
+              <button key={d.id} type="button" className="chip-bouton"
                 onClick={() => {
                   setProduction((p) => (p.some((x) => x.defId === d.id) ? p : [...p, { defId: d.id, count: 1 }]));
                   setRecherche("");
-                }}>+ {d.name}</button>
+                }}>{d.name}</button>
             ))}
           </div>
         )}
@@ -195,10 +222,10 @@ export function CommandePlanner() {
             <span className="nom" title={nom(l.defId)}>{nom(l.defId)}</span>
             <input type="number" min={0} value={l.count}
               onChange={(e) => setProduction((p) => p.map((x, k) => (k === i ? { ...x, count: Math.max(0, Number(e.target.value) || 0) } : x)))} />
-            <button type="button" title="Retirer" onClick={() => setProduction((p) => p.filter((_, k) => k !== i))}>✕</button>
+            <button type="button" className="icon-btn" title="Retirer" aria-label="Retirer" onClick={() => setProduction((p) => p.filter((_, k) => k !== i))}><X size={16} /></button>
           </div>
         ))}
-        <details className="avance">
+        <details>
           <summary>Options avancées</summary>
           <label className="checkbox">
             <input type="checkbox" checked={institutions} onChange={(e) => setInstitutions(e.target.checked)} />
@@ -208,100 +235,121 @@ export function CommandePlanner() {
             <input type="checkbox" checked={completer} onChange={(e) => setCompleter(e.target.checked)} />
             <span>Compléter les chaînes jusqu'aux matières premières</span>
           </label>
-          <div className="field">
+          <label className="field haut">
             <span>Biens consommés par les maisons</span>
             <select value={biens} onChange={(e) => setBiens(e.target.value as "importer" | "produire")}>
               <option value="importer">Importés (le comptoir les reçoit)</option>
               <option value="produire">Produits sur l'île</option>
             </select>
-          </div>
-          <div className="field">
+          </label>
+          <label className="field haut">
             <span>Main-d'œuvre manquante</span>
             <select value={mainOeuvre} onChange={(e) => setMainOeuvre(e.target.value as "loger" | "signaler")}>
               <option value="loger">Loger les ouvriers (maisons ajoutées)</option>
               <option value="signaler">Seulement la signaler</option>
             </select>
-          </div>
+          </label>
         </details>
 
-        <div className="opt-result" style={{ marginTop: 8 }}>
-          <b>Devis</b> — {nbBatiments.toLocaleString("fr")} bâtiments, {devis.habitants.toLocaleString("fr")} habitants,
-          ~{devis.surface.total.toLocaleString("fr")} cases{islandId ? ` sur ${terre.toLocaleString("fr")}` : ""}
-          <div className="muted" style={{ fontSize: "0.85em" }}>
-            🙏 Foi {devis.foi.toLocaleString("fr")}
-            {devis.dieu && ` · ${devis.dieu.nom} à ${devis.dieu.devotion.toLocaleString("fr")} : `
-              + resumeEffets(devis.dieu.productivitePct, devis.dieu.ateliers, devis.dieu.residence)}
-          </div>
-          <ul className="muted" style={{ fontSize: "0.85em", margin: "4px 0 0 16px", padding: 0 }}>
-            {Object.entries(ROLES).map(([role, label]) => {
-              const ls = devis.lignes.filter((l) => l.role === role);
-              if (!ls.length) return null;
-              return <li key={role}>{label} : {ls.map((l) => `${l.nombre} ${l.nom}`).join(", ")}</li>;
-            })}
-          </ul>
-          {devis.avertissements.map((a) => <div key={a} className="warn" style={{ fontSize: "0.85em" }}>{a}</div>)}
+        </section>
+
+        <div className="devis">
+          <Chiffres liste={[
+            { valeur: devis.habitants.toLocaleString("fr"), label: "habitants" },
+            { valeur: nbBatiments.toLocaleString("fr"), label: "bâtiments" },
+            {
+              valeur: islandId && terre ? `${Math.round((devis.surface.total / terre) * 100)} %` : devis.surface.total.toLocaleString("fr"),
+              label: islandId ? "de la terre" : "cases", ton: islandId && devis.surface.total > terre ? "bad" : undefined,
+              titre: `Environ ${devis.surface.total.toLocaleString("fr")} cases${islandId ? ` sur ${terre.toLocaleString("fr")}` : ""}`,
+            },
+          ]} />
+          <details style={{ marginTop: 12 }}>
+            <summary>Détail du devis</summary>
+            <dl className="fiche">
+              {Object.entries(ROLES).map(([role, label]) => {
+                const ls = devis.lignes.filter((l) => l.role === role);
+                if (!ls.length) return null;
+                return <Fragment key={role}><dt>{label}</dt><dd>{ls.map((l) => `${l.nombre} ${l.nom}`).join(", ")}</dd></Fragment>;
+              })}
+              <dt>Foi</dt><dd>{devis.foi.toLocaleString("fr")}</dd>
+              {devis.dieu && (
+                <>
+                  <dt>{devis.dieu.nom}</dt>
+                  <dd>dévotion {devis.dieu.devotion.toLocaleString("fr")}, {resumeEffets(devis.dieu.productivitePct, devis.dieu.ateliers, devis.dieu.residence)}</dd>
+                </>
+              )}
+            </dl>
+          </details>
+          {devis.avertissements.map((a) => <div key={a} className="warn">{a}</div>)}
         </div>
 
-        <RunPanel running={running} error={error}
-          actions={[{ label: running ? "Calcul…" : "Disposer sur l'île", primary: true, onClick: lancer, disabled: !islandId || !nbBatiments }]} />
+        <RunPanel running={running} error={error} fait={!!result} onRun={lancer} disabled={!islandId || !nbBatiments}
+          label={result ? "Recalculer le plan" : "Calculer le plan"} />
       </div>
 
       <div className="pane-result">
-        {!result && !running && <p className="muted">Lance la disposition pour voir le plan ici.</p>}
+        {!result && !running && (
+          <EtatVide Icone={Hammer} titre="Ta ville sera dessinée ici">
+            Compose la commande à gauche. Le devis se met à jour à chaque changement, avant tout calcul.
+          </EtatVide>
+        )}
+        {running && <EtatVide Icone={LoaderCircle} tourne titre="Le moteur dispose la ville">Dix à trente secondes, selon la taille de la commande.</EtatVide>}
         {result && !running && (
           <div className="result-split">
             <div className="result-map">
               <PlanPreview grid={grid} buildings={result.buildings} roads={result.roads} aqueducts={result.aqueducts} fields={result.fields} lookup={lookup} roadType={result.roadType} />
             </div>
             <div className="result-stats">
-              <div className="opt-result">
-                <div style={{ marginBottom: 6 }}>
-                  {result.servi
-                    ? <span style={{ color: "#8bc34a" }}>✔ Commande entièrement servie</span>
-                    : <span style={{ color: "#ffcc66" }}>⚠ Commande servie en partie</span>}
-                  {" · "}<b>{result.habitants.toLocaleString("fr")} habitants</b>
-                  {" · "}{result.production.blueprints} chaîne(s), {result.production.entrepots} entrepôt(s)
-                </div>
-                {result.manques.length > 0 && (
-                  <div className="warn" style={{ marginBottom: 6 }}>
-                    {result.manques.map((m) => <div key={m}>{m}</div>)}
-                  </div>
-                )}
-                <table className="muted" style={{ fontSize: "0.85em", width: "100%" }}>
-                  <thead><tr><th style={{ textAlign: "left" }}>Bâtiment</th><th>demandé</th><th>posé</th></tr></thead>
+              <div className="resultat-tete">
+                <Chiffres liste={[
+                  { valeur: result.habitants.toLocaleString("fr"), label: "habitants" },
+                  { valeur: `${maisonsPosees}/${maisonsDemandees}`, label: "maisons posées", ton: maisonsPosees < maisonsDemandees ? "bad" : undefined },
+                  { valeur: `${result.qualite.pct.free.toLocaleString("fr")} %`, label: "de terre libre" },
+                ]} />
+                {result.servi
+                  ? <div className="verdict good"><CircleCheck size={18} aria-hidden />Toute la commande tient sur l'île</div>
+                  : <div className="verdict moyen"><TriangleAlert size={18} aria-hidden />La commande ne tient qu'en partie</div>}
+                <button type="button" className="primary" onClick={poser}>Placer sur l'île</button>
+              </div>
+              {result.manques.length > 0 && <div className="warn">{result.manques.map((m) => <div key={m}>{m}</div>)}</div>}
+
+              <section className="section">
+                <h4>Bilan par maison</h4>
+                {!result.viable && <p style={{ marginBottom: 8 }}>Un attribut est en déficit. C'est une indication : rien n'a été retiré du plan.</p>}
+                <Attributs valeurs={result.bilan} maisons={maisonsPosees || 1} />
+              </section>
+
+              <section className="section">
+                <h4><Table2 size={17} aria-hidden />Bâtiments</h4>
+                <table className="table">
+                  <thead><tr><th>Bâtiment</th><th className="n">Demandés</th><th className="n">Posés</th></tr></thead>
                   <tbody>
                     {result.lignes.filter((l) => l.role !== "comptoir").map((l) => (
-                      <tr key={`${l.role}-${l.defId}`} style={{ color: l.pose < l.demande && (l.role === "residence" || l.role === "ouvriers" || l.role === "production") ? "#ff8a85" : undefined }}>
-                        <td>{l.nom}</td><td style={{ textAlign: "center" }}>{l.demande}</td><td style={{ textAlign: "center" }}>{l.pose}</td>
+                      <tr key={`${l.role}-${l.defId}`} className={l.pose < l.demande && (l.role === "residence" || l.role === "ouvriers" || l.role === "production") ? "bad" : undefined}>
+                        <td>{l.nom}</td><td className="n">{l.demande}</td><td className="n">{l.pose}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
-                <div style={{ marginTop: 6 }}>
-                  {result.viable
-                    ? <span style={{ color: "#8bc34a" }}>✔ Bilan d'attributs positif</span>
-                    : <span style={{ color: "#ff8a85" }}>✘ Bilan d'attributs en déficit (indicatif)</span>}
-                  <div className="muted" style={{ fontSize: "0.85em" }}>
-                    {Object.entries(ATTRS).map(([k, label]) => {
-                      const v = result.bilan[k] ?? 0;
-                      const n = Object.values(result.maisonsParPalier).reduce((a, b) => a + b, 0) || 1;
-                      return <span key={k} style={{ marginRight: 8, color: v < 0 ? "#ff8a85" : undefined }}>{label} {(v / n).toFixed(1)}/maison</span>;
-                    })}
-                  </div>
+              </section>
+
+              {importes.length > 0 && (
+                <section className="section">
+                  <h4><PackageOpen size={17} aria-hidden />À importer, par minute</h4>
+                  <Biens liste={importes} />
+                </section>
+              )}
+
+              <section className="section">
+                <h4>Occupation de la terre</h4>
+                <div className="sol">
+                  {sol.map(([nom, pct, couleur]) => <span key={nom} style={{ width: `${pct}%`, background: couleur }} />)}
                 </div>
-                {result.nomenclature.biens.some((b) => b.source === "import") && (
-                  <div className="muted" style={{ fontSize: "0.85em", marginTop: 6 }}>
-                    À importer : {result.nomenclature.biens.filter((b) => b.source === "import").slice(0, 12)
-                      .map((b) => `${b.nom} ${b.parMinute}/min`).join(" · ")}
-                  </div>
-                )}
-                {result.avertissements.map((a) => <div key={a} className="muted" style={{ fontSize: "0.85em" }}>⚠ {a}</div>)}
-                <div className="muted" style={{ fontSize: "0.85em", marginTop: 6 }}>
-                  Sol de l'île : maisons {result.qualite.pct.residence} % · services {result.qualite.pct.service} %
-                  · production {result.qualite.pct.production} % · routes {result.qualite.pct.roads} % · libre {result.qualite.pct.free} %
+                <div className="plan-legend">
+                  {sol.map(([nom, pct, couleur]) => <span key={nom}><i style={{ background: couleur }} />{nom} <b>{pct.toLocaleString("fr")} %</b></span>)}
                 </div>
-                <button type="button" className="primary" style={{ marginTop: 8 }} onClick={poser}>Placer sur l'île</button>
-              </div>
+              </section>
+              {result.avertissements.map((a) => <div key={a} className="info">{a}</div>)}
             </div>
           </div>
         )}

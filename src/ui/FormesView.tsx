@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { LoaderCircle, Plus, Puzzle, X } from "lucide-react";
 import { useStore } from "../state/store";
 import { economy, pickProducerInWorld, worldOf } from "../economy/economy";
 import { makeLookup } from "../engine/rules";
@@ -7,6 +8,7 @@ import { pickWarehouseDef } from "../model/entrepot";
 import { chaineDe, charbonDe } from "../formes/chaine";
 import { posable, type LigneForme, type ResultatFormes } from "../formes/formes";
 import { runFormes } from "../formes/runFormes";
+import { EtatVide } from "./components/EtatVide";
 import { FormeSvg } from "./components/FormeSvg";
 import { RoadTypeSelect } from "./components/RoadTypeSelect";
 import { RunPanel } from "./components/RunPanel";
@@ -74,6 +76,7 @@ export function FormesView() {
   return (
     <div className="mode-pane">
       <div className="pane-config">
+        <section className="bloc">
         <h4>Partir d'une chaîne</h4>
         <div className="ligne-commande">
           <select aria-label="Bien à produire" value={bienChoisi} onChange={(e) => setBien(e.target.value)}>
@@ -84,7 +87,7 @@ export function FormesView() {
           <button type="button" onClick={() => { const c = chaineDe(bienChoisi, ateliers, world, lookup); changer(c.lignes, c.ailleurs); }}>Choisir</button>
         </div>
 
-        <h4>Ou de maisons</h4>
+        <h4 style={{ margin: "14px 0 10px" }}>Ou de maisons</h4>
         <div className="ligne-commande">
           <select aria-label="Type de maison" value={maisonChoisie} onChange={(e) => setMaison(e.target.value)}>
             {maisons.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
@@ -94,6 +97,9 @@ export function FormesView() {
           <button type="button" disabled={!maisonChoisie} onClick={() => changer([{ defId: maisonChoisie, count: nbMaisons }], [])}>Choisir</button>
         </div>
 
+        </section>
+
+        <section className="bloc">
         <h4>Bâtiments de la forme</h4>
         {!lignes.length && <p className="muted">Choisis une chaîne ou des maisons, ou ajoute les bâtiments un à un. Les quantités se modifient ensuite.</p>}
         {lignes.map((l) => (
@@ -102,11 +108,11 @@ export function FormesView() {
             <span className="nom" title={nom(l.defId)}>{nom(l.defId)}</span>
             <input aria-label={`Combien : ${nom(l.defId)}`} type="number" min={1} max={BATIMENTS_MAX} value={l.count}
               onChange={(e) => changer(lignes.map((x) => (x === l ? { ...l, count: Math.max(1, Math.trunc(Number(e.target.value)) || 1) } : x)))} />
-            <button type="button" title="Retirer" onClick={() => changer(lignes.filter((x) => x !== l))}>✕</button>
+            <button type="button" className="icon-btn" title="Retirer" aria-label={`Retirer ${nom(l.defId)}`} onClick={() => changer(lignes.filter((x) => x !== l))}><X size={16} /></button>
           </div>
         ))}
-        <select aria-label="Ajouter un bâtiment" value="" style={{ width: "100%" }} onChange={(e) => ajouter(e.target.value)}>
-          <option value="">+ Ajouter un bâtiment…</option>
+        <select aria-label="Ajouter un bâtiment" value="" style={{ width: "100%", marginBottom: 10 }} onChange={(e) => ajouter(e.target.value)}>
+          <option value="">Ajouter un bâtiment…</option>
           {GROUPES.map(([c, titre]) => (
             <optgroup key={c} label={titre}>
               {choix.filter((d) => d.category === c).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
@@ -114,29 +120,35 @@ export function FormesView() {
           ))}
         </select>
         {entrepot && !lignes.some((l) => l.defId === entrepot.id) && (
-          <button type="button" style={{ marginTop: 6 }} onClick={() => ajouter(entrepot.id)}>+ {entrepot.name}</button>
+          <button type="button" onClick={() => ajouter(entrepot.id)}><Plus size={16} aria-hidden />{entrepot.name}</button>
         )}
         {ailleurs.length > 0 && (
-          <p className="muted" style={{ fontSize: 12 }}>
+          <p className="muted">
             À poser sur leur emplacement, hors de la forme : {ailleurs.map((l) => `${l.count} ${nom(l.defId)}`).join(", ")}.
           </p>
         )}
         {charbon.brule > charbon.produit && (
-          <p className="muted" style={{ fontSize: 12 }}>
+          <p className="muted">
             Ces ateliers brûlent {charbon.brule.toLocaleString("fr", { maximumFractionDigits: 2 })} charbon/min
             {charbon.produit > 0
               ? `, la forme en produit ${charbon.produit.toLocaleString("fr", { maximumFractionDigits: 2 })} : le reste doit venir de l'île.`
               : " : il doit venir de l'île, ou ajoute une charbonnière."}
           </p>
         )}
-        {aMaisons && <div style={{ marginTop: 8 }}><RoadTypeSelect value={routes} onChange={(t) => { setRoutes(t); changer(lignes); }} /></div>}
+        {aMaisons && <RoadTypeSelect value={routes} onChange={(t) => { setRoutes(t); changer(lignes); }} />}
         {total > BATIMENTS_MAX && <div className="warn">{BATIMENTS_MAX} bâtiments au plus : au-delà, passe par l'onglet Planifier.</div>}
-        <RunPanel running={running} error={error}
-          actions={[{ label: running ? "Recherche…" : "Chercher les meilleures formes", primary: true, onClick: lancer, disabled: !total || total > BATIMENTS_MAX }]} />
+        </section>
+        <RunPanel running={running} error={error} fait={!!result} label="Chercher les meilleures formes" onRun={lancer}
+          disabled={!total || total > BATIMENTS_MAX} />
       </div>
 
       <div className="pane-result">
-        {!result && !running && <p className="muted">Les formes les plus compactes s'affichent ici, chacune avec sa rue intérieure et sa sortie vers ta route principale.</p>}
+        {!result && !running && (
+          <EtatVide Icone={Puzzle} titre="Les formes les plus compactes s'affichent ici">
+            Choisis une chaîne ou des maisons. Chaque forme vient avec sa rue intérieure et sa sortie vers ta route.
+          </EtatVide>
+        )}
+        {running && <EtatVide Icone={LoaderCircle} tourne titre="Recherche des formes les plus compactes" />}
         {result && !result.formes.length && <div className="warn">Aucune forme trouvée pour ces bâtiments.</div>}
         {result?.horsPortee && <div className="warn">Trop grand pour les portées : dans ces formes, un service n'atteint pas toutes les maisons, ou un atelier est trop loin d'un entrepôt.</div>}
         {result && result.formes.length > 0 && (
@@ -147,12 +159,15 @@ export function FormesView() {
             </p>
             <div className="formes-grille">
               {result.formes.map((f, i) => (
-                <div className="card" key={`${f.w}x${f.h}-${f.rue}-${i}`}>
-                  <b>{f.w} × {f.h}, {(f.w * f.h).toLocaleString("fr")} cases</b>{i === 0 && <span className="muted"> · la plus compacte</span>}
+                <div className={`card${i === 0 ? " meilleure" : ""}`} key={`${f.w}x${f.h}-${f.rue}-${i}`}>
+                  <div className="card-tete">
+                    <b>{f.w} × {f.h}</b>
+                    <span className="muted">{(f.w * f.h).toLocaleString("fr")} cases{i === 0 && ", la plus compacte"}</span>
+                  </div>
                   <FormeSvg forme={f} lookup={lookup} couleurs={couleurs} />
-                  <div className="muted" style={{ fontSize: 12 }}>
-                    Rue {f.rue}, {f.routes.length} case{f.routes.length > 1 && "s"} · {f.vides ? `${f.vides} case${f.vides > 1 ? "s" : ""} perdue${f.vides > 1 ? "s" : ""}` : "aucune case perdue"}
-                    {f.entrepotA !== undefined && f.entrepotA > 0 && <> · entrepôt à {f.entrepotA} cases de rue au plus de la sortie</>}
+                  <div className="muted">
+                    Rue {f.rue}, {f.routes.length} case{f.routes.length > 1 && "s"}, {f.vides ? `${f.vides} case${f.vides > 1 ? "s" : ""} perdue${f.vides > 1 ? "s" : ""}` : "aucune case perdue"}
+                    {f.entrepotA !== undefined && f.entrepotA > 0 && <>, entrepôt à {f.entrepotA} cases de rue au plus de la sortie</>}
                   </div>
                 </div>
               ))}

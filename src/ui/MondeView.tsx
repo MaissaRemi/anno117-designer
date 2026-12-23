@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
+import { Download, Earth, LoaderCircle, Lightbulb, Pencil, Plus, Trash2, Upload, UserRound, Map as Carte } from "lucide-react";
 import { useStore } from "../state/store";
-import { islandById, WORLDS } from "../data/islands";
+import { islandById, WORLDS, type WorldRegion } from "../data/islands";
 import { dieux, nomDuDieu } from "../economy/dieux";
 import { BatimentsVoulus } from "./components/BatimentsVoulus";
 import {
@@ -15,10 +16,12 @@ import { Modal } from "./Modal";
 import { runIslandPlan } from "../optimizer/runIslandPlan";
 import { runPlanifier } from "../commande/runPlanifier";
 import { AssistantMonde, type EtapeAssistant } from "./monde/AssistantMonde";
-import { ResultatMondeVue } from "./monde/ResultatMondeVue";
+import { BilanMonde, ResultatMondeVue, type VueResultat } from "./monde/ResultatMondeVue";
 import { IslandThumb } from "./components/IslandThumb";
-import { ReglagesPartieSelects } from "./components/ReglagesPartieSelects";
+import { EtatVide } from "./components/EtatVide";
+import { ReglagesPartieResume } from "./components/ReglagesPartieSelects";
 import { RoadTypeSelect } from "./components/RoadTypeSelect";
+import { nomIle } from "./nom-ile";
 
 /**
  * ONGLET MONDE — la planification globale d'une partie.
@@ -34,7 +37,6 @@ type Assistant = { c: ConfigurationMonde; nouvelle: boolean; etape: EtapeAssista
 type ChoixJoueur = { nom: string; partie: PartieLue; joueurs: ReturnType<typeof joueursDeLaPartie> };
 
 const dateCourte = (iso: string) => new Date(iso).toLocaleString("fr", { dateStyle: "short", timeStyle: "short" });
-const nomCourt = (ileId: string) => (islandById(ileId)?.name ?? ileId).replace(/ \((Roman|Celtic)\)$/, "");
 
 function telecharger(nom: string, contenu: unknown) {
   const url = URL.createObjectURL(new Blob([JSON.stringify(contenu, null, 2)], { type: "application/json" }));
@@ -45,11 +47,14 @@ function telecharger(nom: string, contenu: unknown) {
   URL.revokeObjectURL(url);
 }
 
+type Onglet = "preparation" | VueResultat;
+
 export function MondeView() {
   const [depot, setDepot] = useState<DepotMondes | null>(null);
   const [liste, setListe] = useState<ConfigurationMonde[]>([]);
   const [ouverte, setOuverte] = useState<string | null>(null);
   const [assistant, setAssistant] = useState<Assistant | null>(null);
+  const [onglet, setOnglet] = useState<Onglet>("preparation");
   const [message, setMessage] = useState<string | null>(null);
   const [calcul, setCalcul] = useState<{ texte: string } | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -74,6 +79,7 @@ export function MondeView() {
     await recharger(depot);
     setOuverte(c.id);
   };
+  const ouvrir = (x: ConfigurationMonde) => { setOuverte(x.id); setOnglet(x.resultat ? "iles" : "preparation"); };
   const supprimer = async (c: ConfigurationMonde) => {
     if (!depot || !confirm(`Supprimer la configuration « ${c.nom} » ?`)) return;
     await depot.supprimer(c.id);
@@ -84,6 +90,7 @@ export function MondeView() {
   const creerDepuisPartie = async (nom: string, p: PartieLue, moi?: number) => {
     const c = configurationDepuisPartie(nom, p, moi);
     await enregistrer(c);
+    setOnglet("preparation");
     const aMoi = c.iles.filter((i) => i.propriete === "moi").length;
     setMessage(`Sauvegarde importée : ${c.iles.length} îles, dont ${aMoi} à toi. Choisis tes îles principales dans la fiche.`
       + (p.inconnues.length ? ` ${p.inconnues.length} île(s) absente(s) du catalogue, ignorée(s) : ${p.inconnues.join(", ")}.` : ""));
@@ -143,6 +150,7 @@ export function MondeView() {
       // est daté du lancement, pour qu'une telle modification le marque périmé.
       const actuelle = (await depot.lister()).find((x) => x.id === cfg.id) ?? cfg;
       await enregistrer({ ...actuelle, resultat: { ...resultat, calculeLe: lanceLe } });
+      setOnglet("iles");
     } catch (e) {
       setErreur(e instanceof Error ? e.message : String(e));
     } finally {
@@ -153,6 +161,7 @@ export function MondeView() {
   const conseiller = async () => {
     if (!c) return;
     setErreur(null);
+    setOnglet("preparation"); // le classement s'y affiche
     setCalcul({ texte: "Essai de chaque île en île principale…" });
     try {
       setConseil({ id: c.id, objectif: c.reglages.objectif, liste: await conseillerPrincipales(c, moteurs()) });
@@ -178,200 +187,194 @@ export function MondeView() {
   const nbMiennes = c?.iles.filter((i) => i.propriete === "moi").length ?? 0;
   const perime = !!c?.resultat && c.modifieLe > c.resultat.calculeLe;
 
+  // sans résultat, il n'y a que la préparation
+  const vue: Onglet = c?.resultat ? onglet : "preparation";
+  const onglets: { id: Onglet; label: string; compte?: number }[] = [
+    { id: "preparation", label: "Préparation" },
+    { id: "iles", label: "Îles" },
+    { id: "manques", label: "Manques", compte: c?.resultat?.deficits.length },
+    { id: "construction", label: "Construction" },
+    { id: "routes", label: "Routes" },
+  ];
+
   return (
     <div className="monde-vue">
-      <div className="monde-barre">
-        <h3>🌍 Planification d'un monde</h3>
-        <button type="button" className="primary" onClick={() => setAssistant({ c: nouvelleConfiguration(""), nouvelle: true, etape: 0 })}>
-          + Nouvelle planification
-        </button>
-        <button type="button" onClick={() => fichier.current?.click()}
-          title="Une configuration exportée (.json), ou une sauvegarde du jeu (.a8s) : ses îles, leurs fertilités et leurs propriétaires">
-          Importer…
-        </button>
+      <aside className="monde-liste">
+        <div className="btn-row">
+          <button type="button" onClick={() => setAssistant({ c: nouvelleConfiguration(""), nouvelle: true, etape: 0 })}><Plus size={16} aria-hidden />Nouveau</button>
+          <button type="button" onClick={() => fichier.current?.click()}
+            title="Une configuration exportée (.json), ou une sauvegarde du jeu (.a8s) : ses îles, leurs fertilités et leurs propriétaires">
+            <Upload size={16} aria-hidden />Importer
+          </button>
+        </div>
         <input ref={fichier} type="file" accept=".json,application/json,.a8s" hidden
           onChange={(e) => { const f = e.target.files?.[0]; if (f) void importer(f); e.target.value = ""; }} />
-      </div>
-      {depot && !depot.persistant && (
-        <div className="warn">Ce navigateur ne permet pas d'enregistrer (IndexedDB indisponible) : les configurations seront perdues au rechargement. Pense à les exporter.</div>
-      )}
-      {message && <div className="muted" style={{ margin: "4px 0" }}>{message}</div>}
+        {liste.map((x) => (
+          <button key={x.id} type="button" className={`monde-carte${x.id === ouverte ? " active" : ""}`} aria-pressed={x.id === ouverte} onClick={() => ouvrir(x)}>
+            <b>{x.nom}</b>
+            <span className="muted">{x.iles.length} îles, {x.iles.filter((i) => i.propriete === "moi").length} à moi</span>
+            <span className="muted">{dateCourte(x.modifieLe)}</span>
+          </button>
+        ))}
+      </aside>
 
-      <div className="monde-contenu">
-        <aside className="monde-liste">
-          {!liste.length && <p className="muted">Aucune configuration. Commence par « Nouvelle planification ».</p>}
-          {liste.map((x) => (
-            <button key={x.id} type="button" className={`monde-carte${x.id === ouverte ? " active" : ""}`} onClick={() => setOuverte(x.id)}>
-              <b>{x.nom}</b>
-              <span className="muted">
-                {x.iles.length} île(s) · {x.iles.filter((i) => i.propriete === "moi").length} à moi · {dateCourte(x.modifieLe)}
-              </span>
-            </button>
-          ))}
-        </aside>
-
-        <section className="monde-detail">
-          {!c && liste.length > 0 && <p className="muted">Choisis une configuration à gauche.</p>}
-          {c && (
-            <>
-              <div className="monde-barre">
-                <h3>{c.nom}</h3>
-                <button type="button" onClick={() => setAssistant({ c, nouvelle: false, etape: 0 })}>Renommer</button>
-                <button type="button" onClick={() => setAssistant({ c, nouvelle: false, etape: 1 })}>Îles et fertilités</button>
-                <button type="button" onClick={() => setAssistant({ c, nouvelle: false, etape: 2 })}>Propriété</button>
-                <button type="button" onClick={() => telecharger(c.nom, c)}>Exporter</button>
-                <button type="button" className="btn-ghost" onClick={() => void supprimer(c)}>Supprimer</button>
+      <section className="monde-detail">
+        {depot && !depot.persistant && (
+          <div className="warn">Ce navigateur ne permet pas d'enregistrer (IndexedDB indisponible) : les configurations seront perdues au rechargement. Pense à les exporter.</div>
+        )}
+        {message && <div className="info" role="status">{message}</div>}
+        {!c && (
+          <EtatVide Icone={Earth} titre={liste.length ? "Choisis une partie dans la liste" : "Planifie une partie entière"}>
+            Importe une sauvegarde du jeu pour retrouver tes îles et leurs fertilités, ou choisis les îles de ta carte une à une.
+          </EtatVide>
+        )}
+        {c && (
+          <>
+            <div className="monde-tete">
+              <h3>{c.nom}</h3>
+              <div className="outils">
+                <button type="button" className="icon-btn" title="Renommer" aria-label="Renommer" onClick={() => setAssistant({ c, nouvelle: false, etape: 0 })}><Pencil size={17} /></button>
+                <button type="button" className="icon-btn" title="Exporter (JSON)" aria-label="Exporter" onClick={() => telecharger(c.nom, c)}><Download size={17} /></button>
+                <button type="button" className="icon-btn danger" title="Supprimer" aria-label="Supprimer" onClick={() => void supprimer(c)}><Trash2 size={17} /></button>
               </div>
-              <div className="monde-reglages">
-                <label className="field">
-                  <span>Les îles principales visent</span>
-                  <select value={c.reglages.objectif} onChange={(e) => modifier((x) => ({ ...x, reglages: { ...x.reglages, objectif: e.target.value as ObjectifPrincipale } }))}>
-                    {(Object.keys(LIBELLES_OBJECTIF) as ObjectifPrincipale[]).map((o) => <option key={o} value={o}>{LIBELLES_OBJECTIF[o]}</option>)}
-                  </select>
-                </label>
-                <RoadTypeSelect value={c.reglages.routes} onChange={(t) => modifier((x) => ({ ...x, reglages: { ...x.reglages, routes: t } }))} />
-                <label className="field" title="Recherche et objets : points de pourcentage ajoutés à la productivité de tous les ateliers, en plus du dieu de l'île.">
-                  <span>Productivité (recherche, objets)</span>
-                  <input type="number" step={5} value={c.reglages.productiviteGlobale}
-                    onChange={(e) => modifier((x) => ({ ...x, reglages: { ...x.reglages, productiviteGlobale: Number(e.target.value) || 0 } }))} />
-                </label>
-                <ReglagesPartieSelects value={c.reglages} onChange={(r) => modifier((x) => ({ ...x, reglages: { ...x.reglages, ...r } }))} />
-                <label className="field" title="Réglage de la partie : Faible ×1, Moyen ×1,5, Élevé ×2 sur la taxe que coûte chaque île possédée, selon sa taille. Lu dans la sauvegarde à l'import.">
-                  <span>Taxe foncière (partie)</span>
-                  <select value={c.reglages.taxe} onChange={(e) => modifier((x) => ({ ...x, reglages: { ...x.reglages, taxe: e.target.value as Cran } }))}>
-                    {CRANS.map((k) => <option key={k} value={k}>{LIBELLES_CRAN[k]}</option>)}
-                  </select>
-                </label>
-                <button type="button" title="Consommation, entretien, ouvriers du comptoir et recherche de cette partie, pour les plans d'une seule île."
-                  disabled={JSON.stringify(normaliserReglagesPartie(c.reglages)) === JSON.stringify(normaliserReglagesPartie(reglagesPlanifier))}
-                  onClick={() => setReglagesPartie(normaliserReglagesPartie(c.reglages))}>
-                  Reprendre ces réglages dans Planifier
-                </button>
-              </div>
+              <button type="button" disabled={!!calcul || !nbMiennes} onClick={() => void conseiller()}
+                title="Chacune de tes îles est planifiée seule en île principale, puis elles sont classées selon ce que visent les îles principales">
+                <Lightbulb size={16} aria-hidden />Conseiller l'île principale
+              </button>
+              <button type="button" className={c.resultat && !perime ? "" : "primary"} disabled={!!calcul || !nbPrincipales} onClick={() => void calculer(c)}>
+                {c.resultat ? "Recalculer le monde" : "Calculer le monde"}
+              </button>
+            </div>
 
-              {WORLDS.map((w) => {
-                const iles = c.iles.filter((i) => provinceDe(i) === w.region);
-                if (!iles.length) return null;
-                return (
-                  <div key={w.region}>
-                    <h4>{w.label} · {iles.length} île(s)</h4>
-                    <div className="monde-fiches">
-                      {iles.map((i) => (
-                        <div key={i.cle} className={`monde-ligne${i.propriete === "moi" && i.role === "principale" ? " principale" : ""}`}>
-                          <IslandThumb island={islandById(i.ileId)!} size={56} rotation={(i.rotation ?? 0) * 90} />
-                          <div className="monde-ligne-texte">
-                            <b>{i.libelle ?? nomCourt(i.ileId)}</b>
-                            <span className="muted">{i.libelle ? `${nomCourt(i.ileId)} · ` : ""}{LIBELLES_PROPRIETE[i.propriete]}</span>
-                            <span className="muted">{fertilitesLisibles(i)}</span>
-                            {!!i.emplacementsInactifs?.length && (
-                              <span className="muted" title="Emplacements que le générateur de carte n'a pas activés dans ta partie : ni mine ni source d'aqueduc">
-                                {i.emplacementsInactifs.length} emplacement(s) absent(s) de la partie
-                              </span>
-                            )}
-                            {i.propriete === "moi" && (
-                              <div className="monde-roles">
-                                <select value={i.role === "principale" ? "principale" : "production"} aria-label="Rôle"
-                                  onChange={(e) => modifierIle(i.cle, (x) => ({ ...x, role: e.target.value === "principale" ? "principale" : "auto" }))}>
-                                  <option value="principale">Île principale</option>
-                                  <option value="production">Île de production</option>
-                                </select>
-                                {i.role === "principale" && (
-                                  <select value={i.palier ?? palierParDefaut(w.region)} aria-label="Palier visé"
-                                    onChange={(e) => modifierIle(i.cle, (x) => ({ ...x, palier: e.target.value }))}>
-                                    {paliersDeLaProvince(w.region).map((t) => <option key={t.guid} value={t.guid}>{t.name}</option>)}
-                                  </select>
-                                )}
-                                {i.role === "principale" && (
-                                  <select value={i.services ?? ""} aria-label="Services de la ville"
-                                    title="Le mieux pour l'objectif : le moteur essaie plusieurs jeux de services et garde celui qui sert le mieux l'objectif. Plus de maisons et d'argent, donc plus de biens à fournir. Juste le nécessaire : seulement les services qui tiennent le palier, ville en carrés. Bien plus de maisons et d'argent, mais environ deux fois plus de biens à fournir et plus de risque d'incendie."
-                                    onChange={(e) => modifierIle(i.cle, (x) => ({ ...x, services: (e.target.value || undefined) as ServicesVille | undefined }))}>
-                                    <option value="">Tous les services</option>
-                                    <option value="recette">Le mieux pour l'objectif</option>
-                                    <option value="necessaire">Juste le nécessaire</option>
-                                  </select>
-                                )}
-                                <select value={i.dieu ?? ""} aria-label="Dieu tutélaire"
-                                  onChange={(e) => modifierIle(i.cle, (x) => ({ ...x, dieu: e.target.value || undefined }))}>
-                                  <option value="">Dieu conseillé</option>
-                                  {dieux().map((d) => <option key={d.id} value={d.id}>{nomDuDieu(d)}</option>)}
-                                </select>
-                                {i.role === "principale" && (
-                                  <BatimentsVoulus catalog={catalog} province={w.region} dieu={i.dieu} voulus={i.voulus ?? []}
-                                    onChange={(v) => modifierIle(i.cle, (x) => ({ ...x, voulus: v.length ? v : undefined }))} />
-                                )}
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                );
-              })}
-              {!c.iles.length && <p className="muted">Aucune île : ouvre « Îles et fertilités ».</p>}
+            {calcul && <div className="monde-calcul" role="status"><LoaderCircle size={18} className="tourne" aria-hidden />{calcul.texte}</div>}
+            {erreur && <div className="warn" role="alert">Le calcul a échoué : {erreur}</div>}
+            {perime && !calcul && <div className="warn">La partie a changé depuis ce calcul. Relance-le pour le mettre à jour.</div>}
+            {!calcul && !nbPrincipales && <div className="info">Choisis au moins une île principale parmi tes îles, ou fais-toi conseiller.</div>}
 
-              <div className="monde-barre" style={{ marginTop: 12 }}>
-                <button type="button" className="primary" disabled={!!calcul || !nbPrincipales} onClick={() => void calculer(c)}>
-                  {calcul ? "Calcul en cours…" : "Calculer le monde"}
-                </button>
-                <button type="button" disabled={!!calcul || !nbMiennes} onClick={() => void conseiller()}
-                  title="Chacune de tes îles est planifiée seule en île principale, puis elles sont classées selon ce que visent les îles principales">
-                  Conseiller l'île principale
-                </button>
-                {calcul && <span className="muted">{calcul.texte}</span>}
-                {!calcul && !nbPrincipales && <span className="muted">Choisis au moins une île principale parmi tes îles, ou fais-toi conseiller.</span>}
-              </div>
-              {conseil?.id === c.id && (
-                <div className="opt-result" style={{ marginTop: 8 }}>
-                  <b>Île principale conseillée</b>
-                  <span className="muted"> — chaque île essayée seule, classée selon « {LIBELLES_OBJECTIF[conseil.objectif]} »</span>
-                  <table className="monde-table">
-                    <thead><tr><th>Île</th><th>Palier</th><th>Habitants</th><th>Maisons</th><th>Gains/min</th><th>Connaissance</th><th>Prestige</th><th /></tr></thead>
-                    <tbody>
-                      {conseil.liste.slice(0, 6).map((x, k) => {
-                        const i = c.iles.find((y) => y.cle === x.cle);
-                        if (!i) return null;
-                        return (
-                          <tr key={x.cle}>
-                            <td>{k === 0 ? "★ " : ""}{i.libelle ?? nomCourt(i.ileId)}</td>
-                            <td>{x.palier ?? ""}</td>
-                            <td>{x.habitants.toLocaleString("fr")}</td>
-                            <td>{x.maisons.toLocaleString("fr")}</td>
-                            <td>{x.argent.toLocaleString("fr")}</td>
-                            <td>{Math.round(x.connaissance).toLocaleString("fr")}</td>
-                            <td>{Math.round(x.prestige).toLocaleString("fr")}</td>
-                            <td>
-                              {i.role === "principale"
-                                ? <span className="muted">île principale</span>
-                                : <button type="button" disabled={!!calcul} onClick={() => modifierIle(i.cle, (y) => ({ ...y, role: "principale" }))}>Choisir</button>}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
+            {c.resultat && (
+              <>
+                <BilanMonde r={c.resultat} />
+                <div className="onglets" role="tablist" aria-label="Résultat du monde">
+                  {onglets.map((o) => (
+                    <button key={o.id} type="button" role="tab" aria-selected={vue === o.id} className={vue === o.id ? "active" : ""} onClick={() => setOnglet(o.id)}>
+                      {o.label}{!!o.compte && <span className="compte manque">{o.compte}</span>}
+                    </button>
+                  ))}
                 </div>
-              )}
-              {erreur && <div className="warn">Le calcul a échoué : {erreur}</div>}
-              {perime && !calcul && <div className="warn">La configuration a changé depuis ce calcul : relance-le pour le mettre à jour.</div>}
-              {c.resultat && <ResultatMondeVue c={c} r={c.resultat} occupe={!!calcul} onAcheter={acheter} onRefuser={refuser} />}
-            </>
-          )}
-        </section>
-      </div>
+              </>
+            )}
+
+            <div className="monde-page">
+              {vue !== "preparation" && c.resultat
+                ? <ResultatMondeVue c={c} r={c.resultat} vue={vue} occupe={!!calcul} onAcheter={acheter} onRefuser={refuser} />
+                : (
+                  <>
+                    {conseil?.id === c.id && (
+                      <section style={{ marginBottom: 24 }}>
+                        <h4>Île principale conseillée</h4>
+                        <p className="muted">Chaque île essayée seule, classée selon « {LIBELLES_OBJECTIF[conseil.objectif]} ».</p>
+                        <div style={{ overflowX: "auto" }}>
+                          <table className="table">
+                            <thead><tr>
+                              <th>Île</th><th>Palier</th><th className="n">Habitants</th><th className="n">Maisons</th>
+                              <th className="n">Argent/min</th><th className="n">Connaissance</th><th className="n">Prestige</th><th />
+                            </tr></thead>
+                            <tbody>
+                              {conseil.liste.slice(0, 6).map((x) => {
+                                const i = c.iles.find((y) => y.cle === x.cle);
+                                if (!i) return null;
+                                return (
+                                  <tr key={x.cle}>
+                                    <td>{i.libelle ?? nomIle(i.ileId)}</td>
+                                    <td>{x.palier ?? ""}</td>
+                                    {[x.habitants, x.maisons, x.argent, x.connaissance, x.prestige].map((v, k) => <td key={k} className="n">{Math.round(v).toLocaleString("fr")}</td>)}
+                                    <td className="n">
+                                      {i.role === "principale"
+                                        ? <span className="muted">choisie</span>
+                                        : <button type="button" disabled={!!calcul} onClick={() => modifierIle(i.cle, (y) => ({ ...y, role: "principale" }))}>Choisir</button>}
+                                    </td>
+                                  </tr>
+                                );
+                              })}
+                            </tbody>
+                          </table>
+                        </div>
+                      </section>
+                    )}
+
+                    <div className="monde-reglages">
+                      <label className="field">
+                        <span>Objectif des îles principales</span>
+                        <select value={c.reglages.objectif} onChange={(e) => modifier((x) => ({ ...x, reglages: { ...x.reglages, objectif: e.target.value as ObjectifPrincipale } }))}>
+                          {(Object.keys(LIBELLES_OBJECTIF) as ObjectifPrincipale[]).map((o) => <option key={o} value={o}>{LIBELLES_OBJECTIF[o]}</option>)}
+                        </select>
+                      </label>
+                      <RoadTypeSelect value={c.reglages.routes} onChange={(t) => modifier((x) => ({ ...x, reglages: { ...x.reglages, routes: t } }))} />
+                      <label className="field" title="Recherche et objets : points de pourcentage ajoutés à la productivité de tous les ateliers, en plus du dieu de l'île.">
+                        <span>Bonus de productivité, en %</span>
+                        <input type="number" step={5} value={c.reglages.productiviteGlobale}
+                          onChange={(e) => modifier((x) => ({ ...x, reglages: { ...x.reglages, productiviteGlobale: Number(e.target.value) || 0 } }))} />
+                      </label>
+                      <ReglagesPartieResume value={c.reglages} onChange={(r) => modifier((x) => ({ ...x, reglages: { ...x.reglages, ...r } }))}>
+                        <label className="field" title="Réglage de la partie : Faible ×1, Moyen ×1,5, Élevé ×2 sur la taxe que coûte chaque île possédée, selon sa taille. Lu dans la sauvegarde à l'import.">
+                          <span>Taxe foncière</span>
+                          <select value={c.reglages.taxe} onChange={(e) => modifier((x) => ({ ...x, reglages: { ...x.reglages, taxe: e.target.value as Cran } }))}>
+                            {CRANS.map((k) => <option key={k} value={k}>{LIBELLES_CRAN[k]}</option>)}
+                          </select>
+                        </label>
+                        <button type="button" style={{ marginBottom: 10 }} title="Consommation, entretien, ouvriers du comptoir et recherche de cette partie, pour les plans d'une seule île."
+                          disabled={JSON.stringify(normaliserReglagesPartie(c.reglages)) === JSON.stringify(normaliserReglagesPartie(reglagesPlanifier))}
+                          onClick={() => setReglagesPartie(normaliserReglagesPartie(c.reglages))}>
+                          Copier dans Planifier
+                        </button>
+                      </ReglagesPartieResume>
+                    </div>
+
+                    <div className="btn-row" style={{ marginTop: 20 }}>
+                      <button type="button" onClick={() => setAssistant({ c, nouvelle: false, etape: 1 })}><Carte size={16} aria-hidden />Îles et fertilités</button>
+                      <button type="button" onClick={() => setAssistant({ c, nouvelle: false, etape: 2 })}><UserRound size={16} aria-hidden />À qui sont les îles</button>
+                    </div>
+                    {!c.iles.length && <p className="muted" style={{ marginTop: 12 }}>Aucune île pour l'instant : ajoute celles de ta carte.</p>}
+
+                    {WORLDS.map((w) => {
+                      const iles = c.iles.filter((i) => provinceDe(i) === w.region);
+                      const miennes = iles.filter((i) => i.propriete === "moi");
+                      const autres = iles.filter((i) => i.propriete !== "moi");
+                      const fiche = (i: IleDuMonde) => (
+                        <FicheIle key={i.cle} i={i} province={w.region} onChange={(f) => modifierIle(i.cle, f)} />
+                      );
+                      return iles.length > 0 && (
+                        <section key={w.region}>
+                          <h4>{w.label}</h4>
+                          <div className="monde-fiches">{miennes.map(fiche)}</div>
+                          {autres.length > 0 && (
+                            <details open={!miennes.length} style={{ marginTop: 12 }}>
+                              <summary>{autres.length} autre{autres.length > 1 ? "s" : ""} île{autres.length > 1 ? "s" : ""}, qui ne {autres.length > 1 ? "sont" : "est"} pas à moi</summary>
+                              <div className="monde-fiches" style={{ marginTop: 10 }}>{autres.map(fiche)}</div>
+                            </details>
+                          )}
+                        </section>
+                      );
+                    })}
+                  </>
+                )}
+            </div>
+          </>
+        )}
+      </section>
 
       {choixJoueur && (
         <Modal onClose={() => setChoixJoueur(null)}>
           <h3>Partie à plusieurs : quel joueur es-tu ?</h3>
           <p className="muted">Les îles de ce joueur seront à toi ; celles des autres, comptées comme adversaires.</p>
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <div className="btn-row" style={{ marginTop: 16 }}>
             {choixJoueur.joueurs.map((j) => (
               <button key={j.guid} type="button" onClick={() => {
                 const x = choixJoueur;
                 setChoixJoueur(null);
                 void creerDepuisPartie(x.nom, x.partie, j.guid);
               }}>
-                {j.libelle} · {j.iles} île(s)
+                {j.libelle}, {j.iles} îles
               </button>
             ))}
           </div>
@@ -382,6 +385,67 @@ export function MondeView() {
         <AssistantMonde initiale={assistant.c} nouvelle={assistant.nouvelle} etape={assistant.etape}
           onEnregistrer={(x) => void enregistrer(x)} onFermer={() => setAssistant(null)} />
       )}
+    </div>
+  );
+}
+
+/** Une île de la partie : à qui elle est, ses fertilités, et son rôle si elle est à moi. */
+function FicheIle({ i, province, onChange }: { i: IleDuMonde; province: WorldRegion; onChange: (f: (i: IleDuMonde) => IleDuMonde) => void }) {
+  const catalog = useStore((s) => s.catalog);
+  const principale = i.propriete === "moi" && i.role === "principale";
+  const nom = nomIle(i.ileId);
+  const details = [i.libelle && nom, i.propriete !== "moi" && LIBELLES_PROPRIETE[i.propriete], !i.fertilites?.length && fertilitesLisibles(i)].filter(Boolean);
+  return (
+    <div className={`monde-ligne${principale ? " principale" : ""}`}>
+      <IslandThumb island={islandById(i.ileId)!} size={56} rotation={(i.rotation ?? 0) * 90} />
+      <div className="monde-ligne-texte">
+        <b>{i.libelle ?? nom}</b>
+        {details.length > 0 && <span className="muted">{details.join(", ")}</span>}
+        {!!i.fertilites?.length && (
+          <details>
+            <summary>{i.fertilites.length} fertilités et gisements</summary>
+            <span className="muted">{fertilitesLisibles(i)}</span>
+          </details>
+        )}
+        {!!i.emplacementsInactifs?.length && (
+          <span className="muted" title="Emplacements que le générateur de carte n'a pas activés dans ta partie : ni mine ni source d'aqueduc">
+            Emplacements absents de la partie : {i.emplacementsInactifs.length}
+          </span>
+        )}
+        {i.propriete === "moi" && (
+          <div className="monde-roles">
+            <select value={principale ? "principale" : "production"} aria-label="Rôle"
+              onChange={(e) => onChange((x) => ({ ...x, role: e.target.value === "principale" ? "principale" : "auto" }))}>
+              <option value="principale">Île principale</option>
+              <option value="production">Île de production</option>
+            </select>
+            {principale && (
+              <>
+                <select value={i.palier ?? palierParDefaut(province)} aria-label="Palier visé"
+                  onChange={(e) => onChange((x) => ({ ...x, palier: e.target.value }))}>
+                  {paliersDeLaProvince(province).map((t) => <option key={t.guid} value={t.guid}>{t.name}</option>)}
+                </select>
+                <select value={i.services ?? ""} aria-label="Services de la ville"
+                  title="Le mieux pour l'objectif : le moteur essaie plusieurs jeux de services et garde celui qui sert le mieux l'objectif. Plus de maisons et d'argent, donc plus de biens à fournir. Juste le nécessaire : seulement les services qui tiennent le palier, ville en carrés. Bien plus de maisons et d'argent, mais environ deux fois plus de biens à fournir et plus de risque d'incendie."
+                  onChange={(e) => onChange((x) => ({ ...x, services: (e.target.value || undefined) as ServicesVille | undefined }))}>
+                  <option value="">Tous les services</option>
+                  <option value="recette">Le mieux pour l'objectif</option>
+                  <option value="necessaire">Juste le nécessaire</option>
+                </select>
+              </>
+            )}
+            <select value={i.dieu ?? ""} aria-label="Dieu tutélaire"
+              onChange={(e) => onChange((x) => ({ ...x, dieu: e.target.value || undefined }))}>
+              <option value="">Dieu conseillé</option>
+              {dieux().map((d) => <option key={d.id} value={d.id}>{nomDuDieu(d)}</option>)}
+            </select>
+            {principale && (
+              <BatimentsVoulus catalog={catalog} province={province} dieu={i.dieu} voulus={i.voulus ?? []}
+                onChange={(v) => onChange((x) => ({ ...x, voulus: v.length ? v : undefined }))} />
+            )}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

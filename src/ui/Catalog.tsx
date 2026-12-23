@@ -1,10 +1,13 @@
 import { useMemo, useState } from "react";
+import { Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { useStore } from "../state/store";
 import { CatalogEditor } from "./CatalogEditor";
 import { BuildingIcon } from "./BuildingIcon";
 import type { BuildingDef } from "../model/types";
 
-const CATS = ["production", "public", "residentiel", "ornement", "militaire"];
+const CATS: Record<string, string> = {
+  production: "Production", public: "Services publics", residentiel: "Maisons", ornement: "Ornements", militaire: "Militaire",
+};
 
 export function Catalog() {
   const catalog = useStore((s) => s.catalog);
@@ -31,31 +34,24 @@ export function Catalog() {
   }, [catalog, q, cat, world]);
 
   return (
-    <div className="panel">
-      <div className="panel-head">
-        <h3>Catalogue ({filtered.length})</h3>
-        <button onClick={() => setEditing("new")}>+ Bâtiment</button>
-      </div>
-
-      <input
-        className="search"
-        placeholder="Rechercher…"
-        value={q}
-        onChange={(e) => setQ(e.target.value)}
-      />
-      <div className="filters">
-        <select value={cat} onChange={(e) => setCat(e.target.value)}>
-          <option value="">Toutes catégories</option>
-          {CATS.map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
-          ))}
+    <aside className="panel">
+      <div className="panel-tete">
+        <div className="panel-titre">
+          <h3>Bâtiments</h3>
+          <button type="button" className="btn-ghost" onClick={() => setEditing("new")} title="Ajouter un bâtiment au catalogue"><Plus size={16} aria-hidden />Nouveau</button>
+        </div>
+        <span className="avec-icone">
+          <Search size={16} aria-hidden />
+          <input type="search" placeholder="Rechercher" aria-label="Rechercher un bâtiment" value={q} onChange={(e) => setQ(e.target.value)} />
+        </span>
+        <select value={cat} aria-label="Catégorie" onChange={(e) => setCat(e.target.value)}>
+          <option value="">Toutes les catégories</option>
+          {Object.entries(CATS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
         </select>
       </div>
 
       <div className="catalog-list">
-        {filtered.length === 0 && <p className="muted">Aucun résultat.</p>}
+        {filtered.length === 0 && <p className="muted">Aucun bâtiment ne correspond.</p>}
         {filtered.map((d) => (
           <div
             key={d.id}
@@ -72,31 +68,33 @@ export function Catalog() {
             <span className="ci-name">
               {d.name}
               <small>
-                {" "}
-                {d.size.w}×{d.size.h}
-                {d.field ? ` · champ ${d.field.tiles}` : ""}
-                {d.radius ? ` · ◎${d.radius.range}` : ""}
-                {d.needsRoad ? " · 🛣" : ""}
+                {d.size.w} × {d.size.h}
+                {d.field ? `, champ ${d.field.tiles}` : ""}
+                {d.radius ? `, portée ${d.radius.range}` : ""}
               </small>
             </span>
             <span className="ci-actions">
               <button
-                title="Éditer"
+                className="icon-btn"
+                title="Modifier"
+                aria-label={`Modifier ${d.name}`}
                 onClick={(e) => {
                   e.stopPropagation();
                   setEditing(d);
                 }}
               >
-                ✎
+                <Pencil size={15} />
               </button>
               <button
+                className="icon-btn danger"
                 title="Supprimer"
+                aria-label={`Supprimer ${d.name}`}
                 onClick={(e) => {
                   e.stopPropagation();
                   if (confirm(`Supprimer « ${d.name} » du catalogue ?`)) removeDef(d.id);
                 }}
               >
-                ✕
+                <Trash2 size={15} />
               </button>
             </span>
           </div>
@@ -109,6 +107,6 @@ export function Catalog() {
           onClose={() => setEditing(null)}
         />
       )}
-    </div>
+    </aside>
   );
 }

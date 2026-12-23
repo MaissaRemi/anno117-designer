@@ -55,12 +55,63 @@ export function screenToGrid(v: View, px: number, py: number): { x: number; y: n
   };
 }
 
+/** Vue qui montre toute l'île : on cadre la terre, pas la mer qui l'entoure. */
+export function cadrer(grid: Layout["grid"], width: number, height: number, marge = 36): View {
+  let x0 = grid.w, y0 = grid.h, x1 = -1, y1 = -1;
+  for (let y = 0; y < grid.h; y++) for (let x = 0; x < grid.w; x++) {
+    const i = y * grid.w + x;
+    if (!grid.usable[i] && !grid.relief?.[i]) continue;
+    if (x < x0) x0 = x;
+    if (x > x1) x1 = x;
+    if (y < y0) y0 = y;
+    if (y > y1) y1 = y;
+  }
+  if (x1 < 0) { x0 = 0; y0 = 0; x1 = grid.w - 1; y1 = grid.h - 1; }
+  const w = x1 - x0 + 1, h = y1 - y0 + 1;
+  const cell = Math.max(CELL_MIN, Math.min(24, (width - 2 * marge) / w, (height - 2 * marge) / h));
+  return { cell, originX: (width - w * cell) / 2 - x0 * cell, originY: (height - h * cell) / 2 - y0 * cell };
+}
+
+/** Zoom le plus lointain : la carte continentale (1536 cases) y tient dans une fenêtre étroite. */
+export const CELL_MIN = 0.4;
+
+/** Marge intérieure d'une case dessinée : aucune quand la case ne fait que quelques pixels. */
+const creux = (v: View): number => (v.cell >= 5 ? 1 : 0);
+
+/**
+ * CALQUE : une image d'un pixel par case, peinte une fois puis étirée. Vue entière, une île fait
+ * 400 000 cases ou plus : les remplir une à une à chaque image figeait l'éditeur.
+ */
+const calques = new WeakMap<object, HTMLCanvasElement>();
+function calque(cle: object, w: number, h: number, peindre: (px: Uint32Array) => void): HTMLCanvasElement {
+  let c = calques.get(cle);
+  if (!c) {
+    c = document.createElement("canvas");
+    c.width = w;
+    c.height = h;
+    const img = new ImageData(w, h);
+    peindre(new Uint32Array(img.data.buffer));
+    c.getContext("2d")!.putImageData(img, 0, 0);
+    calques.set(cle, c);
+  }
+  return c;
+}
+function etirer(ctx: CanvasRenderingContext2D, v: View, c: HTMLCanvasElement): void {
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(c, v.originX, v.originY, c.width * v.cell, c.height * v.cell);
+}
+/** Couleur d'un pixel de calque, dans l'ordre mémoire de `ImageData` (petit-boutiste). */
+const pixel = (r: number, g: number, b: number, a = 255): number => ((a << 24) | (b << 16) | (g << 8) | r) >>> 0;
+const MER = pixel(0x11, 0x1a, 0x24), COTE = pixel(0x1b, 0x3c, 0x56), RIVIERE = pixel(0x32, 0x6a, 0x8a);
+const TERRE = pixel(0x47, 0x55, 0x62), RELIEF = pixel(0x2a, 0x31, 0x39);
+const COUVERT = pixel(143, 202, 92, 46);
+
 export function drawScene(ctx: CanvasRenderingContext2D, o: DrawOpts): void {
   const { layout, view, lookup } = o;
   const scale = gridScale(layout.grid);
   const { width, height } = ctx.canvas;
   ctx.clearRect(0, 0, width, height);
-  ctx.fillStyle = "#1b1f24";
+  ctx.fillStyle = "#111a24"; // la mer se prolonge hors de la grille
   ctx.fillRect(0, 0, width, height);
 
   drawGrid(ctx, o);
@@ -102,24 +153,14 @@ function drawCoverageHighlight(ctx: CanvasRenderingContext2D, o: DrawOpts): void
 function drawGrid(ctx: CanvasRenderingContext2D, o: DrawOpts): void {
   const { grid } = o.layout;
   const v = o.view;
-  // CULLING viewport : ne dessiner que les cellules visibles (la grille ½-tuile a 4× plus
-  // de cellules — sur une île 768²→1536² le balayage plein crève le renderer).
   const { cx0, cx1, cy0, cy1 } = visibleRange(ctx, v, grid.w, grid.h);
-  for (let y = cy0; y < cy1; y++) {
-    for (let x = cx0; x < cx1; x++) {
-      const i = y * grid.w + x;
-      const usable = grid.usable[i];
-      const water = grid.water?.[i];
-      const river = grid.rivers?.[i];
-      const [sx, sy] = gridToScreen(v, x, y);
-      // rivière (argile/ponts) / terre constructible / eau (mer) / hors-zone
-      // relief du jeu (montagne, falaise) en gris roche ; l'eau côtière constructible se
-      // distingue de la mer ouverte
-      const relief = grid.relief?.[i];
-      ctx.fillStyle = river ? "#2d5a73" : usable ? "#2b333c" : relief ? "#4a4c52" : water ? "#1c3a52" : "#11161c";
-      ctx.fillRect(sx, sy, v.cell, v.cell);
+  // rivière (argile, ponts), terre constructible, relief (montagne, falaise), eau côtière
+  // constructible, mer ouverte
+  etirer(ctx, v, calque(grid, grid.w, grid.h, (px) => {
+    for (let i = 0; i < px.length; i++) {
+      px[i] = grid.rivers?.[i] ? RIVIERE : grid.usable[i] ? TERRE : grid.relief?.[i] ? RELIEF : grid.water?.[i] ? COTE : MER;
     }
-  }
+  }));
   // slots de ressource (mines / argile / marais / source d'aqueduc) : marqueurs
   if (grid.slots) {
     for (const s of grid.slots) {
@@ -145,8 +186,8 @@ function drawGrid(ctx: CanvasRenderingContext2D, o: DrawOpts): void {
     }
   }
   // lignes de grille (visibles seulement ; sautées si cellules trop petites = bruit/overdraw)
-  if (v.cell >= 4) {
-    ctx.strokeStyle = "rgba(255,255,255,0.06)";
+  if (v.cell >= 6) {
+    ctx.strokeStyle = "rgba(255,255,255,0.05)";
     ctx.lineWidth = 1;
     ctx.beginPath();
     const [, gy0] = gridToScreen(v, 0, cy0);
@@ -167,35 +208,36 @@ function drawGrid(ctx: CanvasRenderingContext2D, o: DrawOpts): void {
   }
 }
 
+/** Cases à portée d'au moins un service, d'une teinte égale : les portées qui se recouvrent ne s'ajoutent pas. */
 function drawCoverage(ctx: CanvasRenderingContext2D, o: DrawOpts): void {
-  const v = o.view;
-  const { cx0, cx1, cy0, cy1 } = visibleRange(ctx, v, o.layout.grid.w, o.layout.grid.h);
-  ctx.fillStyle = "rgba(124,179,66,0.15)";
-  for (const set of o.coverage.values()) {
-    for (const key of set) {
-      const { x, y } = parseCellKey(key);
-      if (x < cx0 || x >= cx1 || y < cy0 || y >= cy1) continue; // hors viewport
-      const [sx, sy] = gridToScreen(v, x, y);
-      ctx.fillRect(sx, sy, v.cell, v.cell);
+  const { w, h } = o.layout.grid;
+  etirer(ctx, o.view, calque(o.coverage, w, h, (px) => {
+    for (const set of o.coverage.values()) {
+      for (const key of set) {
+        const { x, y } = parseCellKey(key);
+        if (x >= 0 && y >= 0 && x < w && y < h) px[y * w + x] = COUVERT;
+      }
     }
-  }
+  }));
 }
 
 function drawRoads(ctx: CanvasRenderingContext2D, o: DrawOpts): void {
   const v = o.view;
   const { cx0, cx1, cy0, cy1 } = visibleRange(ctx, v, o.layout.grid.w, o.layout.grid.h);
-  ctx.fillStyle = "#55606b";
+  const m = creux(v);
+  ctx.fillStyle = "#76838f";
   for (const r of o.layout.roads) {
     if (r.x < cx0 || r.x >= cx1 || r.y < cy0 || r.y >= cy1) continue;
     const [sx, sy] = gridToScreen(v, r.x, r.y);
-    ctx.fillRect(sx + 1, sy + 1, v.cell - 2, v.cell - 2);
+    ctx.fillRect(sx + m, sy + m, v.cell - 2 * m, v.cell - 2 * m);
   }
   // conduites d'aqueduc : par-dessus les routes (aqueduc surélevé), teinte eau
   for (const a of o.layout.aqueducts ?? []) {
     if (a.x < cx0 || a.x >= cx1 || a.y < cy0 || a.y >= cy1) continue;
     const [sx, sy] = gridToScreen(v, a.x, a.y);
     ctx.fillStyle = "rgba(77,208,225,0.8)";
-    ctx.fillRect(sx + 1, sy + 1, v.cell - 2, v.cell - 2);
+    ctx.fillRect(sx + m, sy + m, v.cell - 2 * m, v.cell - 2 * m);
+    if (!m) continue;
     ctx.strokeStyle = "rgba(38,166,184,0.9)";
     ctx.strokeRect(sx + 1.5, sy + 1.5, v.cell - 3, v.cell - 3);
   }
@@ -204,13 +246,15 @@ function drawRoads(ctx: CanvasRenderingContext2D, o: DrawOpts): void {
 function drawFields(ctx: CanvasRenderingContext2D, o: DrawOpts): void {
   const v = o.view;
   const { cx0, cx1, cy0, cy1 } = visibleRange(ctx, v, o.layout.grid.w, o.layout.grid.h);
+  const m = creux(v);
   for (const f of o.layout.fields) {
     if (f.x < cx0 || f.x >= cx1 || f.y < cy0 || f.y >= cy1) continue;
     const [sx, sy] = gridToScreen(v, f.x, f.y);
     // l'aire libre d'un bûcheron ou d'un rucher : plus pâle qu'un champ, c'est de la terre nue
     const nue = f.fieldType === AIRE_LIBRE;
     ctx.fillStyle = nue ? "rgba(150,200,90,0.22)" : "rgba(150,200,90,0.55)";
-    ctx.fillRect(sx + 1, sy + 1, v.cell - 2, v.cell - 2);
+    ctx.fillRect(sx + m, sy + m, v.cell - 2 * m, v.cell - 2 * m);
+    if (!m) continue;
     ctx.strokeStyle = nue ? "rgba(120,170,70,0.4)" : "rgba(120,170,70,0.9)";
     ctx.strokeRect(sx + 1.5, sy + 1.5, v.cell - 3, v.cell - 3);
   }
@@ -239,6 +283,7 @@ function drawBuilding(
   const ph = h * v.cell;
 
   // remplissage : diamant réel (cellules) en 45°, sinon rectangle bbox
+  const m = creux(v);
   ctx.fillStyle = def.color;
   if (isDiagonal(rot)) {
     for (const c of footprintCells(def, x, y, rot, scale)) {
@@ -246,14 +291,15 @@ function drawBuilding(
       ctx.fillRect(cx, cy, v.cell + 0.5, v.cell + 0.5);
     }
   } else {
-    ctx.fillRect(sx + 1, sy + 1, pw - 2, ph - 2);
+    ctx.fillRect(sx + m, sy + m, pw - 2 * m, ph - 2 * m);
   }
 
   // bordure commune : bbox carrée (rouge si problème, blanc si sélection, sinon sombre)
   const hasIssue = style.issue && !style.issue.ok;
-  ctx.lineWidth = style.selected ? 3 : 2;
-  ctx.strokeStyle = hasIssue ? "#e53935" : style.selected ? "#ffffff" : "rgba(0,0,0,0.5)";
-  ctx.strokeRect(sx + 1.5, sy + 1.5, pw - 3, ph - 3);
+  // vue de loin, un trait de deux pixels mangeait la maison : il suit l'échelle
+  ctx.lineWidth = style.selected ? 3 : hasIssue ? 2 : Math.min(2, v.cell * 0.35);
+  ctx.strokeStyle = hasIssue ? "#ff6f63" : style.selected ? "#ffffff" : "rgba(0,0,0,0.5)";
+  ctx.strokeRect(sx + 1.5 * m, sy + 1.5 * m, pw - 3 * m, ph - 3 * m);
 
   // cadenas si verrouillé
   if (style.locked) {
@@ -264,11 +310,12 @@ function drawBuilding(
 
   // nom si la place le permet (axis seulement — le diamant n'a pas de bande nette)
   if (!isDiagonal(rot) && pw > 34 && v.cell >= 8) {
-    ctx.fillStyle = "rgba(255,255,255,0.9)";
-    ctx.font = "11px sans-serif";
+    ctx.fillStyle = "#10151b";
+    ctx.font = '600 12px "Barlow Semi Condensed", sans-serif';
     ctx.textBaseline = "middle";
-    const label = style.name.length > w * 3 ? style.name.slice(0, w * 3 - 1) + "…" : style.name;
-    ctx.fillText(label, sx + 4, sy + ph / 2);
+    const lettres = Math.floor((pw - 10) / 5.8);
+    const label = style.name.length > lettres ? style.name.slice(0, lettres - 1) + "…" : style.name;
+    ctx.fillText(label, sx + 5, sy + ph / 2);
   }
 }
 

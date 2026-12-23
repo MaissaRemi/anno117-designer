@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowUp, Droplets, Factory, LayoutGrid, LoaderCircle, PackageOpen, Pickaxe, Search, Sparkles, UsersRound, X } from "lucide-react";
 import { useStore } from "../state/store";
 import { economy, tiers, worldOf } from "../economy/economy";
 import { runIslandPlan, type AnyIslandPlanResult } from "../optimizer/runIslandPlan";
@@ -6,7 +7,11 @@ import { PRIX_DU_BILAN } from "../optimizer/prixDuBilan";
 import { makeLookup } from "../engine/rules";
 import { producibleGoods as producibleGoodsSet } from "../economy/resources";
 import { RunPanel } from "./components/RunPanel";
-import { PlanPreview, PlanPreviewLegend } from "./components/PlanPreview";
+import { Attributs } from "./components/Attributs";
+import { Biens } from "./components/Biens";
+import { Chiffres } from "./components/Chiffres";
+import { EtatVide } from "./components/EtatVide";
+import { PlanPreview } from "./components/PlanPreview";
 import { RoadTypeSelect } from "./components/RoadTypeSelect";
 import type { RoadType } from "../engine/roads";
 import { regionOfIsland } from "../data/islands";
@@ -22,15 +27,7 @@ interface Props {
   onClose: () => void;
 }
 
-const ATTR_FR: Record<string, string> = {
-  Money: "💰 Argent",
-  Happiness: "🙂 Bonheur",
-  Prestige: "🏛 Prestige",
-  Knowledge: "📚 Connaissance",
-  Belief: "🙏 Croyance",
-  Health: "❤ Santé",
-  FireSafety: "🔥 Sécurité incendie",
-};
+const VITAUX = ["Happiness", "Money", "Health", "FireSafety"];
 
 // paliers visés du monde courant, du plus dense au moins dense — le défaut de l'UI est le
 // premier (l'ordre brut de `tiers` suit les GUID et tombait sur « Nobles »)
@@ -87,7 +84,6 @@ export function IslandPlanner({ onClose }: Props) {
   const result = plans[choix] ?? brut;
   /** Plan dans le repère diagonal : sa grille, et un catalogue à l'échelle de ce repère. */
   const diagonal = result?.mode === "import" ? result.repere : undefined;
-  const [placeMsg, setPlaceMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const grid = useStore((s) => s.layout.grid);
@@ -133,7 +129,7 @@ export function IslandPlanner({ onClose }: Props) {
 
   const run = () => {
     const s = useStore.getState();
-    setRunning(true); setBrut(null); setChoix(0); setPlaceMsg(null); setProgress(null); setError(null);
+    setRunning(true); setBrut(null); setChoix(0); setProgress(null); setError(null);
     cancelRef.current?.();
     const { promise, cancel } = runIslandPlan(
       requeteRemplir(s.layout, s.catalog, s.reglagesPartie, {
@@ -163,8 +159,10 @@ export function IslandPlanner({ onClose }: Props) {
     onClose(); // → bascule vers l'éditeur pour voir le layout
   };
 
-  const color = (pct: number) => (pct >= 100 ? "#8bc34a" : pct >= 75 ? "#ffcc66" : "#ff8a85");
   const noIsland = !islandId;
+  const nomPalier = (guid: string) => tiers.find((t) => t.guid === guid)?.name ?? guid;
+  const manqueDeBras = result?.mode === "import"
+    && (Object.keys(result.workforce.deficit).length > 0 || Object.keys(result.workforce.alien).length > 0);
 
 
   // textes d'aide complets : affichés en infobulle, une phrase courte reste visible
@@ -196,37 +194,42 @@ export function IslandPlanner({ onClose }: Props) {
   return (
     <div className="mode-pane">
       <div className="pane-config">
-        {noIsland && <div className="warn">Charge une île d'abord (bouton « Charger une île » en haut).</div>}
+        {noIsland && <div className="warn">Choisis d'abord une île, en haut à gauche.</div>}
 
-          <>
-            <div className="field">
-              <span>Tier-cible</span>
+          <section className="bloc">
+            <h4>Ville</h4>
+            <label className="field">
+              <span>Palier visé</span>
               <select value={tierGuid} onChange={(e) => setTierGuid(e.target.value)}>
-                {targetTiers.map((t) => <option key={t.guid} value={t.guid}>{t.name} · cap {t.capacityDefault}</option>)}
+                {targetTiers.map((t) => <option key={t.guid} value={t.guid}>{t.name}, {t.capacityDefault} par maison</option>)}
               </select>
-            </div>
-            <div className="field" title={servicesHelp}>
+            </label>
+            <label className="field" title={servicesHelp}>
               <span>Services</span>
               <select value={needMode} onChange={(e) => setNeedMode(e.target.value as NeedMode)}>
-                <option value="auto">Recette optimisée (max d'habitants)</option>
-                <option value="maisons">Maximum de maisons au palier</option>
-                <option value="all">Tous les services (max de bonus par maison)</option>
+                <option value="auto">Le plus d'habitants</option>
+                <option value="maisons">Le plus de maisons au palier</option>
+                <option value="all">Tous les services</option>
               </select>
-              <span className="muted" style={{ fontSize: 11 }}>{servicesShort}</span>
-            </div>
+              <span className="muted">{servicesShort}</span>
+            </label>
             <RoadTypeSelect value={roadType} onChange={setRoadType} />
             <DieuSelect dieu={dieu} onDieu={setDieu} devotion={devotion} onDevotion={setDevotion} vide="choisi par le moteur" />
-            <div className="field" style={{ display: "block" }}>
-              <span>Bâtiments à ajouter</span>
+          </section>
+          <section className="bloc">
+            <h4>Bâtiments en plus</h4>
+            <div>
               <BatimentsVoulus catalog={catalog} province={islandRegion} dieu={dieu} voulus={voulus} onChange={setVoulus} />
             </div>
-            <details className="avance">
+          </section>
+          <section className="bloc">
+            <details>
               <summary>Options avancées</summary>
               <label className="checkbox" title="Mines, carrières, argile… sur les emplacements de montagne, rivière et marais que les aqueducs n'utilisent pas — l'eau reste prioritaire. Pose aussi les entrepôts nécessaires pour que la production sorte.">
                 <input type="checkbox" checked={exploitSlots} onChange={(e) => setExploitSlots(e.target.checked)} />
                 <span>
                   Exploiter les emplacements libres
-                  <span className="muted" style={{ display: "block", fontSize: 11 }}>
+                  <span className="muted">
                     Mines, carrières, argile… sur les emplacements non utilisés par l'eau.
                   </span>
                 </span>
@@ -235,62 +238,59 @@ export function IslandPlanner({ onClose }: Props) {
                 <input type="checkbox" checked={localProduction} onChange={(e) => setLocalProduction(e.target.checked)} />
                 <span>
                   Produire sur l'île
-                  <span className="muted" style={{ display: "block", fontSize: 11 }}>
+                  <span className="muted">
                     Des ateliers fabriquent une partie des biens au lieu de les importer.
                   </span>
                 </span>
               </label>
               {localProduction && (
-                <div className="field" style={{ display: "block" }} title="Une liste de vœux est servie AVANT le choix automatique du moteur : le plan peut donc loger MOINS de monde qu'avec « Produire sur l'île » seule. Ce qui ne tient pas dans le budget ou la main-d'œuvre est annoncé dans les trous, avec sa cause. Une préférence d'emplacement ne peut que restreindre — jamais poser un bâtiment d'un autre monde ou sans son gisement.">
-                  <span>
-                    Bâtiments voulus{" "}
-                    <span className="muted" style={{ fontWeight: 400 }}>— servis en premier, dans l'ordre</span>
+                <div className="field haut" title="Une liste de vœux est servie AVANT le choix automatique du moteur : le plan peut donc loger MOINS de monde qu'avec « Produire sur l'île » seule. Ce qui ne tient pas dans le budget ou la main-d'œuvre est annoncé dans les trous, avec sa cause. Une préférence d'emplacement ne peut que restreindre — jamais poser un bâtiment d'un autre monde ou sans son gisement.">
+                  <span>Ateliers voulus, servis en premier et dans l'ordre</span>
+                  <span className="avec-icone">
+                    <Search size={16} aria-hidden />
+                    <input type="search" placeholder="Rechercher un atelier" aria-label="Rechercher un atelier" value={wishSearch}
+                      onChange={(e) => setWishSearch(e.target.value)} />
                   </span>
-                  <input
-                    type="search" placeholder="Rechercher un atelier…" value={wishSearch}
-                    onChange={(e) => setWishSearch(e.target.value)}
-                    style={{ width: "100%", marginTop: 4 }}
-                  />
                   {wishSearch.trim().length >= 2 && (
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 4 }}>
+                    <div className="puces">
                       {wishCandidates.slice(0, 8).map((d) => (
                         <button
-                          key={d.id} type="button" style={{ fontSize: 11, padding: "2px 6px" }}
+                          key={d.id} type="button" className="chip-bouton"
                           onClick={() => {
                             setWishes((w) => (w.some((x) => x.defId === d.id) ? w : [...w, { defId: d.id, count: 1 }]));
                             setWishSearch("");
                           }}
-                        >+ {d.name}</button>
+                        >{d.name}</button>
                       ))}
-                      {!wishCandidates.length && <span className="muted" style={{ fontSize: 11 }}>aucun atelier productible ici</span>}
+                      {!wishCandidates.length && <span className="muted">Aucun atelier productible ici.</span>}
                     </div>
                   )}
                   {wishes.map((w, i) => (
-                    <div key={w.defId} style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 4 }}>
-                      <span style={{ flex: 1, fontSize: 12 }}>{lookup(w.defId)?.name ?? w.defId}</span>
+                    <div key={w.defId} className="ligne-commande">
+                      <span className="nom">{lookup(w.defId)?.name ?? w.defId}</span>
                       <input
-                        type="number" min={1} max={20} value={w.count} style={{ width: 52 }}
+                        type="number" min={1} max={20} value={w.count} aria-label="Nombre"
                         onChange={(e) => {
                           const n = Math.max(1, Math.min(20, parseInt(e.target.value) || 1));
                           setWishes((prev) => prev.map((x, j) => (j === i ? { ...x, count: n } : x)));
                         }}
                       />
                       <button
-                        type="button" title="Monter (priorité)" disabled={i === 0}
+                        type="button" className="icon-btn" title="Servir plus tôt" aria-label="Servir plus tôt" disabled={i === 0}
                         onClick={() => setWishes((prev) => {
                           const n = [...prev];
                           [n[i - 1], n[i]] = [n[i], n[i - 1]];
                           return n;
                         })}
-                      >↑</button>
-                      <button type="button" title="Retirer" onClick={() => setWishes((prev) => prev.filter((_, j) => j !== i))}>✕</button>
+                      ><ArrowUp size={16} /></button>
+                      <button type="button" className="icon-btn" title="Retirer" aria-label="Retirer" onClick={() => setWishes((prev) => prev.filter((_, j) => j !== i))}><X size={16} /></button>
                     </div>
                   ))}
                   {exploitSlots && slotTypes.map((t) => (
-                    <div key={t} style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 4 }}>
-                      <span style={{ fontSize: 12, minWidth: 92 }}>Emplacements {t}</span>
+                    <div key={t} className="ligne-commande">
+                      <span className="nom">Emplacements {t}</span>
                       <select
-                        value={slotWish[t] ?? ""} style={{ flex: 1 }}
+                        value={slotWish[t] ?? ""}
                         onChange={(e) => setSlotWish((prev) => {
                           const n = { ...prev };
                           if (e.target.value) n[t] = e.target.value; else delete n[t];
@@ -302,16 +302,13 @@ export function IslandPlanner({ onClose }: Props) {
                       </select>
                     </div>
                   ))}
-                  <span className="muted" style={{ display: "block", fontSize: 11, marginTop: 6 }}>
-                    Les vœux sont servis avant le choix automatique du moteur.
-                  </span>
                 </div>
               )}
               <label className="checkbox" title="Un palier plus haut ne loge pas forcément plus de monde : ses services mangent plus de sol et son malus de rang de cité est plus lourd. Mesuré en Albion, viser les Aldermen loge 2,25 fois plus que viser les Nobles. Coûte un plan complet par palier de la lignée.">
                 <input type="checkbox" checked={autoTier} onChange={(e) => setAutoTier(e.target.checked)} />
                 <span>
                   Chercher le meilleur palier
-                  <span className="muted" style={{ display: "block", fontSize: 11 }}>
+                  <span className="muted">
                     Un palier plus haut ne loge pas toujours plus de monde.
                   </span>
                 </span>
@@ -320,21 +317,21 @@ export function IslandPlanner({ onClose }: Props) {
                 <input type="checkbox" checked={essayerDiagonale} onChange={(e) => setEssayerDiagonale(e.target.checked)} />
                 <span>
                   Essayer aussi une trame diagonale
-                  <span className="muted" style={{ display: "block", fontSize: 11 }}>
+                  <span className="muted">
                     Expérimental : proposé parmi les plans au choix.
                   </span>
                 </span>
               </label>
               <label className="slider">
-                <span style={{ color: "var(--muted)", fontSize: 12 }}>% maisons au tier</span>
+                <span>Maisons au palier</span>
                 <input type="range" min={50} max={100} step={5} value={floor} onChange={(e) => setFloor(parseInt(e.target.value))} />
-                <span className="muted">{floor}%</span>
+                <span>{floor} %</span>
               </label>
               <label className="checkbox" title={strictHelp}>
                 <input type="checkbox" checked={strictBilan} onChange={(e) => setStrictBilan(e.target.checked)} />
                 <span>
                   Respecter strictement le bilan d'attributs
-                  <span className="muted" style={{ display: "block", fontSize: 11 }}>
+                  <span className="muted">
                     {strictBilan
                       ? "Des maisons sont démolies jusqu'à ce que le bilan repasse à zéro."
                       : "Aucune maison n'est démolie ; le bilan est seulement affiché."}
@@ -344,38 +341,43 @@ export function IslandPlanner({ onClose }: Props) {
               {!strictBilan && (
                 <label className="slider" title={"Pour comparer les plans, chaque point de déficit vital par maison retire "
                   + `${prixBilan} % de leur population. 0 : la population seule décide. Rien n'est démoli.`}>
-                  <span style={{ color: "var(--muted)", fontSize: 12 }}>Prix du bilan</span>
+                  <span>Prix du bilan</span>
                   <input type="range" min={0} max={20} step={1} value={prixBilan}
                     onChange={(e) => setPrixBilan(parseInt(e.target.value))} />
-                  <span className="muted">{prixBilan === 0 ? "aucun" : `${prixBilan} %`}</span>
+                  <span>{prixBilan === 0 ? "aucun" : `${prixBilan} %`}</span>
                 </label>
               )}
               {strictBilan && (
                 <label className="slider" title={toleranceHelp}>
-                  <span style={{ color: "var(--muted)", fontSize: 12 }}>Risque toléré</span>
+                  <span>Risque toléré</span>
                   <input type="range" min={0} max={50} step={5} value={Math.round(tolerance * 10)}
                     onChange={(e) => setTolerance(parseInt(e.target.value) / 10)} />
-                  <span className="muted">{tolerance === 0 ? "aucun" : `−${tolerance.toFixed(1)}`}</span>
+                  <span>{tolerance === 0 ? "aucun" : `−${tolerance.toFixed(1)}`}</span>
                 </label>
               )}
               {strictBilan && (
-                <span className="muted" style={{ fontSize: 11 }} title={toleranceHelp}>
+                <span className="muted" title={toleranceHelp}>
                   {tolerance === 0
                     ? "Aucun déficit toléré : une maison en déficit fait raser."
                     : `Déficit de ${tolerance.toFixed(1)} toléré par maison sur un attribut vital.`}
                 </span>
               )}
             </details>
-          </>
+          </section>
 
-        <RunPanel running={running} progress={progress} error={error}
-          actions={[{ label: running ? "Calcul…" : "Calculer", primary: true, onClick: run, disabled: !tierGuid || noIsland }]} />
+        <RunPanel running={running} progress={progress} error={error} fait={!!result} onRun={run} disabled={!tierGuid || noIsland}
+          label={result ? "Recalculer le plan" : "Calculer le plan"} />
       </div>
 
       <div className="pane-result">
-        {!result && !running && <p className="muted">Lance un calcul pour voir le résultat ici.</p>}
+        {!result && !running && (
+          <EtatVide Icone={LayoutGrid} titre="Le plan de l'île sera dessiné ici">
+            Choisis le palier visé et lance le calcul. Tu pourras comparer plusieurs plans.
+          </EtatVide>
+        )}
+        {running && <EtatVide Icone={LoaderCircle} tourne titre="Le moteur remplit l'île">Jusqu'à une minute ou deux sur une grande île.</EtatVide>}
         {result && !running && result.buildings.length === 0 && (
-          <div className="warn">Aucun plan trouvé{result.gaps?.length ? ` — ${result.gaps[0]}` : " (île trop petite ou fragmentée)"}.</div>
+          <div className="warn">Aucun plan trouvé : {result.gaps?.length ? result.gaps[0] : "île trop petite ou fragmentée"}.</div>
         )}
 
         {!running && plans.length > 1 && (
@@ -396,144 +398,105 @@ export function IslandPlanner({ onClose }: Props) {
               roadType={result.mode === "import" ? result.roadType : undefined}
               pivoter45={!!diagonal}
             />
-            {result.mode === "import" && <PlanPreviewLegend tierCounts={result.tierCounts} />}
           </div>
         )}
         <div className="result-stats">
 
         {result && !running && result.mode === "import" && (
-          <div className="opt-result">
-            <div style={{ marginBottom: 6 }}>
-              <b>{result.residents.toLocaleString("fr")} habitants</b> <span className="muted">(mixte)</span> ·{" "}
-              <b style={{ color: color(result.fullyCoveredPct) }}>{result.fullyCovered}</b>/{result.houses} au tier-cible ({result.tierName}, {result.fullyCoveredPct}%)
-              {!result.feasible && <span style={{ color: "#ffcc66" }}> (best-effort)</span>}
-              <div className="muted" style={{ fontSize: "0.85em" }}>
-                {[...tiers].filter((t) => result.tierCounts[t.guid]).sort((a, b) => b.capacityDefault - a.capacityDefault)
-                  .map((t) => `${t.name} ${result.tierCounts[t.guid].toLocaleString("fr")}`).join(" · ")}
-                {" · "}
-                <span title="Part des maisons desservies par le service le moins bien réparti. C'est un descriptif du plan, PAS une note : mesuré, le meilleur plan a souvent MOINS de couverture — une recette maigre laisse la place à bien plus de maisons, qui logent bien plus de monde. Le chiffre qui compte est celui des habitants.">
-                  couverture min {result.coverageMin}% <span className="muted">ⓘ</span>
-                </span>
-              </div>
+          <>
+            <div className="resultat-tete">
+              <Chiffres liste={[
+                { valeur: result.residents.toLocaleString("fr"), label: "habitants" },
+                {
+                  valeur: `${result.money.net >= 0 ? "+" : ""}${result.money.net.toLocaleString("fr")}`, label: "argent par minute", ton: result.money.net < 0 ? "bad" : undefined,
+                  titre: `Taxe ${result.money.gross.toLocaleString("fr")}, entretien ${result.money.upkeep.toLocaleString("fr")}`,
+                },
+                {
+                  valeur: `${result.fullyCovered}/${result.houses}`, label: `maisons ${result.tierName}, ${result.fullyCoveredPct} %`,
+                  ton: result.feasible ? undefined : "moyen",
+                  titre: `${result.feasible ? "" : "Le pourcentage demandé n'est pas atteint : c'est le meilleur plan trouvé. "}Le service le moins bien réparti atteint ${result.coverageMin} % des maisons ; un plan maigre en services loge souvent plus de monde.`,
+                },
+              ]} />
+              {result.buildings.length > 0 && !diagonal && <button type="button" className="primary" onClick={place}>Placer sur l'île</button>}
+              {diagonal && <p className="muted">Trame diagonale : aperçu seulement, l'éditeur ne sait pas encore la poser.</p>}
             </div>
-            <div style={{ marginBottom: 6 }}>
-              {result.viable
-                ? <span style={{ color: "#8bc34a" }}>✔ Bilan de l'île positif</span>
-                : <span style={{ color: "#ff8a85" }}>✘ Bilan de l'île en déficit</span>}
-              <span className="muted"> — </span>
-              {["Happiness", "Money", "Health", "FireSafety"].map((k) => {
-                const v = result.attrsTotal[k] ?? 0;
-                const lbl: Record<string, string> = { Happiness: "🙂", Money: "💰", Health: "❤", FireSafety: "🔥" };
-                // un total brut ne dit rien sans le nombre de maisons qui le porte : le déficit
-                // se lit PAR MAISON, à côté du total
-                const parMaison = result.houses ? v / result.houses : 0;
-                return (
-                  <span key={k} style={{ color: v >= 0 ? "#8bc34a" : "#ff8a85", marginRight: 8 }}>
-                    {lbl[k]} {v >= 0 ? "+" : ""}{Math.round(v).toLocaleString("fr")}
-                    {v < 0 && <span style={{ fontSize: "0.85em" }}> ({parMaison.toFixed(1)}/maison)</span>}
-                  </span>
-                );
-              })}
-              <div className="muted" style={{ fontSize: "0.85em" }}>
-                total sur toutes les maisons, malus de rang de cité compris
-                {!strictBilan && !result.viable && " — bilan indicatif : aucune maison n'a été démolie pour le compenser"}
-              </div>
-            </div>
+
+            <section className="section">
+              <h4>Bilan par maison</h4>
+              {!result.viable && <p style={{ marginBottom: 8 }}>Un attribut est en déficit.{!strictBilan && " C'est une indication : aucune maison n'a été démolie pour le compenser."}</p>}
+              <Attributs valeurs={result.attrsTotal} maisons={result.houses || 1} seulement={VITAUX} />
+              {Object.keys(result.attributes).length > 0 && (
+                <details style={{ marginTop: 10 }}>
+                  <summary title="Avant le malus de rang de cité">Bonus cumulés sur l'île</summary>
+                  <Attributs valeurs={Object.fromEntries(Object.entries(result.attributes).filter(([, v]) => v))} />
+                </details>
+              )}
+            </section>
+
             {/* MAIN-D'ŒUVRE. Un atelier réclame la main-d'œuvre d'un palier précis, sans
                 substitution possible : le plan rétrograde donc une part des maisons. Rien
                 n'est démoli — les neuf résidences du jeu font toutes 3×3. */}
-            {result.mode === "import" && Object.keys(result.workforce.demand).length > 0 && (
-              <div style={{ marginBottom: 6 }}>
-                {Object.keys(result.workforce.deficit).length || Object.keys(result.workforce.alien).length
-                  ? <span style={{ color: "#ff8a85" }}>✘ Main-d'œuvre insuffisante</span>
-                  : <span style={{ color: "#8bc34a" }}>✔ Main-d'œuvre couverte</span>}
-                <div className="muted" style={{ fontSize: "0.85em" }}>
+            {Object.keys(result.workforce.demand).length > 0 && (
+              <section className="section">
+                <h4><UsersRound size={17} aria-hidden />Main-d'œuvre{manqueDeBras && <span className="bad">insuffisante</span>}</h4>
+                <p>
                   {Object.entries(result.workforce.demand)
-                    .map(([g, d]) => {
-                      const t = tiers.find((x) => x.guid === g);
-                      const o = result.workforce.offer[g] ?? 0;
-                      return `${t?.name ?? g} ${Math.round(d)}/${Math.round(o)}`;
-                    })
-                    .join(" · ")}
-                  {result.workforce.conversions.length > 0 && (
-                    <>
-                      <br />
-                      {result.workforce.conversions.map((c) => {
-                        const a = tiers.find((x) => x.guid === c.from)?.name ?? c.from;
-                        const b = tiers.find((x) => x.guid === c.to)?.name ?? c.to;
-                        return `${c.houses} ${a} → ${b}`;
-                      }).join(" · ")}
-                      {" — maisons ouvrières"}
-                    </>
-                  )}
-                </div>
-              </div>
+                    .map(([g, d]) => `${nomPalier(g)} : ${Math.round(d)} demandés, ${Math.round(result.workforce.offer[g] ?? 0)} logés`).join(". ")}.
+                  {result.workforce.conversions.length > 0 && ` Maisons gardées à un palier plus bas pour ces ouvriers : ${
+                    result.workforce.conversions.map((c) => `${c.houses} ${nomPalier(c.from)} en ${nomPalier(c.to)}`).join(", ")}.`}
+                </p>
+              </section>
             )}
-            <div style={{ marginBottom: 6 }}>
-              💰 net <span style={{ color: result.money.net >= 0 ? "#8bc34a" : "#ff8a85" }}>{result.money.net >= 0 ? "+" : ""}{result.money.net.toLocaleString("fr")}/min</span>{" "}
-              <span className="muted">(taxe {result.money.gross.toLocaleString("fr")} − entretien {result.money.upkeep.toLocaleString("fr")})</span>
-            </div>
-            {result.dieu ? (
-              <div style={{ marginBottom: 6 }} title={`Foi de l'île : ${result.foi.toLocaleString("fr")}. La dévotion y monte en jeu.${result.dieu.prochainPalier ? ` Prochain palier d'effet : ${result.dieu.prochainPalier.toLocaleString("fr")}.` : ""}`}>
-                🙏 {result.dieu.nom}{result.dieu.autel ? " (autel posé)" : ""} · dévotion {result.dieu.devotion.toLocaleString("fr")} :{" "}
-                {resumeEffets(result.dieu.productivitePct, result.dieu.ateliers.length, result.dieu.residence)}
-              </div>
-            ) : (
-              <div className="muted" style={{ marginBottom: 6 }}>🙏 Foi de l'île : {result.foi.toLocaleString("fr")}</div>
-            )}
-            {result.water && (
-              <div style={{ marginBottom: 6 }}>
-                💧 Eau : {result.water.sources} source{result.water.sources > 1 ? "s" : ""} · {result.water.used}/{result.water.capacity} u ·{" "}
-                {result.water.consumers.filter((c) => c.connected).length}/{result.water.consumers.length} raccordés
-              </div>
-            )}
-            {result.workshops.length > 0 && (
-              <>
-                <b>🏭 Produit sur l'île ({result.workshops.length})</b>
-                <ul className="bilan">
-                  {result.workshops.map((w, i) => (
-                    <li key={i}>
-                      {w.name} ×{w.copies} · {w.perMin.toFixed(2)}/min {w.goodName}
-                      <span className="muted"> — {w.razed.length} maison(s)</span>
-                    </li>
-                  ))}
-                </ul>
-              </>
-            )}
-            {result.exploited.length > 0 && (
-              <>
-                <b>⛏ Emplacements exploités ({result.exploited.length})</b>
-                <ul className="bilan">
-                  {result.exploited.map((e, i) => (
-                    <li key={i} style={{ color: e.served ? undefined : "#ffcc66" }}>
-                      {e.name} ({e.slotType}) · {e.perMin.toLocaleString("fr")}/min {e.goodName}
-                      {!e.served && " — sans entrepôt à portée"}
-                    </li>
-                  ))}
-                </ul>
-              </>
-            )}
-            <b>📦 À acheminer ({result.importGoods.length} biens)</b>
-            <ul className="bilan">{result.importGoods.slice(0, 30).map((g) => <li key={g.good}>{g.perMin.toLocaleString("fr")}/min · {g.name}</li>)}</ul>
-            {Object.keys(result.attributes).length > 0 && (
-              <>
-                <b>Bonus cumulés</b>
-                <ul className="bilan">{Object.entries(ATTR_FR).map(([k, label]) => result.attributes[k] ? <li key={k}>{label} : {result.attributes[k].toLocaleString("fr")}{k === "Money" ? "/min" : ""}</li> : null)}</ul>
-              </>
-            )}
-            {result.gaps.length > 0 && <div className="warn">⚠ Trous : {result.gaps.join(" · ")}</div>}
-          </div>
-        )}
 
-        {result && !running && result.buildings.length > 0 && !diagonal && (
-          <button className="primary" onClick={place} style={{ marginTop: 12 }}>Placer sur l'île →</button>
+            <section className="section">
+              <h4><Sparkles size={17} aria-hidden />{result.dieu ? result.dieu.nom : "Foi"}</h4>
+              <p title={result.dieu?.prochainPalier ? `Prochain palier d'effet : ${result.dieu.prochainPalier.toLocaleString("fr")}` : undefined}>
+                {result.dieu
+                  ? `Dévotion ${result.dieu.devotion.toLocaleString("fr")}${result.dieu.autel ? ", autel posé" : ""} : ${resumeEffets(result.dieu.productivitePct, result.dieu.ateliers.length, result.dieu.residence)}. Foi de l'île : ${result.foi.toLocaleString("fr")}.`
+                  : `Foi de l'île : ${result.foi.toLocaleString("fr")}.`}
+              </p>
+            </section>
+
+            {result.water && (
+              <section className="section">
+                <h4><Droplets size={17} aria-hidden />Eau</h4>
+                <p>
+                  {result.water.sources} source{result.water.sources > 1 ? "s" : ""}, {result.water.used} unités utilisées sur {result.water.capacity},{" "}
+                  {result.water.consumers.filter((c) => c.connected).length} bâtiments raccordés sur {result.water.consumers.length}.
+                </p>
+              </section>
+            )}
+
+            {result.workshops.length > 0 && (
+              <section className="section">
+                <h4><Factory size={17} aria-hidden />Produit sur l'île, par minute</h4>
+                <table className="table">
+                  <thead><tr><th>Atelier</th><th>Bien</th><th className="n">Débit</th><th className="n" title="Maisons que ces ateliers remplacent">Maisons</th></tr></thead>
+                  <tbody>
+                    {result.workshops.map((w, i) => (
+                      <tr key={i}><td>{w.copies} {w.name}</td><td>{w.goodName}</td><td className="n">{w.perMin.toLocaleString("fr", { maximumFractionDigits: 2 })}</td><td className="n">−{w.razed.length}</td></tr>
+                    ))}
+                  </tbody>
+                </table>
+              </section>
+            )}
+
+            {result.exploited.length > 0 && (
+              <section className="section">
+                <h4><Pickaxe size={17} aria-hidden />Emplacements exploités, par minute</h4>
+                <Biens liste={result.exploited.map((e) => ({
+                  nom: e.served ? e.name : `${e.name} (sans entrepôt)`, parMinute: e.perMin, detail: `${e.goodName}, emplacement ${e.slotType}${e.served ? "" : ", aucun entrepôt à portée"}`,
+                }))} />
+              </section>
+            )}
+
+            <section className="section">
+              <h4><PackageOpen size={17} aria-hidden />À acheminer, par minute</h4>
+              <Biens liste={result.importGoods.map((g) => ({ nom: g.name, parMinute: g.perMin }))} />
+            </section>
+            {result.gaps.length > 0 && <div className="warn">{result.gaps.map((g, i) => <div key={i}>{g}</div>)}</div>}
+          </>
         )}
-        {result && !running && diagonal && (
-          <div className="muted" style={{ marginTop: 12 }}>
-            Trame diagonale : aperçu seulement, la pose dans l'éditeur viendra une fois les règles vérifiées en jeu.
-          </div>
-        )}
-        {placeMsg && <div className="muted" style={{ marginTop: 6 }}>{placeMsg}</div>}
         </div>
         </div>
       </div>

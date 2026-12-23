@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { CircleCheck, LoaderCircle, PackageOpen, Plus, Table2, TriangleAlert, Wheat, X } from "lucide-react";
 import { useStore } from "../state/store";
 import { economy, pickProducerInWorld, worldOf } from "../economy/economy";
 import { makeLookup } from "../engine/rules";
@@ -14,6 +15,9 @@ import { PlanPreview } from "./components/PlanPreview";
 import { RoadTypeSelect } from "./components/RoadTypeSelect";
 import { DieuSelect, type ChoixDevotion } from "./components/DieuSelect";
 import { ChipMultiSelect } from "./components/ChipMultiSelect";
+import { Biens } from "./components/Biens";
+import { Chiffres } from "./components/Chiffres";
+import { EtatVide } from "./components/EtatVide";
 import type { RoadType } from "../engine/roads";
 
 /**
@@ -137,45 +141,50 @@ export function ProductionPlanner() {
   return (
     <div className="mode-pane">
       <div className="pane-config">
-        {!islandId && <div className="warn">Charge une île d'abord (bouton « Charger une île » en haut).</div>}
+        {!islandId && <div className="warn">Choisis d'abord une île, en haut à gauche.</div>}
 
+        <section className="bloc">
         <h4>Biens à produire</h4>
         {biens.map((l, i) => (
           <div className="ligne-commande" key={l.good}>
             <select value={l.good} onChange={(e) => setBiens((b) => b.map((x, k) => (k === i ? { ...x, good: e.target.value } : x)))}>
               {[{ good: l.good, nom: nomBien(l.good) }, ...libres].map((b) => <option key={b.good} value={b.good}>{b.nom}</option>)}
             </select>
-            <input type="number" min={0} step={0.5} value={l.parMinute}
+            <input type="number" aria-label={`${nomBien(l.good)} par minute`} min={0} step={0.5} value={l.parMinute}
               onChange={(e) => setBiens((b) => b.map((x, k) => (k === i ? { ...x, parMinute: Math.max(0, Number(e.target.value) || 0) } : x)))} />
             <span className="muted">/min</span>
-            <button type="button" title="Retirer" onClick={() => setBiens((b) => b.filter((_, k) => k !== i))}>✕</button>
+            <button type="button" className="icon-btn" title="Retirer" aria-label="Retirer" onClick={() => setBiens((b) => b.filter((_, k) => k !== i))}><X size={16} /></button>
           </div>
         ))}
         <button type="button" disabled={!libres.length}
-          onClick={() => setBiens((b) => [...b, { good: libres[0].good, parMinute: 10 }])}>+ Bien</button>
-        <label className="checkbox" style={{ display: "flex", alignItems: "flex-start", gap: 6, margin: "6px 0 8px" }}
+          onClick={() => setBiens((b) => [...b, { good: libres[0].good, parMinute: 10 }])}><Plus size={16} aria-hidden />Ajouter un bien</button>
+        <label className="checkbox"
           title="L'île est remplie : les débits saisis donnent seulement les proportions entre les biens (10 et 5 : deux fois plus du premier). Plusieurs poses, donc plus long.">
           <input type="checkbox" checked={maximum} onChange={(e) => setMaximum(e.target.checked)} />
-          <span>Produire le maximum <span className="muted">(les débits donnent les proportions)</span></span>
+          <span>Produire le maximum<span className="muted">L'île est remplie, les débits donnent les proportions.</span></span>
         </label>
+        </section>
+
+        <section className="bloc">
+        <h4>Île</h4>
 
         <RoadTypeSelect value={routes} onChange={setRoutes} />
         <DieuSelect dieu={dieu} onDieu={setDieu} devotion={devotion} onDevotion={setDevotion} vide="aucun" />
 
-        <div className="field" style={{ display: "block" }}
+        <div className="field haut"
           title="Ce que la partie a débloqué : une matière dont la fertilité ou le gisement manque est importée. Rien de déclaré : tout est supposé présent.">
-          <span>Fertilités et gisements de l'île <span className="muted">(vide : tout supposé présent)</span></span>
+          <span>Fertilités et gisements</span>
           {islandId && (
             <ChipMultiSelect options={optionsFertilites} selected={fertilites}
               onChange={(f) => setIslandProfile(islandId, { ...(storedProfile ?? { fertilities: [], mountainSlots: 0 }), fertilities: f })}
-              placeholder="Ajouter une fertilité / un gisement…" />
+              placeholder="Tous supposés présents" />
           )}
         </div>
 
-        <details className="avance">
-          <summary>Productivité (recherche, objets)</summary>
-          <p className="muted" style={{ fontSize: 11, margin: "4px 0" }}>
-            Points de pourcentage, ajoutés à ceux du dieu. Ces bonus ne sont pas dans les données du jeu extraites : à toi de les reporter.
+        <details>
+          <summary>Bonus de productivité</summary>
+          <p className="muted" style={{ marginBottom: 10 }}>
+            Ceux de tes objets et spécialistes, à reporter du jeu. Ils s'ajoutent à ceux du dieu.
           </p>
           <div className="ligne-commande">
             <span className="nom">Tous les ateliers</span>
@@ -192,99 +201,119 @@ export function ProductionPlanner() {
           ))}
         </details>
 
+        </section>
+
         {biens.length > 0 && (
-          <div className="opt-result" style={{ marginTop: 8 }}>
-            <b>{maximum ? "Devis des débits saisis" : "Devis"}</b> — {devis.lignes.reduce((s, l) => s + l.nombre, 0).toLocaleString("fr")} bâtiments,
-            ~{devis.surface.total.toLocaleString("fr")} cases
-            {devis.dieu && (
-              <div className="muted" style={{ fontSize: "0.85em" }}>
-                {devis.dieu.nom} à {devis.dieu.devotion.toLocaleString("fr")} : {resumeEffets(devis.dieu.productivitePct, devis.dieu.ateliers, devis.dieu.residence)}
-              </div>
-            )}
-            <ul className="muted" style={{ fontSize: "0.85em", margin: "4px 0 0 16px", padding: 0 }}>
-              {devis.objectif.map((o) => (
-                <li key={o.good}>{o.nom} : {o.parMinute}/min{o.produit < o.parMinute ? `, dont ${o.produit} produits sur l'île` : ""}</li>
-              ))}
-              {Object.entries(ROLES).map(([role, label]) => {
-                const ls = devis.lignes.filter((l) => l.role === role);
-                if (!ls.length) return null;
-                return <li key={role}>{label} : {ls.map((l) => `${l.nombre} ${l.nom}`).join(", ")}</li>;
-              })}
-            </ul>
-            {devis.imports.length > 0 && (
-              <div className="muted" style={{ fontSize: "0.85em", marginTop: 4 }}>
-                À importer : {devis.imports.map((m) => `${m.nom} ${m.parMinute}/min (${m.raison})`).join(" · ")}
-              </div>
-            )}
-            {devis.avertissements.map((a) => <div key={a} className="warn" style={{ fontSize: "0.85em" }}>{a}</div>)}
+          <div className="devis">
+            <Chiffres liste={[
+              { valeur: devis.lignes.reduce((n, l) => n + l.nombre, 0).toLocaleString("fr"), label: "bâtiments" },
+              { valeur: devis.surface.total.toLocaleString("fr"), label: "cases environ" },
+            ]} />
+            <details style={{ marginTop: 12 }}>
+              <summary>{maximum ? "Détail pour les débits saisis" : "Détail du devis"}</summary>
+              <dl className="fiche">
+                {devis.objectif.map((o) => (
+                  <Fragment key={o.good}><dt>{o.nom}</dt><dd>{o.parMinute}/min{o.produit < o.parMinute ? `, dont ${o.produit} produits sur l'île` : ""}</dd></Fragment>
+                ))}
+                {Object.entries(ROLES).map(([role, label]) => {
+                  const ls = devis.lignes.filter((l) => l.role === role);
+                  if (!ls.length) return null;
+                  return <Fragment key={role}><dt>{label}</dt><dd>{ls.map((l) => `${l.nombre} ${l.nom}`).join(", ")}</dd></Fragment>;
+                })}
+                {devis.imports.length > 0 && (
+                  <><dt>À importer</dt><dd>{devis.imports.map((m) => `${m.nom} ${m.parMinute}/min (${m.raison})`).join(", ")}</dd></>
+                )}
+                {devis.dieu && (
+                  <>
+                    <dt>{devis.dieu.nom}</dt>
+                    <dd>dévotion {devis.dieu.devotion.toLocaleString("fr")}, {resumeEffets(devis.dieu.productivitePct, devis.dieu.ateliers, devis.dieu.residence)}</dd>
+                  </>
+                )}
+              </dl>
+            </details>
+            {devis.avertissements.map((a) => <div key={a} className="warn">{a}</div>)}
           </div>
         )}
 
-        <RunPanel running={running} error={error}
-          actions={[{ label: running ? "Calcul…" : "Disposer sur l'île", primary: true, onClick: lancer, disabled: !islandId || !ateliers.length }]} />
+        <RunPanel running={running} error={error} fait={!!result} onRun={lancer} disabled={!islandId || !ateliers.length}
+          label={result ? "Recalculer le plan" : "Calculer le plan"} />
       </div>
 
       <div className="pane-result">
-        {!result && !running && <p className="muted">Choisis des biens, puis lance la disposition pour voir le plan ici.</p>}
+        {!result && !running && (
+          <EtatVide Icone={Wheat} titre="Ton île de production sera dessinée ici">
+            Ajoute les biens à produire et leur débit. Ateliers, fermes, champs et ouvriers suivent.
+          </EtatVide>
+        )}
+        {running && (
+          <EtatVide Icone={LoaderCircle} tourne titre="Le moteur dispose la production">
+            {maximum ? "Une à deux minutes sur une grande île : il essaie plusieurs débits." : "Quelques secondes à une minute."}
+          </EtatVide>
+        )}
         {result && !running && (
           <div className="result-split">
             <div className="result-map">
               <PlanPreview grid={grid} buildings={result.buildings} roads={result.roads} aqueducts={result.aqueducts} fields={result.fields} lookup={lookup} roadType={result.roadType} />
             </div>
             <div className="result-stats">
-              <div className="opt-result">
-                <div style={{ marginBottom: 6 }}>
-                  {result.servi
-                    ? <span style={{ color: "#8bc34a" }}>✔ Production entièrement posée et reliée</span>
-                    : <span style={{ color: "#ffcc66" }}>⚠ Production posée en partie</span>}
-                  {" · "}{result.habitants.toLocaleString("fr")} ouvriers logés
-                  {" · "}{result.production.entrepots} entrepôt(s)
-                  {" · "}
-                  <span title={`impôts ${result.argent.impots.toLocaleString("fr")}, entretien ${result.argent.entretien.toLocaleString("fr")}`}>
-                    {result.argent.net.toLocaleString("fr")} argent/min
-                  </span>
-                </div>
-                {resultatMaximum && (
-                  <div className="muted" style={{ fontSize: "0.85em", marginBottom: 6 }}>
-                    Débits les plus hauts que l'île tient en entier, dans les proportions saisies.
-                  </div>
-                )}
-                <table className="muted" style={{ fontSize: "0.85em", width: "100%", marginBottom: 6 }}>
-                  <thead><tr><th style={{ textAlign: "left" }}>Bien</th><th>{resultatMaximum ? "retenu" : "demandé"}</th><th>sur l'île</th><th>posé</th></tr></thead>
+              <div className="resultat-tete">
+                <Chiffres liste={[
+                  ...result.objectif.slice(0, 2).map((o) => ({
+                    valeur: o.pose.toLocaleString("fr"), label: `${o.nom} par minute`, ton: o.pose < o.parMinute ? "bad" as const : undefined,
+                  })),
+                  { valeur: result.habitants.toLocaleString("fr"), label: "ouvriers logés" },
+                  {
+                    valeur: result.argent.net.toLocaleString("fr"), label: "argent par minute",
+                    titre: `Impôts ${result.argent.impots.toLocaleString("fr")}, entretien ${result.argent.entretien.toLocaleString("fr")}`,
+                  },
+                ]} />
+                {result.servi
+                  ? <div className="verdict good"><CircleCheck size={18} aria-hidden />Production entièrement posée et reliée</div>
+                  : <div className="verdict moyen"><TriangleAlert size={18} aria-hidden />Production posée en partie</div>}
+                {resultatMaximum && <p className="muted">Débits les plus hauts que l'île tient en entier, dans les proportions saisies.</p>}
+                <button type="button" className="primary" onClick={poser}>Placer sur l'île</button>
+              </div>
+              {result.manques.length > 0 && <div className="warn">{result.manques.map((m) => <div key={m}>{m}</div>)}</div>}
+
+              <section className="section">
+                <h4><Wheat size={17} aria-hidden />Biens, par minute</h4>
+                <table className="table">
+                  <thead><tr><th>Bien</th><th className="n">{resultatMaximum ? "Retenu" : "Demandé"}</th><th className="n">Prévu ici</th><th className="n">Posé</th></tr></thead>
                   <tbody>
                     {result.objectif.map((o) => (
-                      <tr key={o.good} style={{ color: o.pose < o.parMinute ? "#ff8a85" : undefined }}>
+                      <tr key={o.good} className={o.pose < o.parMinute ? "bad" : undefined}>
                         <td>{o.nom}</td>
-                        <td style={{ textAlign: "center" }}>{o.parMinute}/min</td>
-                        <td style={{ textAlign: "center" }}>{o.produit}/min</td>
-                        <td style={{ textAlign: "center" }}>{o.pose}/min</td>
+                        <td className="n">{o.parMinute.toLocaleString("fr")}</td>
+                        <td className="n">{o.produit.toLocaleString("fr")}</td>
+                        <td className="n">{o.pose.toLocaleString("fr")}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
-                {result.imports.length > 0 && (
-                  <div className="muted" style={{ fontSize: "0.85em", marginBottom: 6 }}>
-                    À importer : {result.imports.map((m) => `${m.nom} ${m.parMinute}/min (${m.raison})`).join(" · ")}
-                  </div>
-                )}
-                {result.manques.length > 0 && (
-                  <div className="warn" style={{ marginBottom: 6 }}>
-                    {result.manques.map((m) => <div key={m}>{m}</div>)}
-                  </div>
-                )}
-                <table className="muted" style={{ fontSize: "0.85em", width: "100%" }}>
-                  <thead><tr><th style={{ textAlign: "left" }}>Bâtiment</th><th>demandé</th><th>posé</th></tr></thead>
+              </section>
+
+              {result.imports.length > 0 && (
+                <section className="section">
+                  <h4><PackageOpen size={17} aria-hidden />À importer, par minute</h4>
+                  <Biens liste={result.imports.map((m) => ({ ...m, detail: `${m.nom} : ${m.raison}` }))} />
+                </section>
+              )}
+
+              <section className="section">
+                <h4><Table2 size={17} aria-hidden />Bâtiments</h4>
+                <table className="table">
+                  <thead><tr><th>Bâtiment</th><th className="n">Demandés</th><th className="n">Posés</th></tr></thead>
                   <tbody>
                     {result.lignes.filter((l) => l.role !== "comptoir").map((l) => (
-                      <tr key={`${l.role}-${l.defId}`} style={{ color: l.pose < l.demande && (l.role === "ouvriers" || l.role === "production") ? "#ff8a85" : undefined }}>
-                        <td>{l.nom}</td><td style={{ textAlign: "center" }}>{l.demande}</td><td style={{ textAlign: "center" }}>{l.pose}</td>
+                      <tr key={`${l.role}-${l.defId}`} className={l.pose < l.demande && (l.role === "ouvriers" || l.role === "production") ? "bad" : undefined}>
+                        <td>{l.nom}</td><td className="n">{l.demande}</td><td className="n">{l.pose}</td>
                       </tr>
                     ))}
+                    <tr><td>Entrepôts</td><td className="n" /><td className="n">{result.production.entrepots}</td></tr>
                   </tbody>
                 </table>
-                {result.avertissements.map((a) => <div key={a} className="muted" style={{ fontSize: "0.85em" }}>⚠ {a}</div>)}
-                <button type="button" className="primary" style={{ marginTop: 8 }} onClick={poser}>Placer sur l'île</button>
-              </div>
+              </section>
+              {result.avertissements.map((a) => <div key={a} className="info">{a}</div>)}
             </div>
           </div>
         )}

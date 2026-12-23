@@ -25,14 +25,14 @@ export function DieuSelect({ dieu, onDieu, devotion, onDevotion, vide }: Props) 
   const apercu = p && devotion !== "foi" ? effetsDuDieu(p, devotion) : undefined;
   return (
     <>
-      <div className="field">
+      <label className="field">
         <span>Dieu</span>
         <select value={dieu} onChange={(e) => onDieu(e.target.value)}>
           <option value="">{vide}</option>
           {dieux().map((d) => <option key={d.id} value={d.id}>{nomDuDieu(d)}</option>)}
         </select>
-      </div>
-      <div className="field" title="La dévotion d'une île monte jusqu'à sa Foi, qui grandit avec la population. « Selon la Foi » prend celle du plan ; un palier fixe décrit une île encore jeune.">
+      </label>
+      <label className="field" title="La dévotion d'une île monte jusqu'à sa Foi, qui grandit avec la population. « Selon la Foi » prend celle du plan ; un palier fixe décrit une île encore jeune.">
         <span>Dévotion</span>
         <select
           value={String(devotion)}
@@ -41,11 +41,11 @@ export function DieuSelect({ dieu, onDieu, devotion, onDevotion, vide }: Props) 
           <option value="foi">selon la Foi de l'île</option>
           {PALIERS.map((d) => <option key={d} value={d}>{d === 0 ? "aucune" : d.toLocaleString("fr")}</option>)}
         </select>
-      </div>
+      </label>
       {apercu && (
-        <span className="muted" style={{ fontSize: 11 }}>
+        <p className="muted" style={{ marginBottom: 10 }}>
           {nomDuDieu(apercu.dieu)} : {resumeEffets(apercu.productivitePct, apercu.ateliers.length, apercu.residence)}.
-        </span>
+        </p>
       )}
     </>
   );

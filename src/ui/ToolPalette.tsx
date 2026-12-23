@@ -1,18 +1,19 @@
+import { Diamond, Eraser, Grid2x2Plus, Grid2x2X, Move, MousePointer2, Radius, RotateCw, Route, Wheat, type LucideIcon } from "lucide-react";
 import { useStore, type Tool } from "../state/store";
 
-const GROUPS: { id: Tool; label: string; icon: string }[][] = [
+const GROUPS: { id: Tool; label: string; Icone: LucideIcon }[][] = [
   [
-    { id: "select", label: "Sélection", icon: "↖" },
-    { id: "move", label: "Déplacer", icon: "✋" },
+    { id: "select", label: "Sélection", Icone: MousePointer2 },
+    { id: "move", label: "Déplacer", Icone: Move },
   ],
   [
-    { id: "road", label: "Route", icon: "🛣" },
-    { id: "field", label: "Champ (bâtiment sélectionné)", icon: "🌾" },
-    { id: "erase", label: "Gomme (routes / champs)", icon: "🧽" },
+    { id: "road", label: "Route", Icone: Route },
+    { id: "field", label: "Champ (bâtiment sélectionné)", Icone: Wheat },
+    { id: "erase", label: "Gomme (routes / champs)", Icone: Eraser },
   ],
   [
-    { id: "draw-grid", label: "Dessiner la grille", icon: "▦" },
-    { id: "erase-grid", label: "Masquer des cases", icon: "▢" },
+    { id: "draw-grid", label: "Dessiner la grille", Icone: Grid2x2Plus },
+    { id: "erase-grid", label: "Masquer des cases", Icone: Grid2x2X },
   ],
 ];
 
@@ -35,7 +36,7 @@ export function ToolPalette() {
   };
 
   return (
-    <div className="tool-palette">
+    <div className="flottant tool-palette">
       {GROUPS.map((group, gi) => (
         <div key={gi} style={{ display: "contents" }}>
           {gi > 0 && <span className="tool-sep" />}
@@ -44,21 +45,22 @@ export function ToolPalette() {
               key={t.id}
               className={"tool" + (mode === t.id ? " active" : "")}
               title={t.label}
+              aria-pressed={mode === t.id}
               aria-label={t.label}
               onClick={() => pick(t.id)}
               disabled={t.id === "field" && !selectedUid}
             >
-              {t.icon}
+              <t.Icone size={18} aria-hidden />
             </button>
           ))}
         </div>
       ))}
       <span className="tool-sep" />
-      <button className={"tool" + (diagonalBuild ? " active" : "")} title="Construction à 45°" aria-label="45 degrés" onClick={toggleDiagonalBuild}>◇</button>
+      <button className={"tool" + (diagonalBuild ? " active" : "")} title="Construction à 45°" aria-label="45 degrés" onClick={toggleDiagonalBuild}><Diamond size={18} aria-hidden /></button>
       <button className="tool tool-rot" title={`Pivoter (R) — ${diagonalBuild ? 45 : 90}°`} aria-label="Pivoter" onClick={rotateCurrent}>
-        <span>⟳</span><span>{rotation}°</span>
+        <RotateCw size={17} aria-hidden /><span>{rotation}°</span>
       </button>
-      <button className={"tool" + (showRadius ? " active" : "")} title="Afficher les rayons" aria-label="Rayons" onClick={toggleRadius}>◎</button>
+      <button className={"tool" + (showRadius ? " active" : "")} title="Cases à portée d'un service" aria-label="Portées" aria-pressed={showRadius} onClick={toggleRadius}><Radius size={18} aria-hidden /></button>
     </div>
   );
 }

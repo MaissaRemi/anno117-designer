@@ -11,15 +11,15 @@ interface Props {
  */
 export function RoadTypeSelect({ value, onChange }: Props) {
   return (
-    <div className="field">
+    <label className="field">
       <span>Routes</span>
       <select value={value} onChange={(e) => onChange(e.target.value as RoadType)}>
         {ROAD_TYPES.map((r) => (
           <option key={r.id} value={r.id}>
-            {r.label}{r.factor !== 1 ? ` — portée ×${String(r.factor).replace(".", ",")}` : ""}
+            {r.label}{r.factor !== 1 ? `, portée ×${String(r.factor).replace(".", ",")}` : ""}
           </option>
         ))}
       </select>
-    </div>
+    </label>
   );
 }

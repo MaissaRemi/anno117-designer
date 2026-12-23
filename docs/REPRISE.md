@@ -316,6 +316,11 @@ non constructibles) ; maisons en blocs de deux rangées sans cour, en concurrenc
 bâtiments qui prennent leur place aux champs ; un plan visant l'argent ne rend plus moins que celui des habitants.
 `VERSION_CALCUL` = 16. Des seuils attendent l'accord de Rémi. Mesures : `.claude/decisions.md`.
 
+**Interface « Ardoise »** (23/12, validée par Rémi) : système graphique dans `src/index.css` (un seul bouton plein par écran,
+Barlow et icônes `lucide-react` embarqués), petits composants partagés dans `ui/components/`, noms d'île dans
+`ui/nom-ile.ts`. L'éditeur cadre l'île entière et peint le terrain en un calque ; le résultat d'un monde est en onglets.
+Ordinateur seulement : pas de mise en page téléphone, à la demande de Rémi. Raisons : `.claude/decisions.md`.
+
 ## Ce qui reste à faire, par intérêt (12/11/2026)
 
 Feuille de route détaillée : `.claude/ROADMAP.md`.

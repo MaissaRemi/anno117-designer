@@ -1,7 +1,7 @@
 import { lazy, Suspense } from "react";
 import { useStore } from "../state/store";
 import { IslandPlanner } from "./IslandPlanner";
-import { ReglagesPartieSelects } from "./components/ReglagesPartieSelects";
+import { ReglagesPartieResume } from "./components/ReglagesPartieSelects";
 
 // L'onglet Commande embarque la nomenclature, les îlots et les blueprints : chargé à la demande,
 // il garde le paquet principal sous la limite du build (700 kB) au lieu de la porter à 784.
@@ -28,17 +28,14 @@ export function PlanifierView() {
   const setReglages = useStore((s) => s.setReglagesPartie);
   return (
     <div className="plan-view">
-      <div className="plan-switch" role="tablist">
-        {MODES.map((m) => (
-          <button key={m.id} type="button" role="tab" aria-selected={planMode === m.id}
-            className={planMode === m.id ? "active" : ""} onClick={() => setPlanMode(m.id)}>
-            <b>{m.titre}</b>
-            <span className="sub">{m.sous}</span>
-          </button>
-        ))}
-      </div>
-      <div className="monde-reglages plan-reglages">
-        <ReglagesPartieSelects value={reglages} onChange={setReglages} />
+      <div className="plan-barre">
+        <div className="onglets" role="tablist" aria-label="Façon de planifier">
+          {MODES.map((m) => (
+            <button key={m.id} type="button" role="tab" aria-selected={planMode === m.id} title={m.sous}
+              className={planMode === m.id ? "active" : ""} onClick={() => setPlanMode(m.id)}>{m.titre}</button>
+          ))}
+        </div>
+        <ReglagesPartieResume flottant value={reglages} onChange={setReglages} />
       </div>
       {planMode === "commande" && (
         <Suspense fallback={<p className="muted" style={{ padding: 16 }}>Chargement…</p>}>

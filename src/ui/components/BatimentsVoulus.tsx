@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { X } from "lucide-react";
 import type { BuildingDef } from "../../model/types";
 import { batimentsVoulables, COPIES_MAX, type Voulu } from "../../economy/voulus";
 
@@ -19,13 +20,13 @@ export function BatimentsVoulus({ catalog, province, dieu, voulus, onChange }: P
       <select aria-label="Ajouter un bâtiment voulu" value="" style={{ width: "100%" }}
         title="Le plan lui réserve une place avant de poser les maisons, là où il en sert le plus."
         onChange={(e) => onChange([...voulus, { id: e.target.value, copies: 1 }])}>
-        <option value="">+ Ajouter un bâtiment voulu…</option>
+        <option value="">Ajouter un bâtiment…</option>
         {choix.filter((d) => !voulus.some((v) => v.id === d.id)).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
       </select>
       {voulus.map((v) => {
         const d = catalog.find((x) => x.id === v.id);
         return (
-          <div className="ligne-commande" key={v.id} style={{ marginTop: 4 }}>
+          <div className="ligne-commande" key={v.id} style={{ marginTop: 8 }}>
             <span className="nom" title={d?.name}>{d?.name ?? v.id}</span>
             {!d?.unique && (
               <select aria-label={`Combien : ${d?.name ?? v.id}`} style={{ flex: "0 0 auto" }} value={v.copies ?? ""}
@@ -34,7 +35,7 @@ export function BatimentsVoulus({ catalog, province, dieu, voulus, onChange }: P
                 {Array.from({ length: COPIES_MAX }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}
               </select>
             )}
-            <button type="button" title="Retirer" onClick={() => onChange(voulus.filter((x) => x.id !== v.id))}>✕</button>
+            <button type="button" className="icon-btn" title="Retirer" aria-label={`Retirer ${d?.name ?? v.id}`} onClick={() => onChange(voulus.filter((x) => x.id !== v.id))}><X size={16} /></button>
           </div>
         );
       })}

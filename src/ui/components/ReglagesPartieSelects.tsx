@@ -1,3 +1,4 @@
+import { useEffect, useRef, type ReactNode } from "react";
 import type { Difficulty } from "../../economy/workforce";
 import { TECHNOLOGIES, type Technologie } from "../../economy/recherche";
 import type { ZoneMer } from "../../engine/mer";
@@ -24,16 +25,16 @@ function ChoixRecherche({ value, onChange }: { value: string[]; onChange: (r: st
   return (
     <details>
       <summary>Technologies acquises : {value.length} sur {TECHNOLOGIES.length}</summary>
-      <p>
-        <button type="button" onClick={() => onChange(TECHNOLOGIES.map((t) => t.guid))}>Tout recherché</button>{" "}
-        <button type="button" onClick={() => onChange([])}>Rien</button>
-      </p>
-      <div style={{ maxHeight: 260, overflowY: "auto" }}>
+      <div className="btn-row" style={{ marginTop: 10 }}>
+        <button type="button" onClick={() => onChange(TECHNOLOGIES.map((t) => t.guid))}>Tout cocher</button>
+        <button type="button" onClick={() => onChange([])}>Tout décocher</button>
+      </div>
+      <div className="technologies">
         {TECHNOLOGIES.map((t) => (
-          <label key={t.guid} className="check" title={resume(t)} style={{ display: "block" }}>
+          <label key={t.guid} className="checkbox">
             <input type="checkbox" checked={value.includes(t.guid)}
-              onChange={(e) => onChange(e.target.checked ? [...value, t.guid] : value.filter((g) => g !== t.guid))} />{" "}
-            {t.nom} <small>({resume(t)})</small>
+              onChange={(e) => onChange(e.target.checked ? [...value, t.guid] : value.filter((g) => g !== t.guid))} />
+            <span>{t.nom}<span className="muted">{resume(t)}</span></span>
           </label>
         ))}
       </div>
@@ -41,36 +42,69 @@ function ChoixRecherche({ value, onChange }: { value: string[]; onChange: (r: st
   );
 }
 
-/** Les réglages de la partie qui changent un plan d'île : onglets Monde et Planifier. */
-export function ReglagesPartieSelects({ value, onChange }: Props) {
+/**
+ * Réglages de la partie qui changent un plan, repliés en une ligne qui dit leur valeur : on les
+ * règle une fois, puis on les relit. `children` : les réglages propres à l'onglet qui l'affiche.
+ * `flottant` : le panneau ouvert recouvre l'écran, et se ferme d'un clic au dehors.
+ */
+export function ReglagesPartieResume({ value, onChange, flottant, children }: Props & { flottant?: boolean; children?: ReactNode }) {
+  const ref = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    if (!flottant) return;
+    const fermer = (e: Event) => {
+      const d = ref.current;
+      if (!d?.open) return;
+      if (e instanceof KeyboardEvent ? e.key === "Escape" : !d.contains(e.target as Node)) d.open = false;
+    };
+    document.addEventListener("pointerdown", fermer);
+    document.addEventListener("keydown", fermer);
+    return () => { document.removeEventListener("pointerdown", fermer); document.removeEventListener("keydown", fermer); };
+  }, [flottant]);
+  return (
+    <details className="reglages" ref={ref}>
+      <summary title="Réglages de la partie">
+        <span>
+          Partie : consommation <b>{LIBELLES_CRAN[value.consommation].toLowerCase()}</b>, entretien{" "}
+          <b>{LIBELLES_CRAN[value.entretien].toLowerCase()}</b>, <b>{value.recherche.length}</b> technologie{value.recherche.length > 1 ? "s" : ""} sur {TECHNOLOGIES.length}
+        </span>
+      </summary>
+      <div className="reglages-corps">
+        {children}
+        <ReglagesPartieSelects value={value} onChange={onChange} />
+      </div>
+    </details>
+  );
+}
+
+function ReglagesPartieSelects({ value, onChange }: Props) {
   return (
     <>
       <label className="field" title="Réglage de la partie : Faible ×1, Moyen ×1,25, Élevé ×1,5, Très élevé ×1,75 sur les biens consommés par les maisons.">
-        <span>Consommation (partie)</span>
+        <span>Consommation</span>
         <select value={value.consommation} onChange={(e) => onChange({ consommation: e.target.value as CranConsommation })}>
           {CRANS_CONSOMMATION.map((k) => <option key={k} value={k}>{LIBELLES_CRAN[k]}</option>)}
         </select>
       </label>
       <label className="field" title="Réglage de la partie : Faible ×1, Moyen ×1,22, Élevé ×1,4 sur l'argent d'entretien et la main-d'œuvre des bâtiments.">
-        <span>Entretien (partie)</span>
+        <span>Entretien</span>
         <select value={value.entretien} onChange={(e) => onChange({ entretien: e.target.value as Cran })}>
           {CRANS.map((k) => <option key={k} value={k}>{LIBELLES_CRAN[k]}</option>)}
         </select>
       </label>
       <label className="field" title="Réglage de la partie : les ouvriers que donne le comptoir de chaque île.">
-        <span>Ouvriers du comptoir (partie)</span>
+        <span>Ouvriers du comptoir</span>
         <select value={value.ouvriersComptoir} onChange={(e) => onChange({ ouvriersComptoir: e.target.value as Difficulty })}>
           {OUVRIERS_COMPTOIR.map((k) => <option key={k} value={k}>{LIBELLES_OUVRIERS_COMPTOIR[k]}</option>)}
         </select>
       </label>
       <label className="field" title="Jusqu'où l'on bâtit en mer : 14 cases du rivage au départ, 21 avec la technologie « Excellence portuaire », davantage avec « Invocation des abysses ».">
-        <span>Zone maritime (recherche)</span>
+        <span>Zone maritime</span>
         <select value={value.zoneMer} onChange={(e) => onChange({ zoneMer: e.target.value as ZoneMer })}>
           {Object.entries(LIBELLES_ZONE_MER).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
         </select>
       </label>
       <label className="field" title="Technologies « Sanctuaires » (Latium) et « Art de la capitainerie » (Albion) : les bâtiments de production côtiers se posent entièrement sur l'eau, raccordés par une route sur l'eau.">
-        <span>Production sur l'eau (recherche)</span>
+        <span>Production sur l'eau</span>
         <select value={value.surEau} onChange={(e) => onChange({ surEau: e.target.value as SurEau })}>
           {Object.entries(LIBELLES_SUR_EAU).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
         </select>

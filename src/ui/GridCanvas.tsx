@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Maximize, Minus, Plus } from "lucide-react";
 import { footprintCells, gridScale } from "../engine/geometry";
 import { canPlace, computeRadiusCoverage, makeLookup, validateLayout } from "../engine/rules";
 import type { PlacedBuilding } from "../model/types";
-import { drawScene, screenToGrid, type HoverPreview, type View } from "../render/draw";
+import { cadrer, CELL_MIN, drawScene, screenToGrid, type HoverPreview, type View } from "../render/draw";
 import { useStore } from "../state/store";
 
 export function GridCanvas() {
@@ -18,7 +19,6 @@ export function GridCanvas() {
   const showRadius = useStore((s) => s.showRadius);
   const coverageHighlight = useStore((s) => s.coverageHighlight);
 
-  // cell px par défaut adapté à la grille ½-tuile (cellsPerTile=2 → cellules 2× plus petites)
   const [view, setView] = useState<View>({ originX: 20, originY: 20, cell: 11 });
   const [hoverCell, setHoverCell] = useState<{ x: number; y: number } | null>(null);
   const dragging = useRef<null | "pan" | "paint" | "move">(null);
@@ -54,26 +54,39 @@ export function GridCanvas() {
     return { def, x: hoverCell.x, y: hoverCell.y, rot: rotation, valid };
   }, [mode, selectedDefId, hoverCell, rotation, layout, lookup]);
 
-  // Redimensionnement du canvas selon le conteneur.
-  useEffect(() => {
-    const wrap = wrapRef.current;
-    const canvas = canvasRef.current;
-    if (!wrap || !canvas) return;
-    const ro = new ResizeObserver(() => {
-      canvas.width = wrap.clientWidth;
-      canvas.height = wrap.clientHeight;
-      redraw();
-    });
-    ro.observe(wrap);
-    return () => ro.disconnect();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
   const redraw = useCallback(() => {
     const ctx = canvasRef.current?.getContext("2d");
     if (!ctx) return;
     drawScene(ctx, { layout, lookup, view, issues, coverage, showRadius, selectedUid, hover, coverageHighlight });
   }, [layout, lookup, view, issues, coverage, showRadius, selectedUid, hover, coverageHighlight]);
+  const redessiner = useRef(redraw);
+  redessiner.current = redraw;
+
+  const vueEntiere = useCallback(() => {
+    const wrap = wrapRef.current;
+    if (wrap?.clientWidth) setView(cadrer(useStore.getState().layout.grid, wrap.clientWidth, wrap.clientHeight));
+  }, []);
+
+  // Redimensionnement du canvas selon le conteneur.
+  useEffect(() => {
+    const wrap = wrapRef.current;
+    const canvas = canvasRef.current;
+    if (!wrap || !canvas) return;
+    const ajuster = () => {
+      canvas.width = wrap.clientWidth;
+      canvas.height = wrap.clientHeight;
+      redessiner.current();
+    };
+    ajuster();
+    const ro = new ResizeObserver(ajuster);
+    ro.observe(wrap);
+    return () => ro.disconnect();
+  }, []);
+
+  // Ouvrir l'éditeur ou charger une île montre l'île entière : sinon la vue restait sur un coin
+  // de mer, et un plan qu'on venait de placer semblait absent.
+  const { w, h, islandId } = layout.grid;
+  useEffect(vueEntiere, [vueEntiere, w, h, islandId]);
 
   useEffect(() => {
     redraw();
@@ -106,6 +119,11 @@ export function GridCanvas() {
     }
   };
 
+  const saisirVue = (e: React.PointerEvent) => {
+    dragging.current = "pan";
+    panStart.current = { mx: e.clientX, my: e.clientY, ox: view.originX, oy: view.originY };
+  };
+
   const onPointerDown = (e: React.PointerEvent) => {
     canvasRef.current?.setPointerCapture(e.pointerId);
     const { x: gx, y: gy } = eventCell(e);
@@ -113,8 +131,7 @@ export function GridCanvas() {
 
     // Pan : bouton du milieu ou clic droit.
     if (e.button === 1 || e.button === 2) {
-      dragging.current = "pan";
-      panStart.current = { mx: e.clientX, my: e.clientY, ox: view.originX, oy: view.originY };
+      saisirVue(e);
       return;
     }
     if (e.button !== 0) return;
@@ -130,6 +147,7 @@ export function GridCanvas() {
         dragging.current = "move";
         moveUid.current = b.uid;
       }
+      if (!b) saisirVue(e); // glisser le fond déplace la carte
       return;
     }
     // outils de peinture
@@ -162,21 +180,17 @@ export function GridCanvas() {
     moveUid.current = null;
   };
 
+  /** Zoom d'un facteur `k` : le point (mx, my) du canvas reste immobile. */
+  const zoomer = (k: number, mx: number, my: number) =>
+    setView((v) => {
+      const cell = Math.max(CELL_MIN, Math.min(80, v.cell * k));
+      const r = cell / v.cell;
+      return { cell, originX: mx - (mx - v.originX) * r, originY: my - (my - v.originY) * r };
+    });
+  const zoomerAuCentre = (k: number) => zoomer(k, canvasRef.current!.width / 2, canvasRef.current!.height / 2);
   const onWheel = (e: React.WheelEvent) => {
     const rect = canvasRef.current!.getBoundingClientRect();
-    const mx = e.clientX - rect.left;
-    const my = e.clientY - rect.top;
-    setView((v) => {
-      const factor = e.deltaY < 0 ? 1.1 : 1 / 1.1;
-      const cell = Math.max(6, Math.min(80, v.cell * factor));
-      const k = cell / v.cell;
-      // garde le point sous le curseur stable
-      return {
-        cell,
-        originX: mx - (mx - v.originX) * k,
-        originY: my - (my - v.originY) * k,
-      };
-    });
+    zoomer(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - rect.left, e.clientY - rect.top);
   };
 
   return (
@@ -186,11 +200,17 @@ export function GridCanvas() {
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
+        onPointerLeave={() => setHoverCell(null)}
         onWheel={onWheel}
         onContextMenu={(e) => e.preventDefault()}
       />
       <div className="canvas-hint">
-        {hoverCell ? `x:${hoverCell.x} y:${hoverCell.y}` : ""} · molette = zoom · clic droit = déplacer la vue
+        {hoverCell ? `${hoverCell.x}, ${hoverCell.y}` : "Molette : zoom. Glisser le fond : déplacer."}
+      </div>
+      <div className="flottant vue-bar">
+        <button type="button" title="Zoom arrière" aria-label="Zoom arrière" onClick={() => zoomerAuCentre(1 / 1.4)}><Minus size={17} /></button>
+        <button type="button" title="Zoom avant" aria-label="Zoom avant" onClick={() => zoomerAuCentre(1.4)}><Plus size={17} /></button>
+        <button type="button" title="Vue entière" aria-label="Vue entière" onClick={vueEntiere}><Maximize size={16} /></button>
       </div>
     </div>
   );

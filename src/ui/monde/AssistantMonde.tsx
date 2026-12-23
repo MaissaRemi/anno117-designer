@@ -1,8 +1,12 @@
 import { useMemo, useState } from "react";
-import { islandById, islands, regionOfIsland, WORLDS, worldLabel, type Island } from "../../data/islands";
+import { ArrowLeft, ArrowRight, RotateCw, Search, X } from "lucide-react";
+import { islandById, WORLDS, worldLabel, type Island, type WorldRegion } from "../../data/islands";
 import { LIBELLES_PROPRIETE, nouvelleIle, provinceDe, type ConfigurationMonde, type IleDuMonde, type Propriete } from "../../monde/configuration";
 import { fertilitesDeLaProvince, fertilitesLisibles } from "../../monde/fertilites";
 import { Modal } from "../Modal";
+import { Provinces } from "../components/Provinces";
+import { Segments } from "../components/Segments";
+import { ilesParTaille, nomIle, TAILLES } from "../nom-ile";
 import { IslandThumb } from "../components/IslandThumb";
 
 /**
@@ -15,11 +19,7 @@ import { IslandThumb } from "../components/IslandThumb";
 export type EtapeAssistant = 0 | 1 | 2;
 const ETAPES = ["Nom", "Îles et fertilités", "Propriété"] as const;
 
-const TAILLES = [
-  { id: "small", label: "Petites" }, { id: "medium", label: "Moyennes" }, { id: "large", label: "Grandes" },
-  { id: "extralarge", label: "Très grandes" }, { id: "continental", label: "Continentales" },
-] as const;
-const tailleDe = (id: string) => TAILLES.find((t) => id.includes(`_${t.id}`))?.id ?? "autre";
+const PROPRIETES = (Object.keys(LIBELLES_PROPRIETE) as Propriete[]).map((id) => ({ id, label: LIBELLES_PROPRIETE[id] }));
 
 interface Props {
   initiale: ConfigurationMonde;
@@ -49,7 +49,7 @@ export function AssistantMonde({ initiale, nouvelle, etape: etapeInitiale = 0, o
 
   return (
     <Modal className="monde" onClose={fermer}>
-      <div className="monde-tete">
+      <div className="modal-tete">
         <h3>{nouvelle && !enregistree ? "Nouvelle planification" : c.nom}</h3>
         <ol className="monde-etapes">
           {ETAPES.map((t, k) => (
@@ -78,9 +78,9 @@ export function AssistantMonde({ initiale, nouvelle, etape: etapeInitiale = 0, o
 
       <div className="modal-actions">
         <button type="button" onClick={fermer}>Fermer</button>
-        {etape > 0 && <button type="button" onClick={() => aller((etape - 1) as EtapeAssistant)}>← Précédent</button>}
+        {etape > 0 && <button type="button" onClick={() => aller((etape - 1) as EtapeAssistant)}><ArrowLeft size={16} aria-hidden />Précédent</button>}
         {etape < 2
-          ? <button type="button" className="primary" disabled={!nomValide || (etape === 1 && !c.iles.length)} onClick={() => aller((etape + 1) as EtapeAssistant)}>Suivant →</button>
+          ? <button type="button" className="primary" disabled={!nomValide || (etape === 1 && !c.iles.length)} onClick={() => aller((etape + 1) as EtapeAssistant)}>Suivant<ArrowRight size={16} aria-hidden /></button>
           : <button type="button" className="primary" onClick={fermer}>Terminer</button>}
       </div>
     </Modal>
@@ -94,7 +94,7 @@ function EtapeIles({ c, maj, majIle }: {
   maj: (f: (c: ConfigurationMonde) => ConfigurationMonde) => void;
   majIle: (cle: string, f: (i: IleDuMonde) => IleDuMonde) => void;
 }) {
-  const [province, setProvince] = useState<string>("Roman");
+  const [province, setProvince] = useState<WorldRegion>("Roman");
   const [taille, setTaille] = useState<string>("");
   const [recherche, setRecherche] = useState("");
   const [rotation, setRotation] = useState(0);
@@ -102,9 +102,8 @@ function EtapeIles({ c, maj, majIle }: {
 
   const catalogue = useMemo(() => {
     const q = recherche.trim().toLowerCase();
-    return islands.filter((i) => regionOfIsland(i.id) === province
-      && (!taille || tailleDe(i.id) === taille)
-      && (!q || i.name.toLowerCase().includes(q) || i.id.includes(q)));
+    return ilesParTaille(province).filter((g) => !taille || g.id === taille).flatMap((g) => g.iles)
+      .filter((i) => !q || nomIle(i.id).toLowerCase().includes(q));
   }, [province, taille, recherche]);
   const nombre = (id: string) => c.iles.filter((i) => i.ileId === id).length;
 
@@ -123,26 +122,25 @@ function EtapeIles({ c, maj, majIle }: {
     <div className="monde-colonnes">
       <section className="monde-catalogue">
         <div className="monde-filtres">
-          <div className="world-switch" role="group" aria-label="Province">
-            {WORLDS.map((w) => (
-              <button key={w.region} type="button" className={province === w.region ? "active" : ""} onClick={() => setProvince(w.region)}>{w.label}</button>
-            ))}
-          </div>
+          <Provinces value={province} onChange={setProvince} />
           <select value={taille} onChange={(e) => setTaille(e.target.value)} aria-label="Taille">
             <option value="">Toutes les tailles</option>
             {TAILLES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
           </select>
-          <input type="search" placeholder="Chercher par nom…" value={recherche} onChange={(e) => setRecherche(e.target.value)} />
+          <span className="avec-icone">
+            <Search size={16} aria-hidden />
+            <input type="search" placeholder="Chercher par nom" aria-label="Chercher une île par nom" value={recherche} onChange={(e) => setRecherche(e.target.value)} />
+          </span>
           <button type="button" title="Tourner les vignettes d'un quart de tour : une île peut apparaître tournée sur la carte"
-            onClick={() => setRotation((r) => (r + 90) % 360)}>⟳ {rotation}°</button>
+            onClick={() => setRotation((r) => (r + 90) % 360)}><RotateCw size={16} aria-hidden />{rotation}°</button>
         </div>
         <p className="muted">Clique sur les îles que tu vois sur ta carte. Vert : terre constructible ; brun : relief ; bleu : rivière.</p>
         <div className="island-grid monde-grille">
           {catalogue.map((isl) => (
             <button key={isl.id} type="button" className={`island-card${nombre(isl.id) ? " choisie" : ""}`} onClick={() => ajouter(isl)} title={isl.id}>
               <IslandThumb island={isl} size={112} rotation={rotation} />
-              <span className="island-name">{isl.name.replace(/ \((Roman|Celtic)\)$/, "")}</span>
-              <span className="muted">{isl.size.w}×{isl.size.h}{nombre(isl.id) ? ` · ×${nombre(isl.id)}` : ""}</span>
+              <span className="island-name">{nomIle(isl.id)}</span>
+              <span className="muted">{isl.size.w} × {isl.size.h}{nombre(isl.id) ? `, ×${nombre(isl.id)}` : ""}</span>
             </button>
           ))}
           {!catalogue.length && <p className="muted">Aucune île ne correspond.</p>}
@@ -157,15 +155,15 @@ function EtapeIles({ c, maj, majIle }: {
           if (!liste.length) return null;
           return (
             <div key={w.region}>
-              <div className="muted monde-province">{w.label} · {liste.length}</div>
+              <div className="muted monde-province">{w.label}, {liste.length}</div>
               {liste.map((i) => (
                 <div key={i.cle} className={`monde-ligne${i.cle === choisie ? " active" : ""}`} onClick={() => setChoisie(i.cle)}>
                   <IslandThumb island={islandById(i.ileId)!} size={40} />
                   <div className="monde-ligne-texte">
-                    <b>{nomCourt(i.ileId)}</b>
+                    <b>{nomIle(i.ileId)}</b>
                     <span className="muted">{resumeFertilites(i)}</span>
                   </div>
-                  <button type="button" className="btn-ghost" title="Retirer" onClick={(e) => { e.stopPropagation(); retirer(i.cle); }}>✕</button>
+                  <button type="button" className="icon-btn" title="Retirer" aria-label={`Retirer ${nomIle(i.ileId)}`} onClick={(e) => { e.stopPropagation(); retirer(i.cle); }}><X size={16} /></button>
                 </div>
               ))}
             </div>
@@ -177,9 +175,8 @@ function EtapeIles({ c, maj, majIle }: {
   );
 }
 
-const nomCourt = (ileId: string) => (islandById(ileId)?.name ?? ileId).replace(/ \((Roman|Celtic)\)$/, "");
 const resumeFertilites = (i: IleDuMonde) =>
-  i.fertilites === null ? "fertilités inconnues" : i.fertilites.length ? `${i.fertilites.length} fertilité(s)` : "aucune fertilité cochée";
+  i.fertilites === null ? "fertilités inconnues" : i.fertilites.length ? `${i.fertilites.length} fertilité${i.fertilites.length > 1 ? "s" : ""}` : "aucune fertilité cochée";
 
 function FicheIle({ ile, majIle }: { ile: IleDuMonde; majIle: (cle: string, f: (i: IleDuMonde) => IleDuMonde) => void }) {
   const groupes = useMemo(() => fertilitesDeLaProvince(provinceDe(ile)), [ile]);
@@ -191,7 +188,7 @@ function FicheIle({ ile, majIle }: { ile: IleDuMonde; majIle: (cle: string, f: (
     <div className="monde-fiche">
       <label>
         Nom dans la partie <span className="muted">(facultatif)</span>
-        <input value={ile.libelle ?? ""} placeholder={nomCourt(ile.ileId)}
+        <input value={ile.libelle ?? ""} placeholder={nomIle(ile.ileId)}
           onChange={(e) => majIle(ile.cle, (i) => ({ ...i, libelle: e.target.value || undefined }))} />
       </label>
       <label className="checkbox">
@@ -202,7 +199,7 @@ function FicheIle({ ile, majIle }: { ile: IleDuMonde; majIle: (cle: string, f: (
       {ile.fertilites !== null && groupes.map((g) => (
         <div key={g.categorie} className="monde-fertilites">
           <span className="muted">{g.libelle}</span>
-          <div>
+          <div className="puces">
             {g.fertilites.map((f) => (
               <button key={f.guid} type="button" className={`chip-bouton${ile.fertilites?.includes(f.guid) ? " active" : ""}`}
                 onClick={() => basculer(f.guid)}>{f.nom.replace(/^Fertilité \((.*)\)$/, "$1")}</button>
@@ -233,15 +230,10 @@ function EtapePropriete({ c, majIle }: { c: ConfigurationMonde; majIle: (cle: st
               <div key={i.cle} className="monde-ligne">
                 <IslandThumb island={islandById(i.ileId)!} size={40} />
                 <div className="monde-ligne-texte">
-                  <b>{i.libelle ?? nomCourt(i.ileId)}</b>
-                  <span className="muted">{i.libelle ? `${nomCourt(i.ileId)} · ` : ""}{fertilitesLisibles(i)}</span>
+                  <b>{i.libelle ?? nomIle(i.ileId)}</b>
+                  <span className="muted">{i.libelle ? `${nomIle(i.ileId)}, ` : ""}{fertilitesLisibles(i)}</span>
                 </div>
-                <div className="world-switch" role="group" aria-label="Propriété">
-                  {(Object.keys(LIBELLES_PROPRIETE) as Propriete[]).map((p) => (
-                    <button key={p} type="button" className={i.propriete === p ? "active" : ""}
-                      onClick={() => majIle(i.cle, (x) => ({ ...x, propriete: p }))}>{LIBELLES_PROPRIETE[p]}</button>
-                  ))}
-                </div>
+                <Segments label="Propriété" options={PROPRIETES} value={i.propriete} onChange={(p) => majIle(i.cle, (x) => ({ ...x, propriete: p }))} />
               </div>
             ))}
           </div>

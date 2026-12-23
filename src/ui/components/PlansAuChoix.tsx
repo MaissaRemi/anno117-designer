@@ -34,14 +34,11 @@ export function PlansAuChoix({ plans, choix, onChoix }: Props) {
         return (
           <button key={i} type="button" role="radio" aria-checked={i === choix}
             className={i === choix ? "active" : undefined} onClick={() => onChoix(i)}>
-            <span className="titre">
-              {i === 0 ? "Recommandé" : p.repere ? "Trame diagonale (expérimental)" : `Plan ${i + 1}`}
-            </span>
-            <span className="sub">{atouts.length ? atouts.join(" · ") : "—"}</span>
-            <span>{p.residents.toLocaleString("fr")} habitants</span>
-            <span className="sub">
-              {p.fullyCovered}/{p.houses} au palier · {bilan(p)} · {p.money.net >= 0 ? "+" : ""}{p.money.net.toLocaleString("fr")}/min
-            </span>
+            <b>{i === 0 ? "Recommandé" : p.repere ? "Trame diagonale (expérimental)" : `Plan ${i + 1}`}</b>
+            {atouts.length > 0 && <span className="sub">{atouts.join(", ")}</span>}
+            <strong>{p.residents.toLocaleString("fr")} habitants</strong>
+            <span className="sub">{p.fullyCovered} maisons au palier sur {p.houses}</span>
+            <span className="sub">{p.money.net >= 0 ? "+" : ""}{p.money.net.toLocaleString("fr")} argent/min, {bilan(p)}</span>
           </button>
         );
       })}

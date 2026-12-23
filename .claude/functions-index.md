@@ -60,7 +60,7 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `MainOeuvre` (interface, L23) [0]
 - `mainOeuvrePosee` (function, L31) [1] : La main-d'œuvre du plan POSÉ, par palier : ce que réclament les bâtiments posés, ce qu'offrent les maisons posées et le…
 - `ObjectifPose` (interface, L58) [0] : Un bien de l'objectif, et le débit que le plan POSÉ en tire.
-- `Argent` (interface, L63) [11]
+- `Argent` (interface, L63) [12]
 - `PlanCommande` (interface, L65) [2]
 - `compterEmplacements` (function, L89) [0] : Emplacements de terrain de l'île, par type.
 - `tenue` (const, L96) [9] : Part de l'objectif posée, sur le bien le moins bien tenu.
@@ -90,14 +90,14 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `casesCoupees` (function, L11) [1]
 - `buildIslandGrid` (function, L22) [35] : Construit la grille VIVANTE ½-tuile (cellsPerTile=2) d'une île à partir de son id.
 ### `src/data/islands.ts` — Décode le masque RLE en tableau de booléens (longueur w*h).
-- `Island` (interface, L3) [2]
-- `islands` (const, L12) [36]
+- `Island` (interface, L3) [3]
+- `islands` (const, L12) [39]
 - `decodeMask` (function, L15) [4]
-- `islandById` (function, L28) [10]
+- `islandById` (function, L28) [12]
 - `WORLDS` (const, L37) [4] : MONDES du jeu.
-- `WorldRegion` (type, L41) [2]
-- `worldLabel` (const, L44) [4] : Libellé du monde correspondant à une région (« Latium » / « Albion »).
-- `regionOfIsland` (function, L53) [20] : Région d'une île, lue dans les données extraites — et non devinée à partir de son identifiant.
+- `WorldRegion` (type, L41) [5]
+- `worldLabel` (const, L44) [5] : Libellé du monde correspondant à une région (« Latium » / « Albion »).
+- `regionOfIsland` (function, L53) [21] : Région d'une île, lue dans les données extraites — et non devinée à partir de son identifiant.
 - `upscale2x` (function, L65) [5] : Suréchantillonne un masque booléen ×2 (chaque tuile → bloc 2×2, plus proche voisin) : conversion tuile → ½-tuile pour l…
 ### `src/data/seed.ts` — Catalogue par défaut : données réelles extraites des fichiers d'Anno 117 (tailles, routes, rayons, champs, production, noms FR, icônes).
 - `seedCatalog` (function, L12) [4]
@@ -149,14 +149,14 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 ### `src/economy/economy.ts`
 - `TierGood` (interface, L4) [0]
 - `TierService` (interface, L16) [0]
-- `Tier` (interface, L26) [12]
+- `Tier` (interface, L26) [11]
 - `BProd` (interface, L54) [1]
 - `ResolvedEffect` (interface, L75) [0] : Un effet, tel que résolu depuis les assets du jeu.
 - `Patron` (interface, L133) [6] : DIVINITÉ TUTÉLAIRE — une par île, choisie par le joueur.
 - `BuildingEffect` (interface, L151) [1]
 - `CityStatusStep` (interface, L184) [0] : PALIER DE RANG DE CITÉ (`EconomyFeature7/CityStatusFeature`).
 - `chainFertilities` (function, L237) [3] : Fertilités/gisements requis par la chaîne de production d'un bien (récursif).
-- `economy` (const, L254) [89]
+- `economy` (const, L254) [90]
 - `COMBUSTIBLE` (const, L258) [4] : Le combustible des ateliers : du charbon.
 - `combustibleDe` (const, L263) [4] : Charbon brûlé par minute par UN atelier.
 - `intrantsDe` (const, L266) [2] : Biens qu'un atelier consomme, combustible compris.
@@ -165,12 +165,12 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `tierByGuid` (const, L274) [13]
 - `residentialChain` (function, L293) [5] : Chaîne résidentielle menant au tier-cible : ses ANCÊTRES dans le graphe de montée, du plus bas à la cible.
 - `residentialChainExtended` (function, L327) [8] : CHAÎNE ÉTENDUE — la chaîne résidentielle, plus les LIGNÉES PARALLÈLES du même monde.
-- `goodName` (const, L343) [13]
+- `goodName` (const, L343) [14]
 - `priceOf` (const, L347) [6] : Valeur marchande de référence d'un bien (BasePrice), 0 si inconnu.
 - `effectOf` (const, L351) [1] : Effet de zone d'un bâtiment, ou undefined s'il n'en porte pas.
 - `effetsDeZone` (const, L355) [5] : Tous les effets de zone d'un bâtiment, ceux de la recherche compris.
 - `cityStatusAttrs` (function, L364) [6] : Malus/bonus de RANG DE CITÉ pour une population donnée, appliqués à chaque résidence.
-- `worldOf` (const, L379) [23] : MONDE d'une culture de population.
+- `worldOf` (const, L379) [24] : MONDE d'une culture de population.
 - `cityStatusLadder` (function, L386) [2] : Échelle des rangs de cité telle que la subit une CULTURE donnée : les seuils de population viennent du MONDE (40 rangs…
 - `regionOf` (const, L395) [2] : Région d'un bâtiment ("Roman"/"Celtic"/undefined).
 - `pickProducer` (function, L402) [9] : Producteur d'un bien.
@@ -341,7 +341,7 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `estEntrepot` (const, L19) [3] : Un entrepôt, de l'un ou l'autre monde.
 - `pickWarehouseDef` (function, L21) [4]
 ### `src/model/factories.ts` — Identifiant unique court (suffisant côté client).
-- `uid` (function, L5) [53]
+- `uid` (function, L5) [54]
 - `makeGrid` (function, L10) [10]
 - `emptyLayout` (function, L19) [4] : Layout vide pour l'éditeur : grille ½-tuile (cellsPerTile=2) afin que la construction 45° soit possible d'emblée (cf.
 - `resizeGridShape` (function, L28) [2] : Redimensionne une grille en PRÉSERVANT le terrain : re-clippe les masques par-case (usable/water/rivers) et filtre les…
@@ -394,11 +394,11 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `ConseilPrincipale` (interface, L438) [1]
 - `conseillerPrincipales` (function, L461) [2] : CONSEILLER L'ÎLE PRINCIPALE (exigence E5)
 - `calculerMonde` (function, L481) [3]
-- `nomIle` (const, L820) [0] : Nom lisible d'une île de la configuration.
-- `nomPalier` (const, L821) [0]
+- `nomIle` (const, L820) [7] : Nom lisible d'une île de la configuration.
+- `nomPalier` (const, L821) [1]
 ### `src/monde/configuration.ts` — CONFIGURATION D'UN MONDE
 - `Propriete` (type, L25) [2] : À qui est l'île.
-- `PROPRIETES` (const, L26) [0]
+- `PROPRIETES` (const, L26) [1]
 - `LIBELLES_PROPRIETE` (const, L27) [2]
 - `RoleIle` (type, L32) [0] : Rôle voulu par le joueur ; « auto » laisse le moteur décider (production, pour une île à lui).
 - `ROLES` (const, L33) [3]
@@ -479,9 +479,9 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `enfant` (const, L104) [1]
 - `enfants` (const, L105) [3]
 - `chemin` (const, L106) [23]
-- `attribut` (const, L108) [15]
+- `attribut` (const, L108) [17]
 - `attributs` (const, L109) [23]
-- `entier` (function, L112) [23] : Un entier little-endian signé, de la taille de la donnée (1, 2, 4 ou 8 octets).
+- `entier` (function, L112) [24] : Un entier little-endian signé, de la taille de la donnée (1, 2, 4 ou 8 octets).
 - `entier64Texte` (function, L125) [1] : Un entier 64 bits signé, en texte (il ne tient pas dans un nombre JavaScript).
 - `entiers32` (function, L131) [2] : Une suite d'entiers 32 bits little-endian.
 - `texteUtf16` (const, L139) [1]
@@ -573,7 +573,7 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `triangle` (const, L20) [2] : Indice du triangle `t` de la case droite (x, y).
 - `trianglesDuCoin` (function, L23) [3] : Les 8 triangles d'une case diagonale centrée sur le coin (X, Y) de la grille droite.
 - `trianglesDeCase` (const, L37) [1] : Les 4 triangles d'une case droite.
-- `Occupation` (interface, L41) [0] : Ce qui occupe un triangle : -1 libre, sinon l'indice de l'objet (bâtiment ou route).
+- `Occupation` (interface, L41) [1] : Ce qui occupe un triangle : -1 libre, sinon l'indice de l'objet (bâtiment ou route).
 - `occupation` (function, L56) [12] : Projette un plan sur le maillage.
 ### `src/optimizer/planLattice.ts`
 - `LatticeOpts` (interface, L21) [0]
@@ -683,7 +683,7 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `eco` (const, L33) [3]
 - `ratePerMin` (const, L36) [6] : Débit d'un bâtiment pour un bien, en unités par minute.
 - `pickProducer` (function, L43) [9] : Producteur d'un bien, en préférant la région demandée.
-- `goodName` (const, L49) [13]
+- `goodName` (const, L49) [14]
 - `isProducer` (const, L59) [2] : Le bâtiment produit-il réellement quelque chose ?
 ### `src/prodlayout/complete.ts` — COMPLÉTER LE PANIER — un geste explicite, jamais un effet de bord.
 - `completeBasket` (function, L27) [3]
@@ -727,7 +727,7 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `at` (const, L39) [12] : Contenu d'une case, ou -1 hors limites.
 - `setAt` (const, L42) [5]
 - `fits` (function, L47) [5] : Le rectangle tient-il entièrement dans la boîte, sur des cases libres ?
-- `fill` (function, L55) [46]
+- `fill` (function, L55) [47]
 - `count` (function, L60) [40] : Nombre de cases portant une valeur donnée.
 - `usableArea` (const, L67) [1] : Surface réellement disponible — le dénominateur honnête de l'efficacité.
 ### `src/prodlayout/pack.ts` — LE PLACEUR — glouton, à ordre total, sans une once d'aléa.
@@ -764,7 +764,9 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `DrawOpts` (interface, L19) [0]
 - `gridToScreen` (const, L31) [0]
 - `screenToGrid` (function, L51) [1]
-- `drawScene` (function, L58) [2]
+- `cadrer` (function, L59) [2] : Vue qui montre toute l'île : on cadre la terre, pas la mer qui l'entoure.
+- `CELL_MIN` (const, L76) [1] : Zoom le plus lointain : la carte continentale (1536 cases) y tient dans une fenêtre étroite.
+- `drawScene` (function, L109) [2]
 ### `src/render/exportImage.ts` — View qui fait tenir TOUTE la grille (w×h cases) dans `maxPx`, marge incluse — indépendant du zoom/pan courant de l'éditeur.
 - `fitView` (function, L9) [1]
 - `renderFullCanvas` (function, L27) [1] : Rend la disposition ENTIÈRE sur un canvas hors-écran (toute l'île, pas le viewport visible).
@@ -781,65 +783,79 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 ### `src/ui/BuildingIcon.tsx` — Chemin relatif de l'icône (ex: "icons/xxx.png"), absent si non extraite.
 - `BuildingIcon` (function, L22) [3] : Icône d'un bâtiment, avec repli automatique sur une pastille de sa couleur.
 ### `src/ui/Catalog.tsx`
-- `Catalog` (function, L9) [10]
+- `Catalog` (function, L12) [10]
 ### `src/ui/CatalogEditor.tsx`
 - `CatalogEditor` (function, L14) [1]
 ### `src/ui/CommandePlanner.tsx` — ONGLET COMMANDE — le joueur commande, le moteur dispose.
-- `CommandePlanner` (function, L39) [1]
+- `CommandePlanner` (function, L43) [1]
 ### `src/ui/CoveragePanel.tsx`
 - `CoveragePanel` (function, L19) [1] : Diagnostic de couverture des services publics : rapport par service (% de résidences servies) et surlignage des maisons…
-### `src/ui/EditorView.tsx` — Vue ÉDITEUR : catalogue · canvas (avec palette flottante + toggles diagnostics) · panneau droit qui montre l'inspecteur ou un diagnostic (couverture…
-- `EditorView` (function, L11) [1]
+### `src/ui/EditorView.tsx` — Vue ÉDITEUR : catalogue, carte (outils et diagnostics flottants), et un panneau droit qui n'apparaît que s'il a quelque chose à dire : bâtiment sélec…
+- `EditorView` (function, L12) [1]
 ### `src/ui/FormesView.tsx`
-- `FormesView` (function, L23) [1] : FORMES — un outil à part : les agencements les plus compacts d'une chaîne ou d'un groupe de maisons, sans île ni plan.
+- `FormesView` (function, L25) [1] : FORMES — un outil à part : les agencements les plus compacts d'une chaîne ou d'un groupe de maisons, sans île ni plan.
 ### `src/ui/GridCanvas.tsx`
-- `GridCanvas` (function, L8) [2]
+- `GridCanvas` (function, L9) [2]
 ### `src/ui/IslandPicker.tsx`
-- `IslandPicker` (function, L11) [2]
+- `IslandPicker` (function, L13) [2]
 ### `src/ui/IslandPlanner.tsx`
-- `IslandPlanner` (function, L42) [2]
+- `IslandPlanner` (function, L39) [2]
 ### `src/ui/Modal.tsx` — Coquille de modale partagée : backdrop, stop-propagation, fermeture au clic backdrop, Escape, rôle/aria-modal et focus à l'ouverture.
-- `Modal` (function, L15) [6]
+- `Modal` (function, L15) [4]
 ### `src/ui/MondeView.tsx` — ONGLET MONDE — la planification globale d'une partie.
-- `MondeView` (function, L48) [1]
+- `MondeView` (function, L52) [1]
 ### `src/ui/PlanifierView.tsx`
 - `PlanifierView` (function, L23) [1] : Écran Planifier : un seul point d'entrée pour planifier une île, avec trois façons de le faire (commande à la main, rem…
 ### `src/ui/ProductionPlanner.tsx` — ÎLE DE PRODUCTION — le joueur demande des biens et un débit, le moteur de la commande pose.
-- `ProductionPlanner` (function, L36) [1]
+- `ProductionPlanner` (function, L40) [1]
 ### `src/ui/RoadAudit.tsx` — Audit des données : liste tous les bâtiments marqués SANS route (`needsRoad === false`).
-- `RoadAudit` (function, L18) [1]
+- `RoadAudit` (function, L17) [1]
 ### `src/ui/SidePanel.tsx`
-- `SidePanel` (function, L5) [1]
+- `SidePanel` (function, L8) [1]
 ### `src/ui/ToolPalette.tsx`
-- `ToolPalette` (function, L20) [1] : Palette d'outils flottante (verticale) sur le canvas — remplace la barre horizontale.
+- `ToolPalette` (function, L21) [1] : Palette d'outils flottante (verticale) sur le canvas — remplace la barre horizontale.
 ### `src/ui/TopBar.tsx`
-- `TopBar` (function, L12) [1]
+- `TopBar` (function, L16) [1]
 
 ## src/ui/components
 
+### `src/ui/components/Attributs.tsx`
+- `Attributs` (function, L23) [6] : Attributs de la ville, un par case ; en rouge, ceux qui sont en déficit.
 ### `src/ui/components/BatimentsVoulus.tsx` — Bâtiments que le joueur ajoute à la ville, en plus de ceux que le plan pose de lui-même.
-- `BatimentsVoulus` (function, L14) [3]
+- `BatimentsVoulus` (function, L15) [3]
+### `src/ui/components/Biens.tsx` — Biens et débits par minute, en colonnes.
+- `BienAffiche` (interface, L3) [0]
+- `Biens` (function, L6) [10]
+- `BiensEnLigne` (function, L21) [1] : Les mêmes, au fil du texte : dans une carte où ils ne sont qu'une ligne parmi d'autres.
+### `src/ui/components/Chiffres.tsx` — Les chiffres qui jugent un plan, le plus important d'abord : il s'affiche en plus grand.
+- `Chiffre` (interface, L3) [0]
+- `Chiffres` (function, L6) [5]
 ### `src/ui/components/ChipMultiSelect.tsx` — Multiselect à chips : puces des sélectionnés (× pour retirer) + recherche + liste d'ajout.
-- `ChipMultiSelect` (function, L13) [1]
+- `ChipMultiSelect` (function, L14) [1]
 ### `src/ui/components/DieuSelect.tsx` — Dévotion : celle qu'atteindra l'île (sa Foi), ou un palier imposé.
 - `ChoixDevotion` (type, L4) [4]
 - `DieuSelect` (function, L23) [4] : Choix du dieu tutélaire et de sa dévotion.
+### `src/ui/components/EtatVide.tsx` — Ce qu'un volet montre quand il n'a rien à montrer : où l'on en est et quoi faire.
+- `EtatVide` (function, L7) [5]
 ### `src/ui/components/FormeSvg.tsx`
 - `FormeSvg` (function, L22) [1] : Une forme dessinée case par case, pour la recopier en jeu : la grille se compte, la sortie est fléchée.
 ### `src/ui/components/IslandThumb.tsx` — VIGNETTE D'UNE ÎLE, pour la reconnaître d'un coup d'œil : terre constructible, relief, rivières et bande d'eau côtière, d'après les zones du jeu (`te…
-- `IslandThumb` (function, L32) [3]
+- `IslandThumb` (function, L32) [5]
 ### `src/ui/components/PlanPreview.tsx` — Carte de prévisualisation d'un plan — colorée par PALIER ATTEINT, navigable, et capable de montrer la portée réelle d'un service au survol.
-- `PlanPreviewProps` (interface, L25) [0]
-- `PlanPreview` (function, L81) [4]
-- `PlanPreviewLegend` (function, L327) [1] : Légende : une pastille par palier présent + les repères de lecture.
+- `PlanPreviewProps` (interface, L26) [0]
+- `PlanPreview` (function, L91) [4]
 ### `src/ui/components/PlansAuChoix.tsx`
 - `PlansAuChoix` (function, L28) [1] : PLANS AU CHOIX : une carte par plan proposé, le recommandé d'abord.
+### `src/ui/components/Provinces.tsx` — Latium ou Albion : ni les mêmes bâtiments, ni les mêmes paliers, ni les mêmes îles.
+- `Provinces` (function, L7) [4]
 ### `src/ui/components/ReglagesPartieSelects.tsx`
-- `ReglagesPartieSelects` (function, L45) [2] : Les réglages de la partie qui changent un plan d'île : onglets Monde et Planifier.
+- `ReglagesPartieResume` (function, L50) [2] : Réglages de la partie qui changent un plan, repliés en une ligne qui dit leur valeur : on les règle une fois, puis on l…
 ### `src/ui/components/RoadTypeSelect.tsx` — Choix du type de route d'un plan.
 - `RoadTypeSelect` (function, L12) [6]
-### `src/ui/components/RunPanel.tsx` — Bandeau d'action partagé : boutons + barre de progression + message d'erreur.
-- `RunPanel` (function, L17) [4]
+### `src/ui/components/RunPanel.tsx` — Un résultat est affiché : relancer n'est plus l'action principale, le bouton s'efface.
+- `RunPanel` (function, L13) [4] : Bandeau d'action en bas des réglages, toujours visible : lancer, suivre, lire l'erreur.
+### `src/ui/components/Segments.tsx` — Un choix parmi quelques-uns, tous visibles : province, propriétaire d'une île.
+- `Segments` (function, L9) [2]
 ### `src/ui/components/chipFilter.ts` — Filtre pur : options dont le label matche `query` (insensible casse/accents), hors déjà sélectionnés.
 - `Opt` (interface, L1) [1]
 - `filterOptions` (function, L6) [2]
@@ -847,13 +863,20 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 ## src/ui/monde
 
 ### `src/ui/monde/AssistantMonde.tsx`
-- `EtapeAssistant` (type, L15) [1] : ASSISTANT D'UNE CONFIGURATION DE MONDE — une grande fenêtre au premier plan, en trois étapes : le nom, les îles de la c…
+- `EtapeAssistant` (type, L19) [1] : ASSISTANT D'UNE CONFIGURATION DE MONDE — une grande fenêtre au premier plan, en trois étapes : le nom, les îles de la c…
 - `AssistantMonde` (function, L33) [1]
 ### `src/ui/monde/ResultatMondeVue.tsx`
-- `ResultatMondeVue` (function, L34) [1]
+- `VueResultat` (type, L24) [1] : LE RÉSULTAT D'UN CALCUL DE MONDE : le bilan toujours visible, puis une vue à la fois.
+- `BilanMonde` (function, L42) [1]
+- `ResultatMondeVue` (function, L60) [1]
 
 ## src/ui
 
+### `src/ui/nom-ile.ts` — Tailles d'île du jeu, de la plus petite à la plus grande ; l'identifiant de l'île les porte.
+- `TAILLES` (const, L4) [2]
+- `tailleDe` (const, L9) [0]
+- `nomIle` (function, L12) [7] : « Moyenne 01 », « Continentale 01 (DLC) » : sans la province, que l'écran affiche déjà.
+- `ilesParTaille` (function, L19) [3] : Îles d'une province, rangées par taille puis par nom ; celles du DLC après les autres.
 ### `src/ui/requete-remplir.ts`
 - `NeedMode` (type, L11) [1] : Choix des services : recette cherchée pour les habitants, pour les maisons, ou tous les services.
 - `ChoixRemplir` (interface, L14) [1] : Ce que le joueur a réglé dans « Remplir l'île » ; pourcentages de 0 à 100.
@@ -863,5 +886,5 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 
 ### `src/ui/shell/AppShell.tsx`
 - `AppShell` (function, L13) [1] : Coquille de l'application : nav latérale + barre du haut + contenu du mode courant.
-### `src/ui/shell/NavRail.tsx` — Barre de navigation latérale : modes de l'application + bascule de MONDE.
+### `src/ui/shell/NavRail.tsx` — Barre de navigation : les modes de l'application.
 - `NavRail` (function, L12) [1]

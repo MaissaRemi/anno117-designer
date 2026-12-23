@@ -1,37 +1,24 @@
-interface Action {
-  label: string;
-  primary?: boolean;
-  onClick: () => void;
-  disabled?: boolean;
-}
-
 interface Props {
   running: boolean;
   progress?: { step: number; total: number } | null;
   error?: string | null;
-  actions: Action[];
+  label: string;
+  /** Un résultat est affiché : relancer n'est plus l'action principale, le bouton s'efface. */
+  fait?: boolean;
+  disabled?: boolean;
+  onRun: () => void;
 }
 
-/** Bandeau d'action partagé : boutons + barre de progression + message d'erreur.
- *  Feedback de calcul UNIFIÉ pour Plan d'île et Multi-îles. */
-export function RunPanel({ running, progress, error, actions }: Props) {
+/** Bandeau d'action en bas des réglages, toujours visible : lancer, suivre, lire l'erreur. */
+export function RunPanel({ running, progress, error, label, fait, disabled, onRun }: Props) {
   const pct = progress ? Math.round((progress.step / Math.max(1, progress.total)) * 100) : 40;
   return (
     <div className="run-panel">
-      <div className="run-actions">
-        {actions.map((a) => (
-          <button key={a.label} className={a.primary ? "primary" : ""} onClick={a.onClick} disabled={running || a.disabled}>
-            {a.label}
-          </button>
-        ))}
-      </div>
-      {running && (
-        <>
-          <div className="run-progress"><div style={{ width: `${pct}%` }} /></div>
-          <div className="run-msg">Calcul en cours…{progress ? ` (${progress.step}/${progress.total})` : ""}</div>
-        </>
-      )}
-      {error && !running && <div className="warn">⚠ {error}</div>}
+      {running && <div className="run-progress"><div style={{ width: `${pct}%` }} /></div>}
+      {error && !running && <div className="warn" role="alert">{error}</div>}
+      <button type="button" className={fait && !running ? "" : "primary"} onClick={onRun} disabled={running || disabled}>
+        {running ? `Calcul en cours${progress ? `, étape ${progress.step} sur ${progress.total}` : "…"}` : label}
+      </button>
     </div>
   );
 }

@@ -1,3 +1,6 @@
+import { CircleCheck, Lock, LockOpen, RotateCw, Trash2, TriangleAlert, Wheat, X } from "lucide-react";
+import { goodName } from "../economy/economy";
+import { worldLabel } from "../data/islands";
 import { makeLookup, validateFields, validateLayout } from "../engine/rules";
 import { useStore } from "../state/store";
 import { BuildingIcon } from "./BuildingIcon";
@@ -11,19 +14,13 @@ export function SidePanel() {
   const toggleLock = useStore((s) => s.toggleLock);
   const setMode = useStore((s) => s.setMode);
   const setFieldOwner = useStore((s) => s.setFieldOwner);
+  const setSelectedUid = useStore((s) => s.setSelectedUid);
 
   const b = layout.buildings.find((x) => x.uid === selectedUid);
-  if (!b) {
-    return (
-      <div className="panel">
-        <h3>Sélection</h3>
-        <p className="muted">Aucun bâtiment sélectionné. Utilise l'outil Sélection.</p>
-      </div>
-    );
-  }
+  if (!b) return null;
   const lookup = makeLookup(catalog);
   const def = lookup(b.defId);
-  if (!def) return <div className="panel">Définition introuvable.</div>;
+  if (!def) return <p className="warn">Ce bâtiment n'est plus dans le catalogue.</p>;
 
   const issues = validateLayout(layout, lookup).get(b.uid);
   const field = def.field ? validateFields(layout, lookup, b) : null;
@@ -33,77 +30,54 @@ export function SidePanel() {
     setMode("field");
   };
 
+  const { inputs = [], outputs = [], cycleTime } = def.production ?? {};
+
   return (
-    <div className="panel">
+    <>
       <div className="sp-head">
-        <BuildingIcon
-          icon={def.icon}
-          color={def.color}
-          className="sp-icon"
-          fallbackClassName="sp-swatch"
-        />
+        <BuildingIcon icon={def.icon} color={def.color} className="sp-icon" fallbackClassName="sp-swatch" />
         <h3>{def.name}</h3>
+        <span className="spacer" />
+        <button type="button" className="icon-btn" title="Désélectionner" aria-label="Désélectionner" onClick={() => setSelectedUid(null)}><X size={18} /></button>
       </div>
-      <p className="muted">
-        {def.category}
-        {def.region ? ` · ${def.region}` : ""} · {def.size.w}×{def.size.h} · pos ({b.x},{b.y}) ·{" "}
-        {b.rotation}°
-      </p>
+      <dl className="fiche">
+        <dt>Emprise</dt><dd>{def.size.w} × {def.size.h}</dd>
+        <dt>Position</dt><dd>{b.x}, {b.y}{b.rotation ? `, tourné de ${b.rotation}°` : ""}</dd>
+        {def.region && <><dt>Province</dt><dd>{worldLabel(def.region)}</dd></>}
+        {inputs.length > 0 && <><dt>Consomme</dt><dd>{inputs.map((i) => goodName(i.good)).join(", ")}</dd></>}
+        {outputs.length > 0 && <><dt>Produit</dt><dd>{outputs.map((o) => goodName(o.good)).join(", ")}{cycleTime ? `, en ${cycleTime} s` : ""}</dd></>}
+      </dl>
 
-      {def.production && (def.production.outputs.length > 0 || def.production.inputs.length > 0) && (
-        <div className="prod">
-          {def.production.inputs.length > 0 && (
-            <div>
-              <span className="muted">Entrées :</span>{" "}
-              {def.production.inputs.map((i) => i.good).join(", ")}
-            </div>
+      {issues && !issues.ok ? (
+        <ul className="issues">
+          {issues.overlap && <li className="verdict bad"><TriangleAlert size={17} aria-hidden />Hors de la terre constructible, ou chevauche un autre bâtiment</li>}
+          {issues.road && <li className="verdict bad"><TriangleAlert size={17} aria-hidden />Aucune route ne le touche</li>}
+          {field && !field.ok && (
+            <li className="verdict bad">
+              <TriangleAlert size={17} aria-hidden />
+              Champ {field.count} sur {field.required}
+              {!field.connected && ", en plusieurs morceaux"}
+              {!field.touchesBuilding && ", détaché du bâtiment"}
+            </li>
           )}
-          {def.production.outputs.length > 0 && (
-            <div>
-              <span className="muted">Sortie :</span>{" "}
-              {def.production.outputs.map((o) => o.good).join(", ")}
-              {def.production.cycleTime ? ` (${def.production.cycleTime}s)` : ""}
-            </div>
-          )}
+        </ul>
+      ) : (
+        <p className="verdict good"><CircleCheck size={17} aria-hidden />Emplacement valide</p>
+      )}
+
+      <div className="pile">
+        <div className="btn-row">
+          <button type="button" onClick={() => rotateBuilding(b.uid)} disabled={!def.rotatable}><RotateCw size={16} aria-hidden />Pivoter</button>
+          <button type="button" className={b.locked ? "active" : ""} aria-pressed={b.locked} onClick={() => toggleLock(b.uid)}
+            title="Un bâtiment verrouillé reste en place : les plans le contournent">
+            {b.locked ? <Lock size={16} aria-hidden /> : <LockOpen size={16} aria-hidden />}{b.locked ? "Verrouillé" : "Verrouiller"}
+          </button>
         </div>
-      )}
-
-      <div className="status">
-        {issues && !issues.ok ? (
-          <ul className="issues">
-            {issues.overlap && <li>⛔ Hors grille ou chevauchement</li>}
-            {issues.road && <li>🛣 Pas de route adjacente</li>}
-            {field && !field.ok && (
-              <li>
-                🌾 Champ {field.count}/{field.required}
-                {!field.connected && " · non connecté"}
-                {!field.touchesBuilding && " · ne touche pas le bâtiment"}
-              </li>
-            )}
-          </ul>
-        ) : (
-          <p className="ok">✓ Valide</p>
+        {def.field && (
+          <button type="button" className="wide" onClick={paintField}><Wheat size={16} aria-hidden />Peindre le champ ({field?.count ?? 0} sur {def.field.tiles})</button>
         )}
+        <button type="button" className="wide danger" onClick={() => removeBuilding(b.uid)}><Trash2 size={16} aria-hidden />Supprimer</button>
       </div>
-
-      <div className="btn-row">
-        <button onClick={() => rotateBuilding(b.uid)} disabled={!def.rotatable}>
-          ⟳ Pivoter
-        </button>
-        <button className={b.locked ? "active" : ""} onClick={() => toggleLock(b.uid)}>
-          {b.locked ? "🔒 Verrouillé" : "🔓 Libre"}
-        </button>
-      </div>
-
-      {def.field && (
-        <button className="wide" onClick={paintField}>
-          🌾 Peindre le champ ({field?.count ?? 0}/{def.field.tiles})
-        </button>
-      )}
-
-      <button className="wide danger" onClick={() => removeBuilding(b.uid)}>
-        🗑 Supprimer
-      </button>
-    </div>
+    </>
   );
 }

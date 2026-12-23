@@ -1,45 +1,27 @@
+import { DraftingCompass, Earth, Map as Carte, Puzzle } from "lucide-react";
 import { useStore } from "../../state/store";
-import { WORLDS } from "../../data/islands";
 
 const ITEMS = [
-  { id: "editor", label: "Éditeur", icon: "🗺" },
-  { id: "plan", label: "Planifier", icon: "📐" },
-  { id: "monde", label: "Monde", icon: "🌍" },
-  { id: "formes", label: "Formes", icon: "🧩" },
+  { id: "editor", label: "Éditeur", Icone: Carte },
+  { id: "plan", label: "Planifier", Icone: DraftingCompass },
+  { id: "monde", label: "Monde", Icone: Earth },
+  { id: "formes", label: "Formes", Icone: Puzzle },
 ] as const;
 
-/** Barre de navigation latérale : modes de l'application + bascule de MONDE. */
+/** Barre de navigation : les modes de l'application. */
 export function NavRail() {
   const uiMode = useStore((s) => s.uiMode);
   const setUiMode = useStore((s) => s.setUiMode);
-  const world = useStore((s) => s.world);
-  const setWorld = useStore((s) => s.setWorld);
   return (
-    <nav className="nav-rail">
-      {ITEMS.map((it) => (
-        <button
-          key={it.id}
-          className={"nav-item" + (uiMode === it.id ? " active" : "")}
-          onClick={() => setUiMode(it.id)}
-        >
-          <span className="nav-ico" aria-hidden>{it.icon}</span>
-          <span>{it.label}</span>
+    <nav className="nav-rail" aria-label="Modes">
+      <span className="nav-marque" title="Anno 117 Designer">CXVII</span>
+      {ITEMS.map(({ id, label, Icone }) => (
+        <button key={id} className={"nav-item" + (uiMode === id ? " active" : "")}
+          aria-current={uiMode === id ? "page" : undefined} onClick={() => setUiMode(id)}>
+          <Icone size={22} strokeWidth={1.7} aria-hidden />
+          {label}
         </button>
       ))}
-      {/* Le Latium et l'Albion n'ont ni les mêmes bâtiments, ni les mêmes paliers, ni les
-          mêmes chaînes. L'interface ne montre que le monde actif — catalogue, îles et
-          paliers visés suivent cette bascule. */}
-      <div className="world-switch" title="Monde de jeu : Latium (romain) ou Albion (celtique)">
-        {WORLDS.map((w) => (
-          <button
-            key={w.region}
-            className={world === w.region ? "active" : ""}
-            onClick={() => setWorld(w.region)}
-          >
-            {w.label}
-          </button>
-        ))}
-      </div>
     </nav>
   );
 }

@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { X } from "lucide-react";
 import { filterOptions, type Opt } from "./chipFilter";
 
 interface Props {
@@ -22,7 +23,7 @@ export function ChipMultiSelect({ options, selected, onChange, placeholder }: Pr
       {selected.map((v) => (
         <span key={v} className="chip">
           {byVal.get(v) ?? v}
-          <span className="chip-x" onMouseDown={(e) => { e.preventDefault(); remove(v); }} aria-label="retirer">×</span>
+          <button type="button" className="icon-btn" onClick={() => remove(v)} aria-label={`Retirer ${byVal.get(v) ?? v}`}><X size={13} /></button>
         </span>
       ))}
       <input

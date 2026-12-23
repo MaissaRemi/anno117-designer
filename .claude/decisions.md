@@ -532,3 +532,14 @@ Les champs poussent vers la côte ; un bâtiment sans place prend des cases à u
 Un plan visant l'argent ou les maisons est comparé à celui qui vise les habitants : medium_01 pavée, 54 308 → 58 858
 d'argent (deux fois plus long, sauf dans le monde sans dieu imposé, où huit plans sont déjà comparés).
 `VERSION_CALCUL` = 16.
+
+## Interface « Ardoise » (23/12/2026)
+
+Choisie par Rémi parmi plusieurs directions, avec une exigence : une vraie interface pensée, pas seulement fonctionnelle.
+- **Trois rôles de couleur** : bleu plein pour l'action principale (une par écran ; « Calculer » s'efface une fois le plan
+  affiché, au profit de « Placer sur l'île »), bleu voilé pour la sélection, vert, ambre et rouge pour un verdict.
+- **Terre constructible plus claire que le relief**, dans l'éditeur comme dans l'aperçu : l'œil va où l'on peut bâtir.
+- **Couleur d'un palier selon son rang dans sa province** (`PlanPreview.tsx`) : Patriciens et Equites se confondaient.
+- **Terrain de l'éditeur en un calque** d'un pixel par case, étiré : la vue entière peignait 400 000 cases par image.
+- **Police et icônes embarquées** (`@fontsource`, `lucide-react`) : rien n'est demandé à un serveur extérieur.
+- **Pas de format téléphone** : Rémi n'utilise l'application que sur ordinateur.

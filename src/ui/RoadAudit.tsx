@@ -1,12 +1,11 @@
 import { useMemo, useState } from "react";
+import { Search, X } from "lucide-react";
 import { useStore } from "../state/store";
 import type { BuildingDef } from "../model/types";
-import { Modal } from "./Modal";
 import { BuildingIcon } from "./BuildingIcon";
 
 interface Props {
   onClose: () => void;
-  asPanel?: boolean; // true = rendu en panneau latéral (sans Modal)
 }
 
 /**
@@ -15,7 +14,7 @@ interface Props {
  * (« non, celui-ci a besoin d'une route ») → `needsRoad = true`. Le bâtiment
  * disparaît alors de la liste. Sert à vérifier l'extraction `<StreetActivation/>`.
  */
-export function RoadAudit({ onClose, asPanel }: Props) {
+export function RoadAudit({ onClose }: Props) {
   const catalog = useStore((s) => s.catalog);
   const updateDef = useStore((s) => s.updateDef);
   const [query, setQuery] = useState("");
@@ -36,65 +35,35 @@ export function RoadAudit({ onClose, asPanel }: Props) {
     setFixedCount((c) => c + 1);
   };
 
-  const body = (
-    <>
-      <h3>🛣 Audit : bâtiments sans route</h3>
-        <p className="muted">
-          {list.length} bâtiment(s) marqué(s) <b>sans route</b> (donnée <code>needsRoad=false</code>,
-          extraite de <code>&lt;StreetActivation/&gt;</code>). Si l'un d'eux a en réalité besoin d'une
-          route obligatoire, clique « A besoin d'une route » pour corriger la donnée.
-          {roadRootCount > 0 && (
-            <> {roadRootCount} sont des <b>comptoirs/entrepôts</b> (racine du réseau, normal qu'ils n'« exigent » pas de route).</>
-          )}
-        </p>
-
-        <input
-          type="text"
-          placeholder="Filtrer (nom ou catégorie)…"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          style={{ width: "100%", marginBottom: 8 }}
-        />
-
-        {fixedCount > 0 && (
-          <div className="opt-result" style={{ marginTop: 0 }}>
-            ✓ {fixedCount} bâtiment(s) corrigé(s) (needsRoad → true). Pense à exporter le catalogue (JSON)
-            pour conserver la correction.
-          </div>
-        )}
-
-        <div className="audit-list">
-          {list.length === 0 && <p className="muted">Aucun bâtiment sans route (ou tous filtrés).</p>}
-          {list.map((d) => (
-            <div key={d.id} className="audit-row">
-              <BuildingIcon
-                icon={d.icon}
-                color={d.color}
-                className="audit-icon"
-                fallbackClassName="audit-swatch"
-              />
-              <span className="audit-name">{d.name}</span>
-              <span className="muted">
-                {d.size.w}×{d.size.h}
-                {d.category ? ` · ${d.category}` : ""}
-                {d.region ? ` · ${d.region}` : ""}
-                {d.roadRoot ? " · 🏪 comptoir" : ""}
-                {d.placement === "water" ? " · 🌊 côtier" : ""}
-                {d.field ? ` · 🌾${d.field.tiles}` : ""}
-              </span>
-              <button className="primary" onClick={() => requireRoad(d)} title="Corriger : needsRoad = true">
-                🛣 A besoin d'une route
-              </button>
+  return (
+    <div className="panel-body">
+      <div className="panel-titre">
+        <h3>Bâtiments sans route</h3>
+        <button type="button" className="icon-btn" onClick={onClose} title="Fermer" aria-label="Fermer"><X size={18} /></button>
+      </div>
+      <p className="muted" style={{ marginBottom: 12 }}>
+        D'après les fichiers du jeu, ces {list.length} bâtiments n'exigent pas de route
+        {roadRootCount > 0 && `, dont ${roadRootCount} comptoirs et entrepôts, d'où partent les routes`}.
+        Si l'un d'eux en demande une en jeu, corrige-le ici.
+      </p>
+      <span className="avec-icone">
+        <Search size={16} aria-hidden />
+        <input type="search" placeholder="Nom ou catégorie" aria-label="Filtrer" value={query} onChange={(e) => setQuery(e.target.value)} />
+      </span>
+      {fixedCount > 0 && <div className="info">{fixedCount} corrigé{fixedCount > 1 ? "s" : ""}. Exporte la disposition (JSON) pour garder la correction ailleurs.</div>}
+      <div className="audit-list">
+        {list.length === 0 && <p className="muted">Aucun bâtiment ne correspond.</p>}
+        {list.map((d) => (
+          <div key={d.id} className="audit-row">
+            <BuildingIcon icon={d.icon} color={d.color} className="audit-icon" fallbackClassName="audit-swatch" />
+            <div>
+              {d.name}
+              <span className="muted">{d.size.w} × {d.size.h}{d.roadRoot ? ", départ des routes" : ""}{d.placement === "water" ? ", côtier" : ""}</span>
             </div>
-          ))}
-        </div>
-
-        <div className="modal-actions">
-          <button onClick={onClose}>Fermer</button>
-        </div>
-    </>
+            <button type="button" className="btn-ghost" onClick={() => requireRoad(d)} title="Ce bâtiment a besoin d'une route">Corriger</button>
+          </div>
+        ))}
+      </div>
+    </div>
   );
-  return asPanel
-    ? <div className="panel-body">{body}</div>
-    : <Modal className="opt" onClose={onClose}>{body}</Modal>;
 }
