@@ -297,6 +297,10 @@ Corrigé aussi : le raccord d'un lot de production traversait ses propres champs
 et le monde (`combustibleDe`, `economy/economy.ts`), règle tirée des sauvegardes. `VERSION_CALCUL` = 13. À faire plus
 tard, demandé par Rémi : d'autres formats de pose que le carré, maisons et fermes (`.claude/ROADMAP.md`).
 
+**Effets des ateliers sur les maisons voisines** (23/12) : comptés aussi dans « Ma commande » et les îles de production
+(argent, habitants, bilan), règle vérifiée sur les sauvegardes ; cases de recherche vérifiées dans l'onglet Monde.
+`VERSION_CALCUL` = 14. Mesures : `.claude/decisions.md`.
+
 ## Ce qui reste à faire, par intérêt (12/11/2026)
 
 Feuille de route détaillée : `.claude/ROADMAP.md`.

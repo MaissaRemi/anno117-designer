@@ -153,6 +153,10 @@ Non encore appliqué par l'optimiseur.
     pas attribué (effets de zone, embellissements et spécialistes probables). Notre total est un minimum ;
   - la dévotion d'une île à dieu égale sa Foi, à l'unité près, sur presque toutes les îles : la règle du
     texte du jeu est confirmée ;
+  - **[SAUVEGARDES, 23/12/2026] Effets des ateliers et des mines sur les maisons voisines** (`buildingEffects`,
+    portée à vol d'oiseau) : l'écart d'argent atteint au moins 80 % de l'effet prévu sur 31 îles de joueurs sur 33.
+    Exemples, jeu / prévu : 105 / 84, 83 / 70, 313 / 262. Notre compte est donc un peu bas : portée exacte et
+    bonus de recherche non séparés. Sur les îles de l'ordinateur, souvent moins ou rien, sans explication ;
   - `MetaEconomy` additionne les îles : c'est la Connaissance globale, dont dépend la vitesse de recherche
     (texte du jeu). Le Prestige d'une île ouvre des emplacements de spécialistes et des officia.
 - **[FICHIERS]** Capacité = Σ `Population` des NeedAttributes des besoins remplis (v1).

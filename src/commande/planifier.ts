@@ -7,6 +7,7 @@ import type { Commande, ImportObjectif, LigneObjectif } from "./nomenclature";
 import type { DispositionOpts, LignePosee, PlanQuartiers } from "./disposition";
 import { disposerQuartiers } from "./ilots";
 import { disposerCarres } from "./carres";
+import { avecVoisins } from "./comptes";
 import { emplacementsDesSources, irriguer } from "./irrigation";
 import { disposerProduction, type PlanProduction } from "./production";
 import { economy, tierByGuid, upkeepOf } from "../economy/economy";
@@ -131,7 +132,7 @@ function poserCommande(
     const ilots = disposerQuartiers(grid, commande, catalog, lookup, opts);
     if (ilots.manques.length < enCarres.manques.length) enCarres = ilots;
   }
-  const q = enCarres ?? disposerQuartiers(grid, commande, catalog, lookup, opts);
+  let q = enCarres ?? disposerQuartiers(grid, commande, catalog, lookup, opts);
   if (commande.trame === "carres" && !enCarres && commande.maisons.some((l) => l.maisons > 0)) {
     q.avertissements.push("Aucun plan en carrés trouvé sur cette île : ville disposée en îlots");
   }
@@ -159,6 +160,7 @@ function poserCommande(
   );
 
   const buildings = [...q.layout.buildings, ...p.buildings];
+  q = avecVoisins(q, buildings, lookup);
   const vus = new Set<number>();
   const roads: RoadTile[] = [];
   for (const r of [...routesVille, ...p.roads]) {

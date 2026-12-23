@@ -430,3 +430,23 @@ Ancien code (`7bcae2c`) et nouveau rejoués, comparés bien par bien. La règle 
 
 La part seule trompe quand la ville grandit : `calcul.test.ts` surveille aussi la quantité livrée. Le recul de
 l'affecté posé (99 → 98 %) n'est pas expliqué.
+
+## Effets des ateliers sur les maisons voisines (23/12/2026)
+
+« Ma commande » et les îles de production les ignoraient, recherche ou non : une boulangerie donne 2 d'argent et
+retire 2 de sécurité incendie à chaque maison voisine. `effetsVoisins` (`optimizer/effetsVoisins.ts`) les compte pour
+les deux moteurs, `avecVoisins` (`commande/comptes.ts`) les ajoute aux comptes de l'île ; le monde signale une île de
+production au bilan négatif. La pose ne change pas. Règle vérifiée sur les sauvegardes (`GAME_MECHANICS.md`).
+Mesuré, argent net par minute (sans effets → avec → avec les 14 technologies de voisinage) :
+
+| Île de production | Argent | Sécurité incendie, total |
+|---|---|---|
+| medium_01, 51 maisons | −130 → −112 → −19 | 120 → 63 → 259 |
+| celtic_large_02, 137 maisons | 331 → 464 → 464 | 441 → 123 → 592 |
+
+Sur une île principale, ces technologies jouent par les institutions : medium_01, sécurité incendie 226 → 2 568,
+bonheur 29 → 767, santé 3 300 → 4 107, même ville. Corrigé aussi : l'effet à vol d'oiseau d'un bâtiment voulu
+(Caserne) était compté deux fois, et son effet de rue ajouté par la recherche, jamais.
+Limite : les moteurs ne cherchent pas à rapprocher un atelier utile des maisons, ils le constatent.
+
+Monde d'essai : argent 45 427 → 47 181, habitants 35 612 → 35 783 ; demande de la ville servie inchangée (77 %).

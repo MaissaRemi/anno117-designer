@@ -8,7 +8,8 @@ import { cityStatusAttrs, tierByGuid } from "../economy/economy";
 import { ATTRS_COMPTES, bestDeity, institutionDefs, patronResidenceAttrs, pickPatron, SHRINE_TYPE, VITAL_ATTRS, worstAttr } from "../economy/attributes";
 import { devotionDeFoi, dieuDeLAutel, dieuParId, effetsDuDieu, nomDuDieu, productiviteDuDieu, prochainPalier } from "../economy/dieux";
 import type { Patron } from "../economy/economy";
-import { effetsDeZone } from "../economy/economy";
+import { addAttrs } from "../economy/attributes";
+import { effetsVoisins } from "./effetsVoisins";
 import { footprintSize } from "../engine/geometry";
 import { candidateRecipes } from "./recipes";
 import { analyzeCoverage, type CoverageReport } from "../economy/coverage";
@@ -1307,35 +1308,9 @@ export function planIslandImport(
     const zoneAttrsOf = (razed: ReadonlySet<string>, extra: PlacedBuilding[] = []) => {
       const out: Record<string, number> = {};
       const svcOfTiers = new Set(chain.flatMap((t) => t.services.map((s) => s.building)));
-      const centre = (b: PlacedBuilding) => {
-        const d = lookup(b.defId);
-        const fp = d ? footprintSize(d, b.rotation) : { w: 1, h: 1 };
-        return { x: b.x + fp.w / 2, y: b.y + fp.h / 2 };
-      };
-      const houseCentres = buildings
-        .filter((b) => residenceIds.has(b.defId) && !razed.has(b.uid))
-        .map(centre);
-      const seenOnce = new Map<string, Set<number>>();
-      for (const b of [...buildings, ...extra]) {
-        if (svcOfTiers.has(b.defId)) continue;
-        const c = centre(b);
-        effetsDeZone(b.defId).forEach((fx, rang) => {
-          if (fx.scope !== "radius") return;
-          const r2 = fx.range * fx.range, cle = `${b.defId}:${rang}`;
-          for (let i = 0; i < houseCentres.length; i++) {
-            const h = houseCentres[i];
-            const dx = h.x - c.x, dy = h.y - c.y;
-            if (dx * dx + dy * dy > r2) continue;
-            if (!fx.stackable) {
-              let set = seenOnce.get(cle);
-              if (!set) seenOnce.set(cle, (set = new Set()));
-              if (set.has(i)) continue;
-              set.add(i);
-            }
-            for (const [k, v] of Object.entries(fx.attrs)) out[k] = (out[k] ?? 0) + v;
-          }
-        });
-      }
+      const maisons = buildings.filter((b) => residenceIds.has(b.defId) && !razed.has(b.uid));
+      const sources = [...buildings, ...extra].filter((b) => !svcOfTiers.has(b.defId));
+      for (const a of effetsVoisins(maisons, sources, lookup).values()) addAttrs(out, a);
       return out;
     };
 
@@ -1496,7 +1471,7 @@ export function planIslandImport(
           + (zone[k] ?? 0)                      // mines, carrières, ateliers — portée euclidienne
           + wfk.houses * (rank[k] ?? 0);        // rang de cité
       }
-      return { wf: wfk, attrs };
+      return { wf: wfk, attrs, argentVoisin: zone.Money ?? 0 };
     };
 
     let droppedCopies = 0;
@@ -1623,7 +1598,8 @@ export function planIslandImport(
     // qui estime le nombre de services avec la constante DEFAULT_HOUSES_PER_SERVICE = 30
     // (« un service couvre 30 maisons »), alors que le plan spatial connaît le compte exact.
     const upkeep = Math.round(buildings.reduce((s, b) => s + upkeepOf(b.defId), 0) * (req.facteurEntretien ?? 1));
-    const money = { gross: sol.money.gross, upkeep, net: sol.money.gross - upkeep };
+    const gross = sol.money.gross + Math.round(final.argentVoisin);
+    const money = { gross, upkeep, net: gross - upkeep };
 
     // TROUS. Ordre délibéré : d'abord ce qui BLOQUE (l'UI n'affiche que les premiers),
     // ensuite les trous de couverture qui ne sont que du best-effort.

@@ -117,7 +117,7 @@ export interface OptionsCalcul {
  * ce qu'il pose : sans elle un monde déjà calculé reprenait ses anciens plans, et une correction
  * du moteur semblait ne pas avoir pris.
  */
-export const VERSION_CALCUL = 13;
+export const VERSION_CALCUL = 14;
 /** Tours de rattrapage après la première pose. Chacun repose les îles qui reçoivent du travail. */
 const TOURS_RATTRAPAGE = 3;
 
@@ -338,15 +338,18 @@ async function principaleAuNecessaire(c: ConfigurationMonde, ile: IleDuMonde, gr
   if (maisons <= 1) return { ...complete, manques: [...complete.manques, "Aucune ville en carrés trouvée sur cette île : plan avec tous les services"] };
   const produit = new Map<string, number>();
   for (const b of r.buildings) { const d = lookup(b.defId)?.slotType ? debitDe(b.defId, c.reglages.recherche) : null; if (d) ajouter(produit, [d]); }
-  const negatifs = Object.entries(RISQUES).filter(([k]) => (r.bilan[k] ?? 0) < 0).map(([k, nom]) => `${nom} ${(r.bilan[k] / maisons).toFixed(1)}/maison`);
   return {
     ...complete, plan: plan(r), habitants: r.habitants, maisons, argent: r.argent.net, bilan: r.bilan,
     ...(ile.dieu ? { dieu: { id: ile.dieu, devotion: r.nomenclature.dieu?.devotion ?? 0 } } : {}), palier: nomPalier(tierGuid), produit: versListe(produit),
     consomme: r.nomenclature.biens.filter((b) => b.source === "import").map((b) => ({ good: b.good, parMinute: b.parMinute })),
-    manques: [...r.manques, ...(negatifs.length ? [`Bilan négatif sur l'île (${negatifs.join(", ")}) : risque en jeu`] : [])],
+    manques: [...r.manques, ...risquesDuBilan(r.bilan, maisons)],
   };
 }
 const RISQUES: Record<string, string> = { Happiness: "Bonheur", Health: "Santé", FireSafety: "Sécurité incendie" };
+function risquesDuBilan(bilan: Record<string, number>, maisons: number): string[] {
+  const negatifs = Object.entries(RISQUES).filter(([k]) => (bilan[k] ?? 0) < 0).map(([k, nom]) => `${nom} ${(bilan[k] / maisons).toFixed(1)}/maison`);
+  return negatifs.length ? [`Bilan négatif sur l'île (${negatifs.join(", ")}) : risque en jeu`] : [];
+}
 
 /** L'île principale avec tous les services, par le moteur de « Remplir l'île ». */
 async function principaleComplete(c: ConfigurationMonde, ile: IleDuMonde, grid: GridShape, o: OptionsCalcul): Promise<IleCalculee> {
@@ -650,7 +653,7 @@ export async function calculerMonde(c: ConfigurationMonde, o: OptionsCalcul): Pr
         argent: r.argent.net, bilan: r.bilan,
         ...(p.dieu ? { dieu: { id: p.dieu, devotion: r.nomenclature.dieu?.devotion ?? 0 } } : {}),
         objectif: r.objectif.map((ob) => ({ good: ob.good, parMinute: ob.parMinute, pose: ob.pose })),
-        consomme: versListe(consomme), manques: r.manques, avertissements: r.avertissements,
+        consomme: versListe(consomme), manques: r.manques, avertissements: [...r.avertissements, ...risquesDuBilan(r.bilan ?? {}, Object.values(r.maisonsParPalier).reduce((a, b) => a + b, 0))],
         ...(r.qualite ? { terrePrise: Math.round((r.qualite.land * (100 - r.qualite.pct.free)) / 100) } : {}),
       }] as const;
     }), n);

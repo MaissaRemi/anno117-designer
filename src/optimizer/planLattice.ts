@@ -1,7 +1,7 @@
 import { uid } from "../model/factories";
 import { footprintSize, routeSeule } from "../engine/geometry";
 import type { BuildingDef, FieldTile, GridShape, PlacedBuilding, RoadTile } from "../model/types";
-import { economy, effectOf, residentialChainExtended } from "../economy/economy";
+import { economy, effetsDeZone, residentialChainExtended } from "../economy/economy";
 import { viableSubset, type Weighed } from "./viability";
 import { uniqueCap } from "../economy/uniques";
 import { ATTRS_COMPTES } from "../economy/attributes";
@@ -1162,8 +1162,9 @@ export function planLattice(
   // qu'elles couvrent. Elles ne remplissent aucun besoin, donc aucun double comptage avec
   // les attributs des services (cf. economy/attributes.ts).
   const instTypes = types
-    .map((tc, i) => ({ i, id: tc.def.id, fx: effectOf(tc.def.id) }))
-    .filter((e) => instIds.includes(e.id) && !!e.fx);
+    // les effets à vol d'oiseau se comptent avec les ateliers (`effetsVoisins.ts`)
+    .flatMap((tc, i) => effetsDeZone(tc.def.id).filter((fx) => fx.scope === "street").map((fx) => ({ i, id: tc.def.id, fx })))
+    .filter((e) => instIds.includes(e.id));
 
   const placeHouses = (): Pick<LatticeResult, "houses" | "fullyCovered" | "tierCounts" | "residents" | "houseMoney" | "capByTier" | "attrsSum" | "foiSum" | "plots"> => {
     let houses = 0, fullyCovered = 0, residents = 0, houseMoney = 0, foiSum = 0;
@@ -1197,9 +1198,9 @@ export function planLattice(
         // UN EFFET NE SERT QUE SON PALIER ET CEUX AU-DESSUS. Le Temple vise le palier 4, les
         // Bains et le Forum le 3, le Sanctuaire le 2 : les créditer à une maison de Liberti
         // était un gain que le jeu n'accorde pas. Cumulatif vers le haut, jamais vers le bas.
-        const mt = e.fx!.minTier ?? 0;
+        const mt = e.fx.minTier ?? 0;
         if (mt && (reach.tier.rank ?? 0) < mt) continue;
-        for (const [k, v] of Object.entries(e.fx!.attrs)) inst[k] = (inst[k] ?? 0) + v;
+        for (const [k, v] of Object.entries(e.fx.attrs)) inst[k] = (inst[k] ?? 0) + v;
       }
       const attrs: Record<string, number> = { ...evaluator.attrsOf(coveredMask) };
       for (const [k, v] of Object.entries(inst)) attrs[k] = (attrs[k] ?? 0) + v;

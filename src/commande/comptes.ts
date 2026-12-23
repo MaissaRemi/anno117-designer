@@ -1,10 +1,12 @@
 import type { BuildingDef, PlacedBuilding } from "../model/types";
-import { cityStatusAttrs, economy, effectOf, residentialChainExtended, tierByGuid } from "../economy/economy";
+import { cityStatusAttrs, economy, effetsDeZone, residentialChainExtended, tierByGuid } from "../economy/economy";
 import { biensPrives, compileTierEvaluator } from "../economy/needsModel";
 import { ATTRS_COMPTES } from "../economy/attributes";
 import { verdictViable } from "../optimizer/viability";
 import type { Nomenclature } from "./nomenclature";
-import type { LignePosee } from "./disposition";
+import { effetsVoisins } from "../optimizer/effetsVoisins";
+import type { DefLookup } from "../engine/rules";
+import type { LignePosee, PlanQuartiers } from "./disposition";
 
 /**
  * Ce que valent les maisons d'une ville posée : palier, habitants, impôts, bilan. Commun aux deux
@@ -31,7 +33,8 @@ export function evaluateurDeMaison(
     const chaine = residentialChainExtended(t.guid);
     return { t, chaine, ev: compileTierEvaluator(chaine, { goodsMet: true, prives: biensPrives(chaine, privations), facultatifs }) };
   });
-  const insts = types.filter((t) => t.institution).map((t) => ({ id: t.def.id, fx: effectOf(t.def.id) }));
+  const insts = types.filter((t) => t.institution)
+    .flatMap((t) => effetsDeZone(t.def.id).filter((fx) => fx.scope === "street").map((fx) => ({ id: t.def.id, fx })));
   return (couvrants) => evals.flatMap(({ t, chaine, ev }): Option[] => {
     let masque = 0;
     for (const id of couvrants) {
@@ -42,7 +45,7 @@ export function evaluateurDeMaison(
     if (!r || !t.residenceId) return [];
     const attrs: Record<string, number> = { ...ev.attrsAt(chaine.length - 1, masque) };
     for (const e of insts) {
-      if (!e.fx || !couvrants.includes(e.id)) continue;
+      if (!couvrants.includes(e.id)) continue;
       if ((e.fx.minTier ?? 0) && (t.rank ?? 0) < (e.fx.minTier ?? 0)) continue;
       for (const [a, v] of Object.entries(e.fx.attrs)) attrs[a] = (attrs[a] ?? 0) + v;
     }
@@ -97,4 +100,27 @@ export function compterVille(
     if (pose && pose < v.copies!) absents.push(`${v.nom} : ${pose} posé(s) sur ${v.copies} voulus`);
   }
   return { maisonsParPalier, habitantsParPalier, habitants, impots: Math.round(impots), bilan, viable: verdictViable(bilan, nMaisons, 0), lignes, absents };
+}
+
+/**
+ * Les comptes de la ville, plus ce que les ateliers et les mines posés ensuite donnent aux maisons
+ * voisines : une boulangerie rapporte 2 d'argent et coûte 2 de sécurité incendie à chacune.
+ * shortcut: le rang de cité reste celui d'avant ces habitants-là, à revoir s'ils changent un seuil.
+ */
+export function avecVoisins(q: PlanQuartiers, buildings: readonly PlacedBuilding[], lookup: DefLookup): PlanQuartiers {
+  const services = new Set(q.nomenclature.lignes.filter((l) => l.role === "service").map((l) => l.defId));
+  const maisons = buildings.filter((b) => TIER_DE_RESIDENCE.has(b.defId));
+  const effets = effetsVoisins(maisons, buildings.filter((b) => !services.has(b.defId)), lookup);
+  const habitantsParPalier = { ...q.habitantsParPalier }, bilan = { ...q.bilan };
+  let { habitants } = q, impots = q.impots ?? 0;
+  for (const m of maisons) {
+    const a = effets.get(m.uid);
+    if (!a) continue;
+    const g = TIER_DE_RESIDENCE.get(m.defId)!.guid, pop = a.Population ?? 0;
+    habitants += pop;
+    habitantsParPalier[g] = (habitantsParPalier[g] ?? 0) + pop;
+    impots += a.Money ?? 0;
+    for (const k of ATTRS_COMPTES) bilan[k] = Math.round(((bilan[k] ?? 0) + (a[k] ?? 0)) * 10) / 10;
+  }
+  return { ...q, habitants, habitantsParPalier, impots: Math.round(impots), bilan, viable: verdictViable(bilan, maisons.length, 0) };
 }
