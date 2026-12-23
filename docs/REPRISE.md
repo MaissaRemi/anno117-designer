@@ -365,7 +365,7 @@ chargés de produits finis).
 3. ~~**Navires**~~ : fait le 22/12 (`monde/navires.ts`). Modules faits le 23/12. Reste : les
    routes à plus de deux escales.
 4. ~~**Plan de développement par étapes**~~ : fait le 22/12 (`monde/etapes.ts`), une étape par palier.
-   Coûts et consommation par étape faits le 23/12. Reste : argent de départ.
+   Coûts, consommation par étape et argent de départ faits le 23/12.
 5. ~~**Main-d'œuvre des îles principales au réglage d'entretien**~~ : fait le 22/12, les moteurs
    appliquent eux-mêmes les réglages.
 6. ~~**Réglages dans les outils d'une île**~~ : fait le 22/12, bandeau de l'onglet Planifier. Repris
@@ -382,8 +382,7 @@ chargés de produits finis).
     habitants contre 7 360.
 
 **Entretien du dépôt**
-12. `ui/IslandPlanner.tsx` (553 lignes) n'a pas de test de composant : sortir la construction
-    de la requête dans un module pur.
+12. ~~**Requête de `ui/IslandPlanner.tsx`**~~ : sortie dans `ui/requete-remplir.ts`, testée (23/12).
 13. React 18, Vite 5, Vitest 2 et Zustand 4 ont une à deux versions majeures de retard, sans
     urgence.
 

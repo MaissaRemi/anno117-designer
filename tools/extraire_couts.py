@@ -2,6 +2,7 @@
 COUTS DE CONSTRUCTION — ecrit src/data/couts.generated.json, depuis assets.xml :
 - batiments : {id du catalogue: {bien: quantite}}, champs et enclos compris (`ModuleOwner`) ;
 - maisons : {id de la residence: cout de son amelioration depuis le palier d'avant} ;
+- depart : argent de depart, du cran le plus genereux au plus dur (`DifficultySettings/StartCredits`) ;
 - routes et aqueducs : cout d'une case, par province ; citernes : a partir d'elles la ville a besoin de conduites.
 A relancer apres `build_catalog.py` et `extraire_enclos.py`.
 
@@ -49,7 +50,8 @@ def main():
     if len(sys.argv) < 2:
         sys.exit(__doc__)
     par_guid, par_nom = {}, {}
-    for a in ET.parse(os.path.join(sys.argv[1], "assets.xml")).getroot().iter("Asset"):
+    racine = ET.parse(os.path.join(sys.argv[1], "assets.xml")).getroot()
+    for a in racine.iter("Asset"):
         guid = a.findtext("Values/Standard/GUID")
         if guid:
             par_guid[guid] = par_nom[a.findtext("Values/Standard/Name")] = a
@@ -79,7 +81,9 @@ def main():
         if a.find("Values/Residence7") is not None:
             for u in a.findall("Values/Upgradable/PossibleUpgrades/Item"):
                 maisons["g" + u.findtext("UpgradeGUID")] = total(lignes(u.find("Cost"), DEFAUT))
+    depart = next([int(c.findtext("Amount")) for c in s] for s in racine.iter("StartCredits") if s.find("*/Amount") is not None)
     sortie = {
+        "depart": sorted(depart, reverse=True),
         "batiments": batiments, "maisons": maisons, "citernes": citernes,
         "routes": {p: {t: de(par_nom[n]) for t, n in r.items()} for p, r in ROUTES.items()},
         "aqueducs": {p: de(par_nom[n]) for p, n in AQUEDUCS.items()},

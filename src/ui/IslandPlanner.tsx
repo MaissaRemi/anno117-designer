@@ -3,7 +3,6 @@ import { useStore } from "../state/store";
 import { economy, tiers, worldOf } from "../economy/economy";
 import { runIslandPlan, type AnyIslandPlanResult } from "../optimizer/runIslandPlan";
 import { PRIX_DU_BILAN } from "../optimizer/prixDuBilan";
-import { gridWithObstacles } from "../optimizer/halfTileAdapter";
 import { makeLookup } from "../engine/rules";
 import { producibleGoods as producibleGoodsSet } from "../economy/resources";
 import { RunPanel } from "./components/RunPanel";
@@ -11,7 +10,7 @@ import { PlanPreview, PlanPreviewLegend } from "./components/PlanPreview";
 import { RoadTypeSelect } from "./components/RoadTypeSelect";
 import type { RoadType } from "../engine/roads";
 import { regionOfIsland } from "../data/islands";
-import { facteursDePartie, grilleDePartie } from "../monde/configuration";
+import { requeteRemplir, type NeedMode } from "./requete-remplir";
 import { BatimentsVoulus } from "./components/BatimentsVoulus";
 import type { Voulu } from "../economy/voulus";
 import { DieuSelect, type ChoixDevotion } from "./components/DieuSelect";
@@ -38,9 +37,6 @@ const ATTR_FR: Record<string, string> = {
 const tiersOfWorld = (world: string) =>
   tiers.filter((t) => t.residenceId && worldOf(t.region) === world)
     .sort((a, b) => b.capacityDefault - a.capacityDefault);
-
-/** Choix des services : recette cherchée pour les habitants, pour les maisons, ou tous les services. */
-type NeedMode = "auto" | "maisons" | "all";
 
 
 export function IslandPlanner({ onClose }: Props) {
@@ -139,29 +135,11 @@ export function IslandPlanner({ onClose }: Props) {
     const s = useStore.getState();
     setRunning(true); setBrut(null); setChoix(0); setPlaceMsg(null); setProgress(null); setError(null);
     cancelRef.current?.();
-    const locked = s.layout.buildings.filter((b) => b.locked);
-    const grid = gridWithObstacles(grilleDePartie(s.layout.grid, s.reglagesPartie), locked, makeLookup(s.catalog));
     const { promise, cancel } = runIslandPlan(
-      {
-        catalog: s.catalog, grid, tierGuid, coverageFloor: floor / 100,
-        needMode: needMode === "maisons" ? "auto" : needMode,
-        objectif: needMode === "maisons" ? "maisons" : "habitants",
-        exploitSlots,
-        roadType,
-        localProduction,
-        autoTier,
-        ...(essayerDiagonale ? { essayerDiagonale } : {}),
-        viability: strictBilan ? "strict" : "indicatif",
-        ...(!strictBilan ? { prixDuBilan: prixBilan / 100 } : {}),
-        ...(strictBilan && tolerance > 0 ? { tolerance } : {}),
-        ...facteursDePartie(s.reglagesPartie),
-        ...(dieu ? { dieu } : {}),
-        ...(voulus.length ? { voulus } : {}),
-        ...(devotion === "foi" ? { devotionSelonFoi: true } : { devotion }),
-        ...(wishes.length || Object.keys(slotWish).length
-          ? { wanted: { workshops: wishes, slots: slotWish } }
-          : {}),
-      },
+      requeteRemplir(s.layout, s.catalog, s.reglagesPartie, {
+        tierGuid, needMode, floor, exploitSlots, roadType, localProduction, autoTier, essayerDiagonale, strictBilan, tolerance,
+        prixBilan, dieu, devotion, voulus, wishes, slotWish,
+      }),
       (step, total) => setProgress({ step, total }),
     );
     cancelRef.current = cancel;

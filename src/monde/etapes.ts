@@ -11,14 +11,16 @@ import type { BienDebit } from "./repartition";
  * réclamer, matières et biens d'ouvriers compris.
  *
  * shortcut: les productions sont au débit du plan FINAL ; `demande` dit ce que les villes consomment
- * vraiment à l'étape. L'argent de départ n'est pas pris en compte.
+ * vraiment à l'étape.
  */
 
 type Cout = Record<string, number>;
 const COUTS = donnees as unknown as {
   batiments: Record<string, Cout>; citernes: string[]; maisons: Record<string, Cout>;
-  routes: Record<string, Record<string, Cout>>; aqueducs: Record<string, Cout>;
+  routes: Record<string, Record<string, Cout>>; aqueducs: Record<string, Cout>; depart: number[];
 };
+/** Argent de départ d'une partie, selon son réglage : du plus généreux au plus dur. */
+export const ARGENT_DE_DEPART: readonly number[] = COUTS.depart;
 /** Le bien « Deniers » des coûts : l'argent. */
 export const ARGENT = "1010017";
 

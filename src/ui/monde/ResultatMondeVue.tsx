@@ -7,7 +7,7 @@ import { makeLookup } from "../../engine/rules";
 import { dieuParId, effetsDuDieu, nomDuDieu, resumeEffets } from "../../economy/dieux";
 import type { ConfigurationMonde } from "../../monde/configuration";
 import type { IleCalculee, ResultatMonde } from "../../monde/calcul";
-import { ARGENT, etapesDuMonde } from "../../monde/etapes";
+import { ARGENT, ARGENT_DE_DEPART, etapesDuMonde } from "../../monde/etapes";
 import { liaisons, NAVIRE_PAR_DEFAUT, NAVIRES } from "../../monde/navires";
 import { PlanPreview } from "../components/PlanPreview";
 
@@ -147,6 +147,11 @@ export function ResultatMondeVue({ c, r, occupe, onAcheter, onRefuser }: Props) 
                   <b>À construire</b> : {fr(e.cout[ARGENT] ?? 0)} d'argent
                   {Object.entries(e.cout).filter(([g]) => g !== ARGENT).sort((a, b) => b[1] - a[1]).map(([g, n]) => ` · ${goodName(g)} ${fr(n)}`)}
                 </div>
+                {k === 0 && (
+                  <div className="muted">
+                    <b>Argent de départ du jeu</b> : {ARGENT_DE_DEPART.map(fr).join(", ")} selon la partie. Au-delà, bâtis petit à petit avec ce que la ville rapporte.
+                  </div>
+                )}
                 <div className="muted"><b>Les villes consomment alors</b> : {biens(e.demande)}</div>
                 {e.manquants.length > 0 && <div className="warn-texte">Il en manque : {biens(e.manquants)}</div>}
               </li>

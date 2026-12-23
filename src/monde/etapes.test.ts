@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { residentialChain } from "../economy/economy";
 import type { IleCalculee, ResultatMonde } from "./calcul";
 import { nouvelleConfiguration, nouvelleIle, palierParDefaut } from "./configuration";
-import { ARGENT, etapesDuMonde } from "./etapes";
+import { ARGENT, ARGENT_DE_DEPART, etapesDuMonde } from "./etapes";
 
 const SARDINES = "2088", PAIN = "2137", BLE = "2069";
 const chaine = residentialChain(palierParDefaut("Roman"));
@@ -22,6 +22,8 @@ function monde(iles: Partial<IleCalculee>[], flux: ResultatMonde["flux"] = [], d
 const b = (good: string, parMinute = 1) => ({ good, parMinute });
 
 describe("ordre de construction", () => {
+  it("argent de départ lu dans le jeu, du plus généreux au plus dur", () => expect(ARGENT_DE_DEPART).toEqual([30000, 20000, 15000]));
+
   it("une étape par palier, chaque bien au premier palier qui le réclame", () => {
     const e = monde([
       { cle: "ville", role: "principale", consomme: [b(SARDINES), b(TARDIF)] },
