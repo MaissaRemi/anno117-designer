@@ -415,3 +415,18 @@ Une charbonnière sert quatre ateliers. Mesuré avant → après :
 | Monde d'essai, demande de la ville servie | 78 % | 77 % |
 
 Limite : un panier saisi à la main (`Commande.production`) n'ajoute pas ses charbonnières.
+
+## Baisse du monde d'essai, 82 → 78 % : une ville plus grande (23/12/2026)
+
+Ancien code (`7bcae2c`) et nouveau rejoués, comparés bien par bien. La règle de l'eau change le plan de medium_01 :
+489 → 520 maisons de Patriciens, donc une demande plus grande. Les îles de production livrent autant.
+
+| | Avant | Règle de l'eau | Avec le charbon |
+|---|---|---|---|
+| Demande de la ville, u/min | 127,2 | 134,2 | 134,2 |
+| Livré à la ville, u/min | 104,1 | 104,5 | 103,5 |
+| Part servie | 82 % | 78 % | 77 % |
+| Argent du monde par minute | 43 411 | 45 124 | 45 427 |
+
+La part seule trompe quand la ville grandit : `calcul.test.ts` surveille aussi la quantité livrée. Le recul de
+l'affecté posé (99 → 98 %) n'est pas expliqué.

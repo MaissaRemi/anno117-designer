@@ -45,9 +45,10 @@ const ALBION = ["2202", "2205", "2211", "2212", "2214", "2217", "2218", "2219", 
 const BIERE = "2154";
 /** Cliquet, comme le panneau de qualité : valeurs mesurées, à resserrer quand elles montent. */
 // Couverture : 74 → 81 le 22/12/2026 (ordre de répartition au choix).
-// 81 → 78 et 99 → 98 le 23/12/2026, accord de Rémi : mesuré après la règle de l'eau corrigée (cause non isolée).
+// 81 → 78 et 99 → 98 le 23/12/2026, accord de Rémi : la règle de l'eau agrandit la ville, qui demande
+// plus (127,2 → 134,2 u/min) ; la quantité livrée ne bouge pas (104,1 → 104,5), d'où le seuil en u/min.
 // 78 → 77 le même jour, accord de Rémi : charbon des ateliers compté.
-const SEUIL_COUVERTURE = 77, SEUIL_TENUE = 98;
+const SEUIL_COUVERTURE = 77, SEUIL_TENUE = 98, SEUIL_LIVRE = 103;
 
 const mienne = (ileId: string, fertilites: string[], extra: Partial<IleDuMonde> = {}): IleDuMonde =>
   ({ ...nouvelleIle(ileId), propriete: "moi", fertilites, ...extra });
@@ -111,6 +112,7 @@ describe("calculer un monde", () => {
     console.log(`  île principale : extrait ${principale.produit.map((b) => `${goodName(b.good)} ${b.parMinute}`).join(", ") || "rien"}`);
     for (const d of r.deficits) console.log(`  déficit ${goodName(d.good)} ${d.parMinute} : ${d.raison}`);
     expect(couverture, "part de la demande de la ville servie").toBeGreaterThanOrEqual(SEUIL_COUVERTURE);
+    expect(servie, "u/min livrées à la ville").toBeGreaterThanOrEqual(SEUIL_LIVRE);
     expect(tenue, "part de l'affecté réellement posée par les îles de production").toBeGreaterThanOrEqual(SEUIL_TENUE);
   }, 600_000);
 });
