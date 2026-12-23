@@ -397,7 +397,7 @@ export function nomenclature(commande: Commande, catalog: BuildingDef[], lookup:
     const comptes = solve([], optsObjectif(base, plafondsFertilite), demandeObjectif).productionCounts;
     const mines = Object.keys(comptes).filter(estMine), aServir = mines.filter((id) => acquis.irrigation[id]);
     const fermes = Object.keys(comptes).filter((id) => !estMine(id) && acquis.irrigation[id]);
-    const total = (ids: string[], k = (_: string) => 1) => ids.reduce((s, id) => s + comptes[id] * k(id), 0);
+    const total = (ids: string[], k: (id: string) => number = () => 1) => ids.reduce((s, id) => s + comptes[id] * k(id), 0);
     const nMines = total(mines), nServir = total(aServir);
     const consoMine = nServir ? total(aServir, (id) => acquis.irrigation[id].conso) / nServir : 0;
     const gainMine = nServir ? total(aServir, (id) => acquis.irrigation[id].gain / (100 * (base?.[id] ?? 1))) / nServir : 0;
