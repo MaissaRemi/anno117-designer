@@ -54,7 +54,7 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `LigneNomenclature` (interface, L158) [0]
 - `Nomenclature` (interface, L171) [4]
 - `copiesPourCouvrir` (function, L199) [2] : Copies d'un service à portée-rue pour couvrir une zone : pavage en diamants L1 de rayon effectif `portée − pas du peign…
-- `nomenclature` (function, L216) [24] : La nomenclature d'une commande.
+- `nomenclature` (function, L216) [25] : La nomenclature d'une commande.
 ### `src/commande/planifier.ts`
 - `MainOeuvre` (interface, L21) [0]
 - `mainOeuvrePosee` (function, L29) [1] : La main-d'œuvre du plan POSÉ, par palier : ce que réclament les bâtiments posés, ce qu'offrent les maisons posées et le…
@@ -144,31 +144,34 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `productiviteDuDieu` (function, L111) [3] : MULTIPLICATEUR DE PRODUCTIVITÉ par atelier (defId → 1,6 pour +60 %), vide sans dieu.
 - `resumeEffets` (function, L120) [5] : Ce qu'un dieu rend, en une ligne : productivité et effet sur les maisons.
 ### `src/economy/economy.ts`
-- `TierGood` (interface, L3) [0]
-- `TierService` (interface, L15) [0]
-- `Tier` (interface, L25) [12]
-- `BProd` (interface, L53) [1]
-- `ResolvedEffect` (interface, L74) [0] : Un effet, tel que résolu depuis les assets du jeu.
-- `Patron` (interface, L132) [6] : DIVINITÉ TUTÉLAIRE — une par île, choisie par le joueur.
-- `BuildingEffect` (interface, L150) [1]
-- `CityStatusStep` (interface, L183) [0] : PALIER DE RANG DE CITÉ (`EconomyFeature7/CityStatusFeature`).
-- `chainFertilities` (function, L234) [3] : Fertilités/gisements requis par la chaîne de production d'un bien (récursif).
-- `economy` (const, L251) [83]
-- `tiers` (const, L253) [45]
-- `upkeepOf` (const, L254) [5]
-- `tierByGuid` (const, L258) [13]
-- `residentialChain` (function, L277) [5] : Chaîne résidentielle menant au tier-cible : ses ANCÊTRES dans le graphe de montée, du plus bas à la cible.
-- `residentialChainExtended` (function, L311) [8] : CHAÎNE ÉTENDUE — la chaîne résidentielle, plus les LIGNÉES PARALLÈLES du même monde.
-- `goodName` (const, L327) [12]
-- `priceOf` (const, L331) [6] : Valeur marchande de référence d'un bien (BasePrice), 0 si inconnu.
-- `effectOf` (const, L335) [3] : Effet de zone d'un bâtiment, ou undefined s'il n'en porte pas.
-- `effetsDeZone` (const, L339) [3] : Tous les effets de zone d'un bâtiment, ceux de la recherche compris.
-- `cityStatusAttrs` (function, L348) [6] : Malus/bonus de RANG DE CITÉ pour une population donnée, appliqués à chaque résidence.
-- `worldOf` (const, L363) [22] : MONDE d'une culture de population.
-- `cityStatusLadder` (function, L370) [2] : Échelle des rangs de cité telle que la subit une CULTURE donnée : les seuils de population viennent du MONDE (40 rangs…
-- `regionOf` (const, L379) [2] : Région d'un bâtiment ("Roman"/"Celtic"/undefined).
-- `pickProducer` (function, L386) [9] : Producteur d'un bien.
-- `pickProducerInWorld` (function, L408) [5] : Producteur CONSTRUCTIBLE dans un monde donné, ou `undefined`.
+- `TierGood` (interface, L4) [0]
+- `TierService` (interface, L16) [0]
+- `Tier` (interface, L26) [12]
+- `BProd` (interface, L54) [1]
+- `ResolvedEffect` (interface, L75) [0] : Un effet, tel que résolu depuis les assets du jeu.
+- `Patron` (interface, L133) [6] : DIVINITÉ TUTÉLAIRE — une par île, choisie par le joueur.
+- `BuildingEffect` (interface, L151) [1]
+- `CityStatusStep` (interface, L184) [0] : PALIER DE RANG DE CITÉ (`EconomyFeature7/CityStatusFeature`).
+- `chainFertilities` (function, L237) [3] : Fertilités/gisements requis par la chaîne de production d'un bien (récursif).
+- `economy` (const, L254) [84]
+- `COMBUSTIBLE` (const, L258) [3] : Le combustible des ateliers : du charbon.
+- `combustibleDe` (const, L263) [3] : Charbon brûlé par minute par UN atelier.
+- `intrantsDe` (const, L266) [2] : Biens qu'un atelier consomme, combustible compris.
+- `tiers` (const, L269) [45]
+- `upkeepOf` (const, L270) [5]
+- `tierByGuid` (const, L274) [13]
+- `residentialChain` (function, L293) [5] : Chaîne résidentielle menant au tier-cible : ses ANCÊTRES dans le graphe de montée, du plus bas à la cible.
+- `residentialChainExtended` (function, L327) [8] : CHAÎNE ÉTENDUE — la chaîne résidentielle, plus les LIGNÉES PARALLÈLES du même monde.
+- `goodName` (const, L343) [13]
+- `priceOf` (const, L347) [6] : Valeur marchande de référence d'un bien (BasePrice), 0 si inconnu.
+- `effectOf` (const, L351) [3] : Effet de zone d'un bâtiment, ou undefined s'il n'en porte pas.
+- `effetsDeZone` (const, L355) [3] : Tous les effets de zone d'un bâtiment, ceux de la recherche compris.
+- `cityStatusAttrs` (function, L364) [6] : Malus/bonus de RANG DE CITÉ pour une population donnée, appliqués à chaque résidence.
+- `worldOf` (const, L379) [22] : MONDE d'une culture de population.
+- `cityStatusLadder` (function, L386) [2] : Échelle des rangs de cité telle que la subit une CULTURE donnée : les seuils de population viennent du MONDE (40 rangs…
+- `regionOf` (const, L395) [2] : Région d'un bâtiment ("Roman"/"Celtic"/undefined).
+- `pickProducer` (function, L402) [9] : Producteur d'un bien.
+- `pickProducerInWorld` (function, L424) [5] : Producteur CONSTRUCTIBLE dans un monde donné, ou `undefined`.
 ### `src/economy/needsModel.ts` — MODÈLE DE PALIER ET DE CAPACITÉ — la mécanique réelle d'Anno 117.
 - `TierReach` (interface, L34) [0]
 - `EvaluatorOptions` (interface, L44) [0]
@@ -184,7 +187,7 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `catalogueDePartie` (function, L76) [7] : Le catalogue tel que la recherche le laisse : portées, eau fournie, eau consommée.
 - `EAU_PAR_SOURCE` (const, L93) [3] : `WaterVolumeSupply` d'une source d'aqueduc.
 - `EAU_PAR_CITERNE` (const, L95) [3] : Ce qu'une citerne prélève pour elle-même (sauvegardes : 10 par citerne).
-- `avecRecherche` (function, L102) [7] : Exécute `f` avec les tables d'`economy` (entretien, ouvriers, effets de voisinage, productivité des mines) à la recherc…
+- `avecRecherche` (function, L102) [8] : Exécute `f` avec les tables d'`economy` (entretien, ouvriers, effets de voisinage, productivité des mines) à la recherc…
 ### `src/economy/resources.ts` — Ressources déclarées d'une île (saisie utilisateur — fertilités par-partie dans le jeu).
 - `ResourceProfile` (interface, L4) [2]
 - `emptyProfile` (const, L9) [1]
@@ -199,9 +202,9 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `SolveResult` (interface, L60) [0]
 - `prodRatePerMin` (const, L81) [2]
 - `inputRatePerMin` (const, L86) [1]
-- `TierProfileOptions` (interface, L112) [0]
-- `buildTierProfile` (function, L122) [0] : Besoins RETENUS d'un tier (partagé solveur ↔ planificateur d'île) : tous, ou les rentables si optimizeNeeds.
-- `solve` (function, L152) [7] : Solveur point-fixe : population cible -> besoins (biens) -> bâtiments de production -> main-d'œuvre requise -> populati…
+- `TierProfileOptions` (interface, L113) [0]
+- `buildTierProfile` (function, L123) [0] : Besoins RETENUS d'un tier (partagé solveur ↔ planificateur d'île) : tous, ou les rentables si optimizeNeeds.
+- `solve` (function, L153) [8] : Solveur point-fixe : population cible -> besoins (biens) -> bâtiments de production -> main-d'œuvre requise -> populati…
 ### `src/economy/uniques.ts` — UNICITÉ DES BÂTIMENTS — combien d'exemplaires d'un même `UniqueType` tiennent sur une île.
 - `SHRINE_PERMIT` (const, L23) [2] : Permis d'autel (produit 93771) — celui qui borne les sanctuaires de la divinité tutélaire.
 - `DEFAULT_PERMITS` (const, L39) [2] : PERMIS DÉTENUS par défaut, par GUID.
@@ -531,7 +534,7 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `LocalWorkshop` (interface, L63) [1]
 - `LocalProdResult` (interface, L81) [0]
 - `planLocalProduction` (function, L111) [1] : Pose des ateliers de production finale tant que le bilan d'attributs de l'île le permet.
-- `netOf` (function, L409) [1] : BILAN DES BIENS d'un ensemble d'ateliers : positif = produit ici, négatif = à acheminer en plus pour l'alimenter.
+- `netOf` (function, L413) [1] : BILAN DES BIENS d'un ensemble d'ateliers : positif = produit ici, négatif = à acheminer en plus pour l'alimenter.
 ### `src/optimizer/maillageTriangles.ts` — LE MAILLAGE COMMUN : 4 TRIANGLES PAR CASE
 - `HAUT` (const, L17) [2]
 - `triangle` (const, L20) [1] : Indice du triangle `t` de la case droite (x, y).
@@ -646,7 +649,7 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `eco` (const, L33) [3]
 - `ratePerMin` (const, L36) [6] : Débit d'un bâtiment pour un bien, en unités par minute.
 - `pickProducer` (function, L43) [9] : Producteur d'un bien, en préférant la région demandée.
-- `goodName` (const, L49) [12]
+- `goodName` (const, L49) [13]
 - `isProducer` (const, L59) [2] : Le bâtiment produit-il réellement quelque chose ?
 ### `src/prodlayout/complete.ts` — COMPLÉTER LE PANIER — un geste explicite, jamais un effet de bord.
 - `completeBasket` (function, L27) [2]

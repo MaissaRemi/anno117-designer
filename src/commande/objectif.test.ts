@@ -19,7 +19,7 @@ const lookup = makeLookup(catalog);
 // g5960 (Mercators, branche romanisée), Bière g5570 (Forgerons, branche celte). Cérès 43594 dope
 // les trois bâtiments du pain, +150 % à 300 000 de dévotion.
 const PAIN = "2137", FARINE = "2119", FER = "2115", MINERAI_FER = "2080", BIERE = "2154";
-const BOULANGERIE = "g3174", MOULIN = "g3075", FERME = "g2693", FONDERIE = "g3070", MINE_FER = "g2918";
+const BOULANGERIE = "g3174", MOULIN = "g3075", FERME = "g2693", CHARBONNIERE = "g2880", FONDERIE = "g3070", MINE_FER = "g2918";
 const CERES = "43594";
 
 const devis = (c: Partial<Commande>) => nomenclature({ region: "Roman", maisons: [], ...c }, catalog, lookup);
@@ -33,7 +33,7 @@ describe("objectif de production", () => {
     expect(nombre(n, MOULIN)).toBe(4); // 10 / 3
     expect(nombre(n, FERME)).toBe(10);
     expect(n.objectif).toEqual([expect.objectContaining({ good: PAIN, parMinute: 10, produit: 10 })]);
-    expect(new Set(n.objectif[0].chaine)).toEqual(new Set([BOULANGERIE, MOULIN, FERME]));
+    expect(new Set(n.objectif[0].chaine)).toEqual(new Set([BOULANGERIE, MOULIN, FERME, CHARBONNIERE]));
     expect(n.imports).toEqual([]);
     // personne n'est commandé : les maisons sont celles des ouvriers de la chaîne
     expect(n.lignes.some((l) => l.role === "ouvriers")).toBe(true);

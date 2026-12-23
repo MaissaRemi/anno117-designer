@@ -1,4 +1,4 @@
-import { economy, pickProducer, residentialChain, type Tier } from "../economy/economy";
+import { intrantsDe, pickProducer, residentialChain, type Tier } from "../economy/economy";
 import { palierParDefaut, provinceDe, type ConfigurationMonde } from "./configuration";
 import type { ResultatMonde } from "./calcul";
 import type { BienDebit } from "./repartition";
@@ -24,8 +24,8 @@ export interface EtapeMonde {
 /** Toutes les matières d'un bien, chaîne entière. */
 function ingredients(good: string, region: string, vus = new Set<string>()): Set<string> {
   const def = pickProducer(good, region);
-  for (const i of (def && economy.buildingProd[def]?.inputs) || []) {
-    if (!vus.has(i.good)) { vus.add(i.good); ingredients(i.good, region, vus); }
+  for (const g of def ? intrantsDe(def) : []) {
+    if (!vus.has(g)) { vus.add(g); ingredients(g, region, vus); }
   }
   return vus;
 }

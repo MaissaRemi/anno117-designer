@@ -11,6 +11,9 @@ ouvriers, eau, effets de voisinage. Les unites, navires et murs sont laisses de 
 facultative demande une technologie (`UnlockToActivateConsumption`) et donne `gain` points de
 productivite.
 
+`combustible` : le bien brule (`Fuel/Products`), les secondes que dure une charge a 100 % de
+productivite, et les ateliers qui en ont besoin (`FactoryBase/NeedsFuelInput`).
+
 Usage : python tools/extraire_recherche.py <dossier de config.rda extrait>
         (assets.xml, templates.xml, fr.xml)
 """
@@ -154,6 +157,10 @@ def main(dossier):
                 eau[i]["gain"] = gain[0]
                 debloque.setdefault(u, []).append(i)
 
+    charge = next(a for a in assets.values() if a.find("Values//Fuel/Products/Item/FuelProduct") is not None).find("Values//Fuel/Products/Item")
+    combustible = {"bien": charge.findtext("FuelProduct"), "duree": int(charge.findtext("ProductionTime")) / 1000,
+                   "ateliers": sorted(i for g, i in catalogue.items() if valeur(g, "FactoryBase/NeedsFuelInput") == "1")}
+
     techs = []
     for g, a in assets.items():
         if a.findtext("Template") not in ("Tech", "TechFeatureUnlock") or a.findtext("Values/Tech/IsGate") == "1":
@@ -171,9 +178,9 @@ def main(dossier):
             })
     techs.sort(key=lambda x: (x["cout"], int(x["guid"])))
     with open(os.path.join(DATA, "recherche.generated.json"), "w", encoding="utf-8", newline="\n") as f:
-        json.dump({"eau": eau, "techs": techs}, f, ensure_ascii=False, indent=1)
+        json.dump({"eau": eau, "combustible": combustible, "techs": techs}, f, ensure_ascii=False, indent=1)
         f.write("\n")
-    print(f"{len(techs)} technologies, {len(eau)} consommateurs d'eau")
+    print(f"{len(techs)} technologies, {len(eau)} consommateurs d'eau, {len(combustible['ateliers'])} ateliers a combustible")
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 import { uid } from "../model/factories";
 import { footprintSize } from "../engine/geometry";
-import { economy, effetsDeZone, goodName, pickProducerInWorld } from "../economy/economy";
+import { COMBUSTIBLE, combustibleDe, economy, effetsDeZone, goodName, pickProducerInWorld } from "../economy/economy";
 import { inputRatePerMin, prodRatePerMin } from "../economy/solve";
 import { VITAL_ATTRS } from "../economy/attributes";
 import type { DefLookup } from "../engine/rules";
@@ -382,11 +382,15 @@ export function planLocalProduction(
     // et la main-d'œuvre bornent naturellement la remontée.
     const prod = economy.buildingProd[defId];
     if (prod) {
-      for (const inp of prod.inputs) {
-        const need = inputRatePerMin(prod, inp.amount) * vitesse * ws.copies;
+      const allure = vitesse * (1 + (economy.productiviteAcquise?.[defId] ?? 0) / 100);
+      for (const { good, parAtelier } of [
+        ...prod.inputs.map((i) => ({ good: i.good, parAtelier: inputRatePerMin(prod, i.amount) * allure })),
+        { good: COMBUSTIBLE, parAtelier: combustibleDe(defId, allure) },
+      ]) {
+        const need = parAtelier * ws.copies;
         if (need <= 0) continue;
-        ws.inputs.push({ good: inp.good, perMin: Math.round(need * 100) / 100 });
-        if (!queued.has(inp.good)) { queued.add(inp.good); wanted.push({ good: inp.good, perMin: need }); }
+        ws.inputs.push({ good, perMin: Math.round(need * 100) / 100 });
+        if (!queued.has(good)) { queued.add(good); wanted.push({ good, perMin: need }); }
       }
     }
     out.workshops.push(ws);

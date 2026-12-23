@@ -1,6 +1,6 @@
 import type { BuildingDef } from "../model/types";
 import type { DefLookup } from "../engine/rules";
-import { cityStatusAttrs, economy, pickProducerInWorld, residentialChainExtended, tierByGuid, worldOf, goodName, type Tier } from "../economy/economy";
+import { cityStatusAttrs, economy, pickProducerInWorld, residentialChainExtended, tierByGuid, worldOf, goodName, intrantsDe, type Tier } from "../economy/economy";
 import { devotionDeFoi, dieuParId, effetsDuDieu, nomDuDieu, productiviteDuDieu } from "../economy/dieux";
 import { biensPrives, compileTierEvaluator } from "../economy/needsModel";
 import { acquisDe } from "../economy/recherche";
@@ -718,7 +718,7 @@ export function nomenclature(commande: Commande, catalog: BuildingDef[], lookup:
         if (!id || !prodObjectif[id]) return;
         if (!chaine.includes(id)) chaine.push(id);
         pile.add(g);
-        for (const inp of economy.buildingProd[id]?.inputs ?? []) visiter(inp.good, pile);
+        for (const g2 of intrantsDe(id)) visiter(g2, pile);
         pile.delete(g);
       };
       visiter(good, new Set());

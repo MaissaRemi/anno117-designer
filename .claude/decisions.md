@@ -382,7 +382,7 @@ de paramètre de plus. Les adaptateurs doivent rester SYNCHRONES à l'intérieur
 Maisons d'ouvriers : 20 à 30 % de moins. Mines : quand elles boivent, une source garde d'abord l'emplacement qui en a
 le plus d'autres à portée ; medium_01, minerai de fer, 14 → 17 par minute.
 
-Non compté : combustible des ateliers, ouvriers fournis par les villas, vitesse de chargement, bâtiments
+Non compté : ouvriers fournis par les villas, vitesse de chargement, bâtiments
 débloqués, mines des îles principales.
 
 Dans un monde, l'eau est une réserve par île que ses biens se partagent ; chaque ordre de répartition est essayé à
@@ -399,3 +399,19 @@ sec et arrosé. Compter les fermes à sec faisait BAISSER la demande servie avec
 
 Le chemin d'un lot vers le réseau pouvait traverser sa propre boîte, donc ses champs et ses fermes. Il la contourne.
 Débit maximal de small_06 : 19,47 → 18,95 pains par minute, l'ancien plan posait 35 cases de route sur des champs ou des bâtiments.
+
+## Charbon des ateliers (23/12/2026)
+
+`combustibleDe` et `intrantsDe` (`economy/economy.ts`). Le charbon n'est pas un intrant de `buildingProd` : il a sa
+propre règle de productivité, et il souderait entre eux des lots qui n'ont que lui en commun. Il voyage par les entrepôts.
+Une charbonnière sert quatre ateliers. Mesuré avant → après :
+
+| Mesure | Avant | Après |
+|---|---|---|
+| medium_01, 30 pains et 20 tuniques, ateliers | 110 | 118 |
+| small_06, 15 pains et 10 tuniques, ateliers | 55 | 59 |
+| Débit maximal medium_01, pains par minute | 43,8 | 37,4 |
+| Débit maximal small_06, pains par minute | 18,95 | 18,0 |
+| Monde d'essai, demande de la ville servie | 78 % | 77 % |
+
+Limite : un panier saisi à la main (`Commande.production`) n'ajoute pas ses charbonnières.

@@ -1,4 +1,5 @@
 import data from "../data/economy.generated.json";
+import { combustible } from "../data/recherche.generated.json";
 
 export interface TierGood {
   good: string | null; // GUID produit
@@ -197,6 +198,8 @@ interface EconomyData {
   buildingEffects: Record<string, BuildingEffect>;
   /** Points de productivité de la recherche, le temps d'un calcul (`avecRecherche`). */
   productiviteAcquise?: Record<string, number>;
+  /** defId → facteur de durée du combustible, recherche comprise (`avecRecherche`). */
+  dureeCombustible?: Record<string, number>;
   /** région → échelle des rangs de cité, par population croissante. */
   cityStatus: Record<string, CityStatusStep[]>;
   /** région → taille d'île (`Small`, `Medium`, `Large`, `XL`, `Continental`) → taxe foncière par minute. */
@@ -249,6 +252,19 @@ export function chainFertilities(good: string, region?: string): Set<string> {
 }
 
 export const economy = data as unknown as EconomyData;
+
+const BRULEURS = new Set(combustible.ateliers);
+/** Le combustible des ateliers : du charbon. */
+export const COMBUSTIBLE = combustible.bien;
+/**
+ * Charbon brûlé par minute par UN atelier. Une charge dure `duree` secondes, allongées par la
+ * productivité et par la recherche : relevé dans les sauvegardes (`GAME_MECHANICS.md` §5).
+ */
+export const combustibleDe = (defId: string, productivite = 1): number =>
+  BRULEURS.has(defId) ? 60 / (combustible.duree * productivite * (economy.dureeCombustible?.[defId] ?? 1)) : 0;
+/** Biens qu'un atelier consomme, combustible compris. */
+export const intrantsDe = (defId: string): string[] =>
+  [...(economy.buildingProd[defId]?.inputs ?? []).map((i) => i.good), ...(BRULEURS.has(defId) ? [COMBUSTIBLE] : [])];
 
 export const tiers = economy.tiers;
 export const upkeepOf = (defId: string): number => economy.buildingUpkeep[defId] || 0;

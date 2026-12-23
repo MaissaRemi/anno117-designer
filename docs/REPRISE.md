@@ -293,6 +293,10 @@ voisinage. Avec les canaux, les îles de production reçoivent sources, conduite
 Corrigé aussi : le raccord d'un lot de production traversait ses propres champs. Mesures et limites :
 `.claude/decisions.md`. `VERSION_CALCUL` = 12.
 
+**Charbon des ateliers** (23/12) : 28 ateliers du catalogue en brûlent, compté dans les devis, les îles de production
+et le monde (`combustibleDe`, `economy/economy.ts`), règle tirée des sauvegardes. `VERSION_CALCUL` = 13. À faire plus
+tard, demandé par Rémi : d'autres formats de pose que le carré, maisons et fermes (`.claude/ROADMAP.md`).
+
 ## Ce qui reste à faire, par intérêt (12/11/2026)
 
 Feuille de route détaillée : `.claude/ROADMAP.md`.

@@ -13,7 +13,7 @@ interface Props {
 
 /** Ce qu'une technologie change, en mots courts : l'infobulle de sa case. */
 const EFFETS: Record<Technologie["effets"][number]["type"], string> = {
-  portee: "portée", productivite: "productivité", combustible: "durée du combustible (non comptée)", fertilite: "fertilité à 50 % sur toute île",
+  portee: "portée", productivite: "productivité", combustible: "durée du combustible", fertilite: "fertilité à 50 % sur toute île",
   entretien: "entretien", ouvriers: "main-d'œuvre", eauSource: "eau des sources", eauConso: "eau consommée",
   irrigation: "eau aux fermes ou aux mines : +50 % de productivité", voisinage: "bonus aux maisons voisines",
 };

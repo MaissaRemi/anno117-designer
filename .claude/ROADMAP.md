@@ -41,6 +41,10 @@ reconstruire en jeu. Données toujours lues dans le jeu ou dans la sauvegarde du
 11. Dépôt : test de composant pour `ui/IslandPlanner.tsx` ; dépendances en retard d'une à
     deux majeures.
 
+- **Formats de pose** (demandé par Rémi le 23/12/2026, PLUS TARD, quand il le relance) : chercher mieux que le carré
+  de maisons à trou central (puits, caserne…), plus équilibré ou plus compact, à fonctionnalité égale ; pour les
+  maisons ET pour les fermes et leurs champs. À juger sur le panneau.
+
 ## Questions en jeu
 
 Sens de la rotation importée ; source d'aqueduc sur un emplacement inactif ; impôts d'une maison

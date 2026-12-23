@@ -1,4 +1,4 @@
-import { economy, pickProducer, pickProducerInWorld, priceOf, tierByGuid, upkeepOf, worldOf, type BProd } from "./economy";
+import { COMBUSTIBLE, combustibleDe, economy, pickProducer, pickProducerInWorld, priceOf, tierByGuid, upkeepOf, worldOf, type BProd } from "./economy";
 
 /** Maisons couvertes par défaut par un bâtiment de service (rayon d'influence). */
 const DEFAULT_HOUSES_PER_SERVICE = 30;
@@ -104,6 +104,7 @@ const upkeepPerUnit = (good: string, region?: string, stack = new Set<string>())
   for (const inp of p.inputs) {
     u += ((1 / r) * inputRatePerMin(p, inp.amount)) * upkeepPerUnit(inp.good, region, stack);
   }
+  u += (combustibleDe(d) / r) * upkeepPerUnit(COMBUSTIBLE, region, stack);
   stack.delete(good);
   upkeepMemo.set(key, u);
   return u;
@@ -214,11 +215,13 @@ export function solve(targets: PopTarget[], opts: SolveOptions, extraDemand: Ext
         if (!p) return;
         const r = prodRatePerMin(p, good);
         if (r <= 0) return;
-        const count = ratePerMin / (r * (opts.productivity?.[defId] ?? 1));
+        const vitesse = opts.productivity?.[defId] ?? 1;
+        const count = ratePerMin / (r * vitesse);
         counts[defId] = (counts[defId] || 0) + count;
         stack.add(good);
         // l'intrant suit le produit : `ratePerMin / r` unités de cycle, quelle que soit la vitesse
         for (const inp of p.inputs) requireGood(inp.good, (ratePerMin / r) * inputRatePerMin(p, inp.amount), region);
+        requireGood(COMBUSTIBLE, count * combustibleDe(defId, vitesse), region);
         stack.delete(good);
       };
       for (const [good, rate] of Object.entries(demand)) {

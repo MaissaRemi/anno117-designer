@@ -9,7 +9,7 @@ import { economy, type BuildingEffect } from "./economy";
  * partie en a acquis une liste (des GUID) ; ce module en tire ce que les moteurs lisent :
  *  - `acquisDe` : productivité, fertilités ajoutées, eau, en chiffres ;
  *  - `catalogueDePartie` : le catalogue aux portées et aux débits d'eau de la partie ;
- *  - `avecRecherche` : entretien, ouvriers et effets de voisinage, le temps d'un calcul.
+ *  - `avecRecherche` : entretien, ouvriers, combustible et effets de voisinage, le temps d'un calcul.
  * Sans recherche, rien ne change : les moteurs restent au jeu de base.
  */
 interface Effet {
@@ -101,18 +101,18 @@ export const EAU_PAR_CITERNE = 10;
  */
 export function avecRecherche<T>(techs: readonly string[] | undefined, f: () => T): T {
   if (!techs?.length) return f();
-  const { buildingUpkeep, buildingWorkforce, buildingEffects, productiviteAcquise } = economy;
+  const { buildingUpkeep, buildingWorkforce, buildingEffects, productiviteAcquise, dureeCombustible } = economy;
   const entretien = pourcentages(techs, "entretien"), ouvriers = pourcentages(techs, "ouvriers"), portee = pourcentages(techs, "portee");
   const upkeep = { ...buildingUpkeep }, workforce = { ...buildingWorkforce }, effets: Record<string, BuildingEffect> = { ...buildingEffects };
   for (const [id, k] of Object.entries(entretien)) if (id in upkeep) upkeep[id] *= k;
   for (const [id, k] of Object.entries(ouvriers)) if (workforce[id]) workforce[id] = workforce[id].map((w) => ({ ...w, amount: w.amount * k }));
   for (const e of effetsDe(techs)) if (e.effet) for (const id of e.cibles) effets[id] = ajouterEffet(effets[id], e.effet);
   for (const [id, k] of Object.entries(portee)) if (effets[id]) effets[id] = { ...effets[id], range: effets[id].range * k };
-  Object.assign(economy, { buildingUpkeep: upkeep, buildingWorkforce: workforce, buildingEffects: effets, productiviteAcquise: acquisDe(techs).productivite });
+  Object.assign(economy, { buildingUpkeep: upkeep, buildingWorkforce: workforce, buildingEffects: effets, productiviteAcquise: acquisDe(techs).productivite, dureeCombustible: acquisDe(techs).combustible });
   try {
     return f();
   } finally {
-    Object.assign(economy, { buildingUpkeep, buildingWorkforce, buildingEffects, productiviteAcquise });
+    Object.assign(economy, { buildingUpkeep, buildingWorkforce, buildingEffects, productiviteAcquise, dureeCombustible });
   }
 }
 

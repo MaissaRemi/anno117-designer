@@ -187,8 +187,12 @@ Les slots montagne (7 sur medium_01) deviennent une ressource de design rare.
 - **[SAUVEGARDES]** L'eau d'une ferme ou d'une mine vaut +50 POINTS de productivité, additionnés aux
   autres (buff 28480). Il faut la technologie : 26909 (céréales, lin…), 38540 (vigne, olives…), 26917 (mines).
 - **[SAUVEGARDES]** Une fertilité donnée par la recherche (50 %) MULTIPLIE la productivité totale par 0,5.
-- **[FICHIERS]** Combustible : 41 ateliers (`NeedsFuelInput`) brûlent 1 charbon (2085) par 120 s
-  (`EconomyFeature`). **Pas encore compté par l'outil.** [OUVERT] La durée suit-elle la productivité ?
+- **[FICHIERS]** Combustible : 41 ateliers (`NeedsFuelInput`, 28 au catalogue) brûlent du charbon (2085),
+  une charge par 120 s (asset `EconomyFeature`, `Fuel/Products`).
+- **[SAUVEGARDES, 23/12/2026]** La charge dure 120 s × productivité × durée de la recherche (+20 % et +30 %
+  ADDITIONNÉS). Lu dans `EconomyStatisticManager/History`, `ConsumptionPerProduct`, par minute et par île :
+  3 ateliers à 100 % 1,5 ; 6 à 100 % 3,0 ; 2 à 160 % 0,62 ; 3 à 100 % et 4 à 140 % avec les deux technologies
+  1,95. Un atelier plus rapide brûle donc MOINS. C'est la statistique du jeu ; le stock réel n'a pas été suivi.
 - **[OUVERT]** Un facteur ×1,5 multiplicatif apparaît sur des champs sans eau dans les sauvegardes : inexpliqué.
 - **[SAUVEGARDES]** Recherche acquise : `MetaObjectMap/#1/MetaTechHandler/TechCompleted` (attribut #8000 = GUID).
 - **[IN-GAME]** Conduite JAMAIS sur case route ; croisement perpendiculaire OK
