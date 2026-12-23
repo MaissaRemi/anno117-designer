@@ -46,7 +46,8 @@ const BIERE = "2154";
 /** Cliquet, comme le panneau de qualité : valeurs mesurées, à resserrer quand elles montent. */
 // Couverture : 74 → 81 le 22/12/2026 (ordre de répartition au choix).
 // 81 → 78 et 99 → 98 le 23/12/2026, accord de Rémi : mesuré après la règle de l'eau corrigée (cause non isolée).
-const SEUIL_COUVERTURE = 78, SEUIL_TENUE = 98;
+// 78 → 77 le même jour, accord de Rémi : charbon des ateliers compté.
+const SEUIL_COUVERTURE = 77, SEUIL_TENUE = 98;
 
 const mienne = (ileId: string, fertilites: string[], extra: Partial<IleDuMonde> = {}): IleDuMonde =>
   ({ ...nouvelleIle(ileId), propriete: "moi", fertilites, ...extra });

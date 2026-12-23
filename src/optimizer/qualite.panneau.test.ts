@@ -126,7 +126,7 @@ describe("panneau de qualité : pâtés, espacement, maisons au palier", () => {
  */
 const PAIN = "2137", TUNIQUES = "2141", SAUCISSES = "8405";
 const PRODUCTIONS: { ile: string; region: string; objectif: { good: string; parMinute: number }[]; pose: number }[] = [
-  { ile: "roman_island_medium_01", region: "Roman", objectif: [{ good: PAIN, parMinute: 40 }, { good: TUNIQUES, parMinute: 30 }], pose: 100 },
+  { ile: "roman_island_medium_01", region: "Roman", objectif: [{ good: PAIN, parMinute: 40 }, { good: TUNIQUES, parMinute: 30 }], pose: 97 }, // 100 avant le charbon des ateliers (23/12/2026, accord de Rémi)
   { ile: "roman_island_small_06", region: "Roman", objectif: [{ good: PAIN, parMinute: 15 }, { good: TUNIQUES, parMinute: 10 }], pose: 100 },
   { ile: "celtic_island_large_02", region: "Celtic", objectif: [{ good: PAIN, parMinute: 30 }, { good: SAUCISSES, parMinute: 15 }], pose: 100 },
 ];
