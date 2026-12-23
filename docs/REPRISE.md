@@ -1,7 +1,7 @@
 # Reprise du projet — état au 22/12/2026
 
 Point d'entrée d'une nouvelle session. Le travail se fait sur la branche **`dev`** ; `main` l'a
-reçue le 11/11/2026 (avance rapide, en local). Rien ne se pousse sans l'accord de Rémi.
+reçue le 23/12/2026 (avance rapide, en local). Rien ne se pousse sans l'accord de Rémi.
 
 Plan du document : les objectifs, comment l'outil fonctionne, ce qui a été fait (en résumé, le
 détail est archivé), ce qui reste à faire, les questions à trancher en jeu, les pièges.
