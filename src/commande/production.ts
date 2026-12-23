@@ -5,6 +5,7 @@ import { economy } from "../economy/economy";
 import { uid } from "../model/factories";
 import { planFromBasket, pickWarehouse, type BasketPlan } from "../prodlayout";
 import { normalizeBasket, type BasketLine } from "../prodlayout/basket";
+import { placerEnclos } from "../prodlayout/fields";
 import { expandCopies, usefulArea } from "../prodlayout/pack";
 import { EXIT_SIDES, type ExitSide } from "../prodlayout/exit";
 import { direUnmet } from "../prodlayout/unmet";
@@ -447,7 +448,11 @@ export function disposerProduction(
       const acces: number[] = [];
       for (let p = c.porte; p >= 0 && !route[p]; p = vers[p]) acces.push(p);
       for (const p of acces) occ[p] = 1;
-      const cases = besoin ? terreContre(c.x, c.y, w, h, rayon, besoin) : [];
+      const enclos = d.field?.enclos;
+      const cases = enclos
+        ? placerEnclos({ x: c.x, y: c.y, w, h }, enclos, (x, y) => x >= 0 && y >= 0 && x < W && y < H && libre(y * W + x)
+          && (x < c.x || y < c.y || x >= c.x + w || y >= c.y + h))?.map((k) => k.y * W + k.x) ?? null
+        : besoin ? terreContre(c.x, c.y, w, h, rayon, besoin) : [];
       for (const p of acces) occ[p] = 0;
       if (!cases) continue;
       poserRoutes(acces.map((p) => ({ x: p % W, y: (p / W) | 0 })));

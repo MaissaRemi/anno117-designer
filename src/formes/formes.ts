@@ -4,7 +4,6 @@ import { planningRange, type RoadType } from "../engine/roads";
 import { reserveFreeArea } from "../prodlayout/fields";
 import { at, BUILDING, count, fill, fits, FREE, makeOcc, ROAD, type Occ } from "../prodlayout/occupancy";
 import { adjacentRoads, roadDistances } from "../prodlayout/roads";
-import donnees from "../data/enclos.generated.json";
 import { faireChamps, type Ferme } from "./champs";
 
 /**
@@ -48,11 +47,6 @@ export interface ResultatFormes {
   horsPortee: boolean;
 }
 
-interface DonneesEnclos {
-  enclos: Record<string, { n: number; w: number; h: number; rayon?: number }>;
-  champs: Record<string, number>;
-}
-const { enclos: ENCLOS, champs: CHAMPS } = donnees as DonneesEnclos;
 /** Portée de charrette par défaut du jeu (`GAME_MECHANICS.md` §5). */
 const PORTEE_CHARRETTE = 30;
 const RAYON_CHAMP = 22;
@@ -69,13 +63,11 @@ const TERRAINS_EXCLUS = ["mountain", "river", "coastal", "marsh"];
 
 export const posable = (d: BuildingDef): boolean => !TERRAINS_EXCLUS.includes(d.slotType ?? "");
 
-const casesDeChamp = (d: BuildingDef): number => (ENCLOS[d.id] ? 0 : d.field?.tiles ?? CHAMPS[d.id] ?? 0);
+const casesDeChamp = (d: BuildingDef): number => (d.field?.enclos ? 0 : d.field?.tiles ?? 0);
 
 /** Cases qu'un bâtiment occupe avec ce qui l'accompagne. */
-export const surfaceUtile = (d: BuildingDef): number => {
-  const e = ENCLOS[d.id];
-  return d.size.w * d.size.h + casesDeChamp(d) + (d.freeArea?.area ?? 0) + (e ? e.n * e.w * e.h : 0);
-};
+export const surfaceUtile = (d: BuildingDef): number =>
+  d.size.w * d.size.h + (d.field?.tiles ?? 0) + (d.freeArea?.area ?? 0);
 
 /** Générateur à graine (mulberry32). */
 function generateur(graine: number): () => number {
@@ -202,7 +194,7 @@ function essayer(w: number, h: number, copies: BuildingDef[], routes: RoadType, 
 
   const enclos: Enclos[] = [];
   for (const { q, b, def } of poses) {
-    const e = ENCLOS[def.id];
+    const e = def.field?.enclos;
     if (!e) continue;
     const siens: Rect[] = [q];
     const rayon = e.rayon ?? RAYON_CHAMP;
@@ -232,7 +224,7 @@ function essayer(w: number, h: number, copies: BuildingDef[], routes: RoadType, 
     const proprios = poses.filter((p) => casesDeChamp(p.def));
     parts.forEach((cases, k) => {
       for (const i of cases) champs.push({
-        x: i % w, y: (i / w) | 0, ownerUid: proprios[k].b.uid, fieldType: proprios[k].def.field?.fieldType ?? "champ",
+        x: i % w, y: (i / w) | 0, ownerUid: proprios[k].b.uid, fieldType: proprios[k].def.field!.fieldType,
       });
     });
   }

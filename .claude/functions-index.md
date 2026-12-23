@@ -65,17 +65,17 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `compterEmplacements` (function, L88) [0] : Emplacements de terrain de l'île, par type.
 - `tenue` (const, L95) [9] : Part de l'objectif posée, sur le bien le moins bien tenu.
 - `planifierCommande` (function, L103) [12] : Planifie une commande.
-- `ResultatCommande` (interface, L246) [6] : Ce qui traverse la frontière du worker : le plan à poser et le rapport, sans les masques de grille (zone, île) qui pèse…
-- `resumer` (function, L269) [3]
+- `ResultatCommande` (interface, L249) [6] : Ce qui traverse la frontière du worker : le plan à poser et le rapport, sans les masques de grille (zone, île) qui pèse…
+- `resumer` (function, L272) [3]
 ### `src/commande/planifierWorker.ts`
 - `CommandeRequete` (interface, L10) [2]
 - `CommandeMsg` (type, L18) [1]
 ### `src/commande/production.ts` — LA PRODUCTION POSÉE SUR L'ÎLE
-- `PlanProduction` (interface, L51) [1]
-- `VilleExistante` (interface, L62) [0]
-- `lotsDeProduction` (function, L92) [1] : Lots de production : les lignes qui échangent des biens restent ensemble.
-- `couper` (function, L118) [2] : Coupe un lot en deux DEMI-CHAÎNES : la moitié de chaque ligne de part et d'autre.
-- `disposerProduction` (function, L137) [1] : Pose la production d'une commande sur l'île, autour d'une ville déjà posée.
+- `PlanProduction` (interface, L52) [1]
+- `VilleExistante` (interface, L63) [0]
+- `lotsDeProduction` (function, L93) [1] : Lots de production : les lignes qui échangent des biens restent ensemble.
+- `couper` (function, L119) [2] : Coupe un lot en deux DEMI-CHAÎNES : la moitié de chaque ligne de part et d'autre.
+- `disposerProduction` (function, L138) [1] : Pose la production d'une commande sur l'île, autour d'une ville déjà posée.
 ### `src/commande/remplissage.ts` — REMPLIR UN CARRÉ DE 9 × 9 : le plus de maisons 3 × 3 contre une rue, au choix avec une voie d'accès qui entre depuis le bord.
 - `COTE` (const, L6) [1]
 - `Remplissage` (interface, L9) [1]
@@ -107,7 +107,7 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `zonesOf` (function, L73) [2] : LE JEU DIT LUI-MÊME OÙ L'ON BÂTIT (AreaIDs × Water dans le gamedata de l'île) : terre constructible, bande d'eau côtièr…
 - `hasHeights` (function, L81) [9] : Vrai si l'île a des hauteurs extraites (le décodage peut malgré tout échouer côté navigateur).
 - `slotsOf` (function, L86) [1] : Slots posables (montagne/rivière/marais — les blockers sont ignorés), repère de l'image.
-- `heightsOf` (function, L100) [12]
+- `heightsOf` (function, L100) [13]
 
 ## src/economy
 
@@ -158,7 +158,7 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `COMBUSTIBLE` (const, L258) [4] : Le combustible des ateliers : du charbon.
 - `combustibleDe` (const, L263) [4] : Charbon brûlé par minute par UN atelier.
 - `intrantsDe` (const, L266) [2] : Biens qu'un atelier consomme, combustible compris.
-- `tiers` (const, L269) [45]
+- `tiers` (const, L269) [46]
 - `upkeepOf` (const, L270) [5]
 - `tierByGuid` (const, L274) [13]
 - `residentialChain` (function, L293) [5] : Chaîne résidentielle menant au tier-cible : ses ANCÊTRES dans le graphe de montée, du plus bas à la cible.
@@ -287,8 +287,8 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 ### `src/engine/roads.ts` — LE TYPE DE ROUTE ALLONGE LA PORTÉE DES SERVICES
 - `RoadType` (type, L20) [20]
 - `ROAD_TYPES` (const, L22) [1]
-- `DEFAULT_ROAD_TYPE` (const, L28) [1]
-- `roadFactor` (const, L30) [1]
+- `DEFAULT_ROAD_TYPE` (const, L28) [2]
+- `roadFactor` (const, L30) [2]
 - `planningRange` (function, L39) [16] : Portée de PLANIFICATION d'un bâtiment, en cases de route du type donné.
 - `porteeDeTrajet` (function, L49) [2] : Portée en LONGUEUR de trajet, sans arrondi : pour un réseau qui mêle cases droites (1) et losanges diagonaux (√2, cf.
 ### `src/engine/rules.ts`
@@ -314,15 +314,15 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `Ferme` (interface, L11) [6]
 - `faireChamps` (function, L14) [1] : Rend les cases de chaque ferme (et les marque FIELD), ou `null` si l'une n'est pas servie.
 ### `src/formes/formes.ts` — FORMES : les agencements les plus compacts d'un petit groupe de bâtiments, sans île.
-- `LigneForme` (interface, L22) [4]
-- `Enclos` (interface, L25) [1] : Enclos d'un élevage : un bâtiment à part entière, sans route.
-- `Forme` (interface, L27) [3]
-- `ResultatFormes` (interface, L43) [3]
-- `PARTS` (const, L66) [1] : Parts de la recherche, une par calcul parallèle.
-- `posable` (const, L70) [9]
-- `surfaceUtile` (const, L75) [2] : Cases qu'un bâtiment occupe avec ce qui l'accompagne.
-- `reunir` (function, L334) [1] : Réunit les parts d'une recherche : ce qui met tout à portée l'emporte sur le reste.
-- `chercherFormes` (function, L341) [2] : Les formes les plus compactes d'un groupe de bâtiments, la meilleure en tête.
+- `LigneForme` (interface, L21) [4]
+- `Enclos` (interface, L24) [2] : Enclos d'un élevage : un bâtiment à part entière, sans route.
+- `Forme` (interface, L26) [3]
+- `ResultatFormes` (interface, L42) [3]
+- `PARTS` (const, L60) [1] : Parts de la recherche, une par calcul parallèle.
+- `posable` (const, L64) [9]
+- `surfaceUtile` (const, L69) [2] : Cases qu'un bâtiment occupe avec ce qui l'accompagne.
+- `reunir` (function, L326) [1] : Réunit les parts d'une recherche : ce qui met tout à portée l'emporte sur le reste.
+- `chercherFormes` (function, L333) [2] : Les formes les plus compactes d'un groupe de bâtiments, la meilleure en tête.
 ### `src/formes/formesWorker.ts`
 - `FormesRequete` (interface, L6) [1]
 - `FormesMsg` (type, L7) [1]
@@ -339,7 +339,7 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `estEntrepot` (const, L19) [3] : Un entrepôt, de l'un ou l'autre monde.
 - `pickWarehouseDef` (function, L21) [4]
 ### `src/model/factories.ts` — Identifiant unique court (suffisant côté client).
-- `uid` (function, L5) [51]
+- `uid` (function, L5) [52]
 - `makeGrid` (function, L10) [10]
 - `emptyLayout` (function, L19) [4] : Layout vide pour l'éditeur : grille ½-tuile (cellsPerTile=2) afin que la construction 45° soit possible d'emblée (cf.
 - `resizeGridShape` (function, L28) [2] : Redimensionne une grille en PRÉSERVANT le terrain : re-clippe les masques par-case (usable/water/rivers) et filtre les…
@@ -356,27 +356,27 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `Rotation` (type, L5) [10]
 - `RadiusKind` (type, L7) [0]
 - `RadiusSpec` (interface, L9) [0]
-- `FieldSpec` (interface, L14) [0]
-- `ProductionGood` (interface, L19) [0]
-- `ProductionSpec` (interface, L24) [0]
-- `BuildingDef` (interface, L31) [96] : Définition catalogue : gabarit réutilisable d'un type de bâtiment.
-- `PlacedBuilding` (interface, L89) [28] : Instance d'un bâtiment posé sur la grille.
-- `FieldTile` (interface, L98) [6]
-- `AIRE_LIBRE` (const, L110) [8] : `fieldType` d'une case d'AIRE LIBRE : la terre qu'un bûcheron ou un rucher (`freeArea`) doit garder nue autour de lui.
-- `RoadTile` (interface, L112) [15]
-- `AqueductTile` (interface, L124) [4] : Tuile de conduite d'aqueduc (réseau d'eau, distinct des routes).
-- `GridSlot` (interface, L131) [1] : Slot de ressource du terrain (montagne/rivière/marais) — extrait du jeu.
-- `GridShape` (interface, L140) [43] : Grille de forme libre : masque des cases utilisables.
-- `Layout` (interface, L157) [30]
-- `Catalog` (type, L168) [10] : Catalogue persistant des définitions de bâtiments.
-- `Cell` (interface, L170) [2]
+- `FieldSpec` (interface, L14) [1]
+- `ProductionGood` (interface, L21) [0]
+- `ProductionSpec` (interface, L26) [0]
+- `BuildingDef` (interface, L33) [96] : Définition catalogue : gabarit réutilisable d'un type de bâtiment.
+- `PlacedBuilding` (interface, L91) [28] : Instance d'un bâtiment posé sur la grille.
+- `FieldTile` (interface, L100) [6]
+- `AIRE_LIBRE` (const, L112) [8] : `fieldType` d'une case d'AIRE LIBRE : la terre qu'un bûcheron ou un rucher (`freeArea`) doit garder nue autour de lui.
+- `RoadTile` (interface, L114) [15]
+- `AqueductTile` (interface, L126) [4] : Tuile de conduite d'aqueduc (réseau d'eau, distinct des routes).
+- `GridSlot` (interface, L133) [1] : Slot de ressource du terrain (montagne/rivière/marais) — extrait du jeu.
+- `GridShape` (interface, L142) [43] : Grille de forme libre : masque des cases utilisables.
+- `Layout` (interface, L159) [30]
+- `Catalog` (type, L170) [10] : Catalogue persistant des définitions de bâtiments.
+- `Cell` (interface, L172) [2]
 
 ## src/monde
 
 ### `src/monde/calcul.ts` — CALCULER UN MONDE
 - `Executeurs` (interface, L47) [3]
 - `PlanPose` (interface, L52) [0]
-- `IleCalculee` (interface, L60) [3]
+- `IleCalculee` (interface, L60) [4]
 - `Flux` (interface, L87) [1]
 - `Deficit` (interface, L88) [0]
 - `ResultatMonde` (interface, L90) [4]
@@ -400,40 +400,42 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `LIBELLES_PROPRIETE` (const, L27) [2]
 - `RoleIle` (type, L32) [0] : Rôle voulu par le joueur ; « auto » laisse le moteur décider (production, pour une île à lui).
 - `ROLES` (const, L33) [3]
-- `IleDuMonde` (interface, L35) [8]
-- `ObjectifPrincipale` (type, L67) [2] : Ce que maximisent les îles principales.
-- `LIBELLES_OBJECTIF` (const, L68) [1]
-- `Cran` (type, L74) [2] : Cran d'un réglage de partie (`datasets.xml` : Low 0, Medium 1, High 2).
-- `CRANS` (const, L75) [3]
-- `CranConsommation` (type, L77) [1] : La consommation a un cran de plus que l'entretien (`DCNeedConsumption` : VeryHigh 3).
-- `CRANS_CONSOMMATION` (const, L78) [2]
-- `LIBELLES_CRAN` (const, L79) [2]
-- `FACTEUR_CONSOMMATION` (const, L81) [0] : `DifficultySettings/NeedConsumption/ConsumptionFactor` : les biens consommés par les maisons.
-- `FACTEUR_ENTRETIEN` (const, L83) [1] : `DifficultySettings/Maintenance/MaintenancePercentage` : argent ET main-d'œuvre d'entretien.
-- `FACTEUR_TAXE` (const, L86) [1] : `DifficultySettings/Taxes/LandTaxFactor` : la taxe foncière de chaque île possédée.
-- `OUVRIERS_COMPTOIR` (const, L88) [2] : `DCDistributionWorkforce` (0 à 2) : les ouvriers que donne le comptoir.
-- `LIBELLES_OUVRIERS_COMPTOIR` (const, L89) [1]
-- `LIBELLES_ZONE_MER` (const, L92) [1] : Zone de construction en mer, selon la recherche (`engine/mer.ts`).
-- `SurEau` (type, L96) [1] : Provinces où la recherche pose la production côtière entièrement sur l'eau.
-- `LIBELLES_SUR_EAU` (const, L97) [1]
-- `ReglagesPartie` (interface, L102) [3] : Réglages de la partie qu'un moteur d'île applique : ceux du monde et de l'onglet Planifier.
-- `reglagesPartieParDefaut` (const, L112) [1] : Le préréglage standard du jeu (GUID 141149), sans aucune recherche.
-- `facteursDePartie` (const, L116) [4] : Les facteurs, tels que les requêtes des moteurs les attendent.
-- `grilleDePartie` (const, L121) [4] : L'île telle que la recherche de la partie la laisse bâtir en mer.
-- `normaliserReglagesPartie` (function, L124) [1] : Frontière : un cran inconnu (stockage, fichier importé) revient au préréglage standard.
-- `ReglagesMonde` (interface, L137) [1]
-- `reglagesParDefaut` (const, L144) [0]
-- `ConfigurationMonde` (interface, L148) [9]
-- `paliersDeLaProvince` (const, L161) [1] : Paliers résidentiels d'une province, du plus dense au moins dense.
-- `palierParDefaut` (const, L164) [4]
-- `nouvelId` (const, L168) [1] : Identifiant court, unique dans la session (horodatage + compteur).
-- `nouvelleConfiguration` (function, L171) [7]
-- `nouvelleIle` (function, L177) [6]
-- `provinceDe` (const, L182) [6] : Province d'une île de la configuration.
-- `normaliserConfiguration` (function, L194) [3]
+- `ServicesVille` (type, L35) [1]
+- `IleDuMonde` (interface, L37) [8]
+- `ObjectifPrincipale` (type, L69) [2] : Ce que maximisent les îles principales.
+- `LIBELLES_OBJECTIF` (const, L70) [1]
+- `Cran` (type, L76) [2] : Cran d'un réglage de partie (`datasets.xml` : Low 0, Medium 1, High 2).
+- `CRANS` (const, L77) [3]
+- `CranConsommation` (type, L79) [1] : La consommation a un cran de plus que l'entretien (`DCNeedConsumption` : VeryHigh 3).
+- `CRANS_CONSOMMATION` (const, L80) [2]
+- `LIBELLES_CRAN` (const, L81) [2]
+- `FACTEUR_CONSOMMATION` (const, L83) [1] : `DifficultySettings/NeedConsumption/ConsumptionFactor` : les biens consommés par les maisons.
+- `FACTEUR_ENTRETIEN` (const, L85) [1] : `DifficultySettings/Maintenance/MaintenancePercentage` : argent ET main-d'œuvre d'entretien.
+- `FACTEUR_TAXE` (const, L88) [1] : `DifficultySettings/Taxes/LandTaxFactor` : la taxe foncière de chaque île possédée.
+- `OUVRIERS_COMPTOIR` (const, L90) [2] : `DCDistributionWorkforce` (0 à 2) : les ouvriers que donne le comptoir.
+- `LIBELLES_OUVRIERS_COMPTOIR` (const, L91) [1]
+- `LIBELLES_ZONE_MER` (const, L94) [1] : Zone de construction en mer, selon la recherche (`engine/mer.ts`).
+- `SurEau` (type, L98) [1] : Provinces où la recherche pose la production côtière entièrement sur l'eau.
+- `LIBELLES_SUR_EAU` (const, L99) [1]
+- `ReglagesPartie` (interface, L104) [3] : Réglages de la partie qu'un moteur d'île applique : ceux du monde et de l'onglet Planifier.
+- `reglagesPartieParDefaut` (const, L114) [1] : Le préréglage standard du jeu (GUID 141149), sans aucune recherche.
+- `facteursDePartie` (const, L118) [4] : Les facteurs, tels que les requêtes des moteurs les attendent.
+- `grilleDePartie` (const, L123) [4] : L'île telle que la recherche de la partie la laisse bâtir en mer.
+- `normaliserReglagesPartie` (function, L126) [2] : Frontière : un cran inconnu (stockage, fichier importé) revient au préréglage standard.
+- `ReglagesMonde` (interface, L139) [1]
+- `reglagesParDefaut` (const, L146) [0]
+- `ConfigurationMonde` (interface, L150) [9]
+- `paliersDeLaProvince` (const, L163) [1] : Paliers résidentiels d'une province, du plus dense au moins dense.
+- `palierParDefaut` (const, L166) [4]
+- `nouvelId` (const, L170) [1] : Identifiant court, unique dans la session (horodatage + compteur).
+- `nouvelleConfiguration` (function, L173) [7]
+- `nouvelleIle` (function, L179) [6]
+- `provinceDe` (const, L184) [6] : Province d'une île de la configuration.
+- `normaliserConfiguration` (function, L196) [3]
 ### `src/monde/etapes.ts` — ORDRE DE CONSTRUCTION.
-- `EtapeMonde` (interface, L15) [0]
-- `etapesDuMonde` (function, L33) [2]
+- `ARGENT` (const, L23) [3] : Le bien « Deniers » des coûts : l'argent.
+- `EtapeMonde` (interface, L25) [0]
+- `etapesDuMonde` (function, L89) [2]
 ### `src/monde/fertilites.ts` — FERTILITÉS D'UNE ÎLE, rangées comme le joueur les lit en jeu : terrestres, maritimes, minières, de rivière (et, en Albion, de marais et de prairie).
 - `CategorieFertilite` (type, L16) [0]
 - `LIBELLES_CATEGORIE` (const, L18) [0]
@@ -481,16 +483,16 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `entiers32` (function, L131) [2] : Une suite d'entiers 32 bits little-endian.
 - `texteUtf16` (const, L139) [1]
 ### `src/monde/sauvegarde/partie.ts` — IMPORT D'UNE SAUVEGARDE `.a8s` — les îles de la partie, leurs fertilités, leur propriétaire.
-- `PROFIL_JOUEUR` (const, L28) [0]
-- `PROFILS_HUMAINS` (const, L31) [0] : Les profils humains d'une partie (assets.xml : `Profile_Human_00` à `_03`).
-- `joueursDeLaPartie` (function, L37) [2] : Les joueurs humains qui possèdent des îles : plus d'un, la partie est à plusieurs et il faut savoir lequel est l'utilis…
-- `IleLue` (interface, L44) [0]
-- `PartieLue` (interface, L59) [2]
-- `ilesDeLaSession` (function, L73) [0] : Les îles d'une province, depuis le FileDB de sa session.
-- `reglagesDeLaPartie` (function, L130) [1] : Réglages de la partie qui changent l'économie, dans `GameSetupManager/Setup…/value@id`.
-- `rechercheAcquise` (function, L146) [0] : Ce que chaque joueur a cherché : les technologies qui changent un plan, et la pose en mer.
-- `lirePartie` (function, L163) [2] : Lit une sauvegarde `.a8s` entière.
-- `configurationDepuisPartie` (function, L200) [2] : La configuration d'un monde tirée d'une partie lue : îles, fertilités, propriétaires.
+- `PROFIL_JOUEUR` (const, L29) [0]
+- `PROFILS_HUMAINS` (const, L32) [0] : Les profils humains d'une partie (assets.xml : `Profile_Human_00` à `_03`).
+- `joueursDeLaPartie` (function, L38) [2] : Les joueurs humains qui possèdent des îles : plus d'un, la partie est à plusieurs et il faut savoir lequel est l'utilis…
+- `IleLue` (interface, L45) [0]
+- `PartieLue` (interface, L62) [2]
+- `ilesDeLaSession` (function, L76) [0] : Les îles d'une province, depuis le FileDB de sa session.
+- `reglagesDeLaPartie` (function, L134) [1] : Réglages de la partie qui changent l'économie, dans `GameSetupManager/Setup…/value@id`.
+- `rechercheAcquise` (function, L150) [0] : Ce que chaque joueur a cherché : les technologies qui changent un plan, et la pose en mer.
+- `lirePartie` (function, L167) [2] : Lit une sauvegarde `.a8s` entière.
+- `configurationDepuisPartie` (function, L204) [2] : La configuration d'un monde tirée d'une partie lue : îles, fertilités, propriétaires.
 ### `src/monde/sauvegarde/rda.ts` — ARCHIVE RDA « Resource File V2.2 » — le conteneur d'une sauvegarde `.a8s` (et des archives du jeu).
 - `FichierRda` (interface, L23) [0]
 - `inflerZlib` (function, L40) [1] : Décompresse un flux zlib (RFC 1950), dans le navigateur comme sous Node.
@@ -604,11 +606,12 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `AnyIslandPlanResult` (type, L4) [2]
 - `runIslandPlan` (function, L7) [4]
 ### `src/optimizer/slotPlan.ts` — EXPLOITATION DES EMPLACEMENTS DE TERRAIN LAISSÉS LIBRES.
-- `SlotPlanOptions` (interface, L37) [0]
-- `ExploitedSlot` (interface, L85) [1]
-- `SlotPlanResult` (interface, L98) [0]
-- `pickSlotBuilding` (function, L131) [3] : Meilleur bâtiment pour un type de slot : celui dont la production a la plus forte VALEUR MARCHANDE par minute (débit ×…
-- `planSlots` (function, L167) [4]
+- `SlotPlanOptions` (interface, L39) [0]
+- `ExploitedSlot` (interface, L87) [1]
+- `SlotPlanResult` (interface, L100) [0]
+- `pickSlotBuilding` (function, L133) [3] : Meilleur bâtiment pour un type de slot : celui dont la production a la plus forte VALEUR MARCHANDE par minute (débit ×…
+- `reserverEmplacements` (function, L173) [1] : La grille sans l'emprise des exploitations de rivière et de marais : la ville posée d'abord les murait de routes et de…
+- `planSlots` (function, L183) [4]
 ### `src/optimizer/streetGrid.ts` — Primitives de grille/rue des moteurs de placement — partagées entre planLattice et packPlan jusqu'au retrait de ce dernier (2026-10-29).
 - `StreetGridParams` (interface, L26) [0]
 - `ReachState` (interface, L50) [2] : TypeCov minimal commun (le défunt packPlan y ajoutait `covered`).
@@ -687,12 +690,13 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `EXIT_SIDES` (const, L21) [1]
 - `ensureExit` (function, L42) [2] : Garantit une case de route sur le bord `side`, reliée aux `seeds` en distance-rue.
 ### `src/prodlayout/fields.ts` — CHAMPS ET AIRES LIBRES — les deux exigences de surface que le catalogue déclare.
-- `FarmClaim` (interface, L15) [0]
-- `FieldCell` (interface, L26) [1]
-- `fillFields` (function, L43) [4] : Le champ pousse D'UN SEUL TENANT depuis la ferme, en largeur : chaque case touche une case du champ ou le bâtiment ([IN…
-- `reserveFreeArea` (function, L79) [3] : Réserve les cases libres à `radius` du bâtiment : plus rien ne s'y bâtira.
-- `freeAround` (function, L107) [2] : Cases libres disponibles à `radius` du rectangle — sonde avant réservation.
-- `reservedAround` (function, L126) [1] : Cases DÉJÀ réservées à `radius` du rectangle.
+- `FarmClaim` (interface, L16) [0]
+- `placerEnclos` (function, L36) [2] : Les enclos d'un élevage, en rectangles entiers : chacun touche le bâtiment ou un enclos déjà posé, le plus de contact d…
+- `FieldCell` (interface, L67) [1]
+- `fillFields` (function, L84) [4] : Le champ pousse D'UN SEUL TENANT depuis la ferme, en largeur : chaque case touche une case du champ ou le bâtiment ([IN…
+- `reserveFreeArea` (function, L125) [3] : Réserve les cases libres à `radius` du bâtiment : plus rien ne s'y bâtira.
+- `freeAround` (function, L153) [2] : Cases libres disponibles à `radius` du rectangle — sonde avant réservation.
+- `reservedAround` (function, L172) [1] : Cases DÉJÀ réservées à `radius` du rectangle.
 ### `src/prodlayout/frac.ts` — Arithmétique rationnelle exacte.
 - `Frac` (interface, L11) [2] : Rationnel réduit.
 - `frac` (function, L18) [6]
@@ -708,7 +712,7 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `pickWarehouse` (function, L48) [1] : Entrepôt canonique de la région : plus petit GUID, templates des deux mondes (`model/entrepot.ts`).
 - `planFromBasket` (function, L77) [3] : Pose une commande libre de bâtiments : le plus petit plan ENTIÈREMENT servi, avec une sortie de route sur le bord deman…
 ### `src/prodlayout/occupancy.ts` — Grille d'occupation du blueprint.
-- `FREE` (const, L7) [9]
+- `FREE` (const, L7) [10]
 - `BUILDING` (const, L8) [6]
 - `ROAD` (const, L9) [7]
 - `FIELD` (const, L10) [4]
@@ -732,7 +736,7 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `expandCopies` (function, L80) [2]
 - `usefulArea` (function, L96) [2] : Surface utile estimée : emprises + champs + aires libres exigées.
 - `tryBox` (function, L210) [3] : Pose la commande dans une boîte de dimensions données, et rend ce qui manque.
-- `better` (function, L427) [5] : ORDRE TOTAL : servi, puis petit, puis carré.
+- `better` (function, L428) [5] : ORDRE TOTAL : servi, puis petit, puis carré.
 ### `src/prodlayout/roads.ts` — SQUELETTE ET PORTÉE.
 - `SpineAxis` (type, L11) [0]
 - `paintSkeleton` (function, L36) [4] : Épine dorsale à `spinePos` et branches perpendiculaires tous les `pitch`.

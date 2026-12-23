@@ -32,6 +32,8 @@ export const LIBELLES_PROPRIETE: Record<Propriete, string> = {
 export type RoleIle = "principale" | "production" | "auto";
 export const ROLES: readonly RoleIle[] = ["principale", "production", "auto"];
 
+export type ServicesVille = "recette" | "necessaire";
+
 export interface IleDuMonde {
   /** Clé unique dans la configuration : une même île du catalogue peut figurer deux fois. */
   cle: string;
@@ -45,8 +47,8 @@ export interface IleDuMonde {
   role: RoleIle;
   /** Île principale : palier visé (GUID). Absent : le plus haut de sa province (`palierParDefaut`). */
   palier?: string;
-  /** Île principale : `necessaire`, les seuls services qui tiennent le palier, ville en carrés. Absent : tous les services. */
-  services?: "necessaire";
+  /** Île principale : `recette`, les services qui rapportent le plus pour l'objectif ; `necessaire`, les seuls qui tiennent le palier, ville en carrés. Absent : tous les services. */
+  services?: ServicesVille;
   /** Île principale : bâtiments ajoutés par le joueur. */
   voulus?: Voulu[];
   /** Dieu tutélaire de l'île (`Patron.id`). */
@@ -217,7 +219,7 @@ export function normaliserConfiguration(brut: unknown): ConfigurationMonde | nul
       role: ROLES.includes(r.role as RoleIle) ? (r.role as RoleIle) : "auto",
       ...(estChaine(r.palier) && worldOf(tierByGuid(r.palier)?.region ?? "") === worldOf(regionOfIsland(r.ileId)) && tierByGuid(r.palier)?.residenceId
         ? { palier: r.palier } : {}),
-      ...(r.services === "necessaire" ? { services: "necessaire" as const } : {}),
+      ...(r.services === "necessaire" || r.services === "recette" ? { services: r.services } : {}),
       ...(voulus.length ? { voulus } : {}),
       ...(estChaine(r.dieu) && dieuParId(r.dieu) ? { dieu: r.dieu } : {}),
       ...(Number.isInteger(r.rotation) ? { rotation: (((r.rotation as number) % 4) + 4) % 4 } : {}),

@@ -14,6 +14,8 @@ export interface RadiusSpec {
 export interface FieldSpec {
   tiles: number; // nombre de cases de champ requises
   fieldType: string; // type de champ (ex: "ble", "houblon")
+  /** Élevage : `tiles` vient de `n` enclos indivisibles de w × h, à `rayon` du bâtiment. */
+  enclos?: { n: number; w: number; h: number; rayon?: number };
 }
 
 export interface ProductionGood {

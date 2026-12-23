@@ -4,8 +4,8 @@ import { islandById, WORLDS } from "../data/islands";
 import { dieux, nomDuDieu } from "../economy/dieux";
 import { BatimentsVoulus } from "./components/BatimentsVoulus";
 import {
-  CRANS, LIBELLES_CRAN, LIBELLES_OBJECTIF, LIBELLES_PROPRIETE, type Cran, nouvelleConfiguration, palierParDefaut, paliersDeLaProvince, provinceDe,
-  type ConfigurationMonde, type IleDuMonde, type ObjectifPrincipale,
+  CRANS, LIBELLES_CRAN, LIBELLES_OBJECTIF, LIBELLES_PROPRIETE, type Cran, normaliserReglagesPartie, nouvelleConfiguration, palierParDefaut, paliersDeLaProvince, provinceDe,
+  type ConfigurationMonde, type IleDuMonde, type ObjectifPrincipale, type ServicesVille,
 } from "../monde/configuration";
 import { fertilitesLisibles } from "../monde/fertilites";
 import { depotMondes, lireExport, type DepotMondes } from "../monde/stockage";
@@ -60,6 +60,8 @@ export function MondeView() {
   const annulations = useRef(new Set<() => void>());
   useEffect(() => () => { for (const a of annulations.current) a(); }, []);
   const catalog = useStore((s) => s.catalog);
+  const setReglagesPartie = useStore((s) => s.setReglagesPartie);
+  const reglagesPlanifier = useStore((s) => s.reglagesPartie);
 
   const recharger = async (d: DepotMondes) => setListe(await d.lister());
   useEffect(() => {
@@ -240,6 +242,11 @@ export function MondeView() {
                     {CRANS.map((k) => <option key={k} value={k}>{LIBELLES_CRAN[k]}</option>)}
                   </select>
                 </label>
+                <button type="button" title="Consommation, entretien, ouvriers du comptoir et recherche de cette partie, pour les plans d'une seule île."
+                  disabled={JSON.stringify(normaliserReglagesPartie(c.reglages)) === JSON.stringify(normaliserReglagesPartie(reglagesPlanifier))}
+                  onClick={() => setReglagesPartie(normaliserReglagesPartie(c.reglages))}>
+                  Reprendre ces réglages dans Planifier
+                </button>
               </div>
 
               {WORLDS.map((w) => {
@@ -276,9 +283,10 @@ export function MondeView() {
                                 )}
                                 {i.role === "principale" && (
                                   <select value={i.services ?? ""} aria-label="Services de la ville"
-                                    title="Juste le nécessaire : seulement les services qui tiennent le palier, ville en carrés. Bien plus de maisons et d'argent, mais environ deux fois plus de biens à fournir et plus de risque d'incendie."
-                                    onChange={(e) => modifierIle(i.cle, (x) => ({ ...x, services: e.target.value === "necessaire" ? "necessaire" : undefined }))}>
+                                    title="Le mieux pour l'objectif : le moteur essaie plusieurs jeux de services et garde celui qui sert le mieux l'objectif. Plus de maisons et d'argent, donc plus de biens à fournir. Juste le nécessaire : seulement les services qui tiennent le palier, ville en carrés. Bien plus de maisons et d'argent, mais environ deux fois plus de biens à fournir et plus de risque d'incendie."
+                                    onChange={(e) => modifierIle(i.cle, (x) => ({ ...x, services: (e.target.value || undefined) as ServicesVille | undefined }))}>
                                     <option value="">Tous les services</option>
+                                    <option value="recette">Le mieux pour l'objectif</option>
                                     <option value="necessaire">Juste le nécessaire</option>
                                   </select>
                                 )}

@@ -4880,7 +4880,11 @@
       ],
       "inputs": []
     },
-    "transporterRange": 40
+    "transporterRange": 40,
+    "field": {
+      "tiles": 60,
+      "fieldType": "chanvre"
+    }
   },
   {
     "id": "g31762",
@@ -5564,7 +5568,11 @@
       ],
       "inputs": []
     },
-    "transporterRange": 30
+    "transporterRange": 30,
+    "field": {
+      "tiles": 60,
+      "fieldType": "herbes"
+    }
   },
   {
     "id": "g3192",
@@ -7701,8 +7709,13 @@
     },
     "streetRange": 28,
     "field": {
-      "tiles": 5,
-      "fieldType": "aurochs"
+      "tiles": 75,
+      "fieldType": "aurochs",
+      "enclos": {
+        "n": 5,
+        "w": 5,
+        "h": 3
+      }
     },
     "slotType": "marsh",
     "production": {
@@ -7772,8 +7785,14 @@
     },
     "streetRange": 26,
     "field": {
-      "tiles": 3,
-      "fieldType": "moutons"
+      "tiles": 27,
+      "fieldType": "moutons",
+      "enclos": {
+        "n": 3,
+        "w": 3,
+        "h": 3,
+        "rayon": 8
+      }
     },
     "production": {
       "cycleTime": 30,
@@ -7809,8 +7828,14 @@
     },
     "streetRange": 26,
     "field": {
-      "tiles": 3,
-      "fieldType": "moutons"
+      "tiles": 27,
+      "fieldType": "moutons",
+      "enclos": {
+        "n": 3,
+        "w": 3,
+        "h": 3,
+        "rayon": 8
+      }
     },
     "production": {
       "cycleTime": 30,
@@ -7846,8 +7871,14 @@
     },
     "streetRange": 28,
     "field": {
-      "tiles": 5,
-      "fieldType": "porcs"
+      "tiles": 30,
+      "fieldType": "porcs",
+      "enclos": {
+        "n": 5,
+        "w": 3,
+        "h": 2,
+        "rayon": 7
+      }
     },
     "production": {
       "cycleTime": 30,
@@ -7883,8 +7914,14 @@
     },
     "streetRange": 28,
     "field": {
-      "tiles": 5,
-      "fieldType": "porcs"
+      "tiles": 30,
+      "fieldType": "porcs",
+      "enclos": {
+        "n": 5,
+        "w": 3,
+        "h": 2,
+        "rayon": 7
+      }
     },
     "production": {
       "cycleTime": 30,
@@ -7920,8 +7957,14 @@
     },
     "streetRange": 26,
     "field": {
-      "tiles": 5,
-      "fieldType": "chevaux"
+      "tiles": 60,
+      "fieldType": "chevaux",
+      "enclos": {
+        "n": 5,
+        "w": 3,
+        "h": 4,
+        "rayon": 7
+      }
     },
     "production": {
       "cycleTime": 120,
@@ -7956,8 +7999,14 @@
     },
     "streetRange": 26,
     "field": {
-      "tiles": 5,
-      "fieldType": "chevaux"
+      "tiles": 60,
+      "fieldType": "chevaux",
+      "enclos": {
+        "n": 5,
+        "w": 3,
+        "h": 4,
+        "rayon": 7
+      }
     },
     "production": {
       "cycleTime": 120,

@@ -470,3 +470,40 @@ et se cèdent des cases (`champs.ts`), au lieu de l'un après l'autre.
 
 Le carré à cour n'est donc battu nettement que là où sa cour ne sert à rien. Limites : une forme ne connaît ni l'eau
 des Patriciens, ni le relief ; mines, côtiers, rivière et marais sont listés hors de la forme ; 60 bâtiments au plus.
+
+## Enclos, chanvre, eau, rivières, étapes et navires (23/12/2026)
+
+**Vraie taille des champs.** `tools/extraire_enclos.py` corrige le catalogue : un élevage a des enclos entiers
+(`field.enclos`), le chanvre du Latium et le Jardin des plantes leurs 60 cases. `placerEnclos` (`prodlayout/fields.ts`)
+les pose contre l'élevage ou un autre enclos. Les anciens plans de chanvre étaient inconstructibles ; ce qui recule
+n'est pas du gaspillage : sur small_06, la même commande prend 18 % de terre de plus et le maximum baisse de 17 %.
+
+| Mesure | Avant | Après | Seuil |
+|---|---|---|---|
+| Maximum small_06, pains par minute | 18,0 | 14,9 | 17,9 |
+| Maximum medium_01, pains par minute | 37,4 | 32,0 | 37,4 |
+| medium_01, 40 pains et 30 tuniques, objectif posé | 97 % | 81 % | 97 % |
+| Monde d'essai, demande de la ville servie | 77 % | 75 % | 77 % |
+| Monde d'essai, unités livrées par minute | 103,5 | 100,1 | 103 |
+
+**Eau des fermes** : deux fermes hors de portée faisaient abandonner toute l'irrigation. `planifierCommande` repart de
+la part vraiment servie par la dernière pose, trois fois au plus. medium_01, 30 pains et 20 tuniques : 118 → 109 ateliers.
+
+**Services d'une île principale** : troisième choix, « Le mieux pour l'objectif » (recherche de recette). Île seule,
+pavée, argent par minute, « tous les services » → « le mieux » : small_06 7 960 → 21 976, small_01 7 701 → 19 288,
+medium_01 41 470 → 60 812, celtic_large_07 45 416 → 59 839, large_03 113 660 → 121 416, risque d'incendie au plus
+−0,8 par maison. Monde d'essai : argent 47 014 → 64 330, livré 100 → 134 u/min, part servie 75 → 68 %. Le défaut
+reste « tous les services ». Le défaut noté sur small_06 (Forum sans eau) a disparu avec la règle de l'eau corrigée ;
+ses 121 maisons viennent du choix « tous les services ».
+
+**Rivières et marais** : la ville les murait. `planSlots` rase une maison au plus pour ouvrir un emplacement, et
+`reserverEmplacements` garde leur emprise avant de bâtir, en pavée et en marbre. medium_01 : 1 → 4 sur 4, large_03
+4 → 10 sur 12, celtic_large_07 4 → 6 sur 6, pour 0 à 3 % d'argent. Écarté en chemin de terre : −19 à +14 %.
+
+**Services coupés du comptoir** : balayage des 55 îles, 110 plans en pavée, un seul bâtiment (une source d'aqueduc,
+continental_01 du DLC), que le plan signale. Rien changé.
+
+**Étapes du monde** : coût de construction (`couts.generated.json`) et consommation des villes par palier. Rues en
+terre d'abord, pavées quand la ville emploie le matériau. **Navires** : chaque module occupe une cale.
+**Import** : nom des villes habitées ; un bouton reprend les réglages d'un monde dans l'onglet Planifier.
+`VERSION_CALCUL` = 15.

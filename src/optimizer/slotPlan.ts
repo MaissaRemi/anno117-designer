@@ -33,6 +33,8 @@ const DEFAULT_RANGE = 30;
 const PLACE_RADIUS = MOUNTAIN_BLOCK_RADIUS + 2;
 /** Un slot est considéré consommé par l'eau si une source a été prise à cette distance. */
 const SLOT_MATCH = 2;
+/** Maisons rasées au plus pour ouvrir un emplacement. */
+const RASEES_MAX = 1;
 
 export interface SlotPlanOptions {
   /** Fertilités/gisements déclarés de l'île. Vide/absent = toutes supposées présentes. */
@@ -164,6 +166,20 @@ export function pickSlotBuilding(
   return scored[0]?.d;
 }
 
+/**
+ * La grille sans l'emprise des exploitations de rivière et de marais : la ville posée d'abord les
+ * murait de routes et de services. `planSlots` les pose ensuite sur la grille complète.
+ */
+export function reserverEmplacements(grid: GridShape, catalog: BuildingDef[], opts: SlotPlanOptions): GridShape {
+  const usable = [...grid.usable];
+  for (const s of grid.slots ?? []) {
+    const def = s.type === "river" || s.type === "marsh" ? pickSlotBuilding(catalog, s.type, opts) : undefined;
+    const p = def && posesSurEmplacement(grid, def, s)[0];
+    if (p) for (let j = 0; j < p.h; j++) for (let i = 0; i < p.w; i++) usable[(p.y + j) * grid.w + p.x + i] = false;
+  }
+  return { ...grid, usable };
+}
+
 export function planSlots(
   grid: GridShape,
   catalog: BuildingDef[],
@@ -214,14 +230,19 @@ export function planSlots(
   // constructible (montagne, berge) tant qu'elle est proche du slot. Ailleurs, terre exigée.
   const nearSlot = (x: number, y: number, s: { x: number; y: number }) =>
     Math.abs(x - s.x) <= PLACE_RADIUS && Math.abs(y - s.y) <= PLACE_RADIUS;
-  const freeFor = (x: number, y: number, w: number, h: number, s: { x: number; y: number }): boolean => {
-    if (x < 0 || y < 0 || x + w > W || y + h > H) return false;
+  /** Les bâtiments à raser pour libérer l'emprise ; `null` si l'un d'eux ne se rase pas, ou si le terrain refuse. */
+  const aRaser = (x: number, y: number, w: number, h: number, s: { x: number; y: number }): Set<number> | null => {
+    const gene = new Set<number>();
+    if (x < 0 || y < 0 || x + w > W || y + h > H) return null;
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
       const c = (y + j) * W + (x + i);
-      if (owner[c] >= 0 || roadAt[c] || opts.bloquees?.[c]) return false;
-      if (!grid.usable[c] && !nearSlot(x + i, y + j, s)) return false;
+      if (roadAt[c] || opts.bloquees?.[c]) return null;
+      if (!grid.usable[c] && !nearSlot(x + i, y + j, s)) return null;
+      if (owner[c] < 0) continue;
+      if (!demolishable(all[owner[c]].defId)) return null;
+      gene.add(owner[c]);
     }
-    return true;
+    return gene;
   };
 
   /**
@@ -296,8 +317,12 @@ export function planSlots(
   /** Pose `def` SUR le slot `s` (cf. emplacements.ts) ; rend false si rien ne tient. */
   const poserSur = (def: BuildingDef, s: { x: number; y: number; type: string }): boolean => {
     const sx = Math.round(s.x), sy = Math.round(s.y);
-    for (const { x, y, w, h, rot } of posesSurEmplacement(grid, def, s)) {
-      if (!freeFor(x, y, w, h, { x: sx, y: sy })) continue;
+    // les maisons sont posées avant : un emplacement qu'elles bordent s'ouvre en en rasant le moins
+    const poses = posesSurEmplacement(grid, def, s)
+      .flatMap((p) => { const gene = aRaser(p.x, p.y, p.w, p.h, { x: sx, y: sy }); return gene && gene.size <= RASEES_MAX ? [{ ...p, gene }] : []; })
+      .sort((a, b) => a.gene.size - b.gene.size);
+    for (const { x, y, w, h, rot, gene } of poses) {
+      for (const o of gene) removed.add(all[o].uid);
       const b: PlacedBuilding = { uid: uid("slot"), defId: def.id, x, y, rotation: rot, locked: false };
       const idx = all.length;
       all.push(b);

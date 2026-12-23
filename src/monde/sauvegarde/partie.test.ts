@@ -43,6 +43,8 @@ describe.skipIf(!existsSync(SAUVEGARDE))("import d'une vraie sauvegarde (Maximil
     expect(p.iles.find((i) => i.ileId === "celtic_island_large_07")!.proprietaire).toBe(31101);
     // à moi : 7 au Latium, 3 en Albion
     expect(p.iles.filter((i) => i.proprietaire === 41).length).toBe(10);
+    expect(p.iles.filter((i) => i.proprietaire === 41).map((i) => i.ville)).toEqual(expect.arrayContaining(["Cinis", "Sirena", "Caperby"]));
+    expect(l05.ville).toBeUndefined();
 
     // réglages de la partie (préréglage Facile) : consommation et entretien au cran Faible
     expect(p.reglages).toEqual({ consommation: "faible", entretien: "faible", taxe: "faible", ouvriersComptoir: "plenty" });

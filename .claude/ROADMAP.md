@@ -35,7 +35,7 @@ reconstruire en jeu. Données toujours lues dans le jeu ou dans la sauvegarde du
 6. **Réglages de la partie dans les outils d'une île** (« Remplir l'île », « Île de production »).
 7. **Impôts** de la partie, après vérification en jeu.
 8. **Minimap** : reconnaissance des îles sur une capture (mise de côté).
-9. **Noms des villes** à l'import.
+9. ~~**Noms des villes** à l'import~~ (fait le 23/12).
 10. Moteur d'île, reportés : service sans accès compté dans la couverture ; plan diagonal non
     posable dans l'éditeur ; trame mêlée en pause.
 11. Dépôt : test de composant pour `ui/IslandPlanner.tsx` ; dépendances en retard d'une à
@@ -43,9 +43,7 @@ reconstruire en jeu. Données toujours lues dans le jeu ou dans la sauvegarde du
 
 - **Formats de pose** : fait le 23/12/2026 en outil à part, onglet Formes (`src/formes/`). Suites possibles, non
   demandées : s'en servir dans les moteurs de plan (à juger sur le panneau) ; poser une forme dans l'éditeur.
-- **Enclos et champ de chanvre dans les plans** : le catalogue compte un enclos pour une case et oublie les 60 cases
-  de la Ferme de chanvre du Latium (`src/data/enclos.generated.json` a les vraies valeurs). À corriger dans
-  `prodlayout`, `commande` et le devis ; des seuils du panneau peuvent reculer.
+- **Enclos et champ de chanvre dans les plans** : fait le 23/12/2026.
 
 ## Questions en jeu
 

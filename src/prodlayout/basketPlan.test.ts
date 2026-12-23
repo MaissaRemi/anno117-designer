@@ -53,12 +53,12 @@ describe("planFromBasket", () => {
     }
   });
 
-  it("les trois champs de moutons sont posés, tous les trois", () => {
+  it("les trois enclos de moutons sont posés, à leur taille du jeu (3 × 3)", () => {
     const p = planFromBasket(catalog, normalizeBasket([{ defId: "g2786", count: 1 }]), {
       exitSide: "sud",
     });
     if ("refuse" in p) throw new Error(p.raison);
-    expect(p.layout.fields.length).toBe(3);
+    expect(p.layout.fields.length).toBe(27);
     expect(p.layout.fields.every((f) => f.fieldType === "moutons")).toBe(true);
   });
 

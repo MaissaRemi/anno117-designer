@@ -10,7 +10,7 @@ import type { BienDebit } from "./repartition";
  * `119 s + 1,01 × 2 × distance / vitesse`, écart médian 12 %. Vent, détours et chargement compris.
  */
 
-export interface Navire { guid: string; nom: string; vitesse: number; cales: number; entretien: number }
+export interface Navire { guid: string; nom: string; vitesse: number; cales: number; entretien: number; /** Modules au plus ; chacun occupe une cale [FICHIERS]. */ modules: number }
 export const NAVIRES: readonly Navire[] = donnees.navires;
 /** La trirème : la coque la plus employée dans les sauvegardes mesurées. */
 export const NAVIRE_PAR_DEFAUT = "37223";
@@ -50,7 +50,8 @@ export function allerRetour(a: IleDuMonde, b: IleDuMonde, n: Navire): number | u
  * Une cale porte un seul bien et une pile au plus : chaque bien occupe donc au moins une cale. Le
  * même navire sert l'aller et le retour, le sens le plus chargé décide.
  */
-export function liaisons(flux: readonly Flux[], c: ConfigurationMonde, n: Navire): Liaison[] {
+export function liaisons(flux: readonly Flux[], c: ConfigurationMonde, n: Navire, modules = 0): Liaison[] {
+  const libres = n.cales - Math.min(modules, n.modules);
   const ile = new Map(c.iles.map((i) => [i.cle, i]));
   const par = new Map<string, Liaison>();
   for (const f of flux) {
@@ -65,7 +66,7 @@ export function liaisons(flux: readonly Flux[], c: ConfigurationMonde, n: Navire
     if (minutes === undefined) continue;
     const cales = (biens: BienDebit[]) => biens.reduce((s, x) => s + Math.ceil(x.parMinute * minutes / donnees.pile), 0);
     l.minutes = minutes;
-    l.navires = Math.ceil(Math.max(cales(l.aller), cales(l.retour)) / n.cales);
+    l.navires = Math.ceil(Math.max(cales(l.aller), cales(l.retour)) / libres);
   }
   const total = (l: Liaison) => [...l.aller, ...l.retour].reduce((s, x) => s + x.parMinute, 0);
   return [...par.values()].sort((x, y) => total(y) - total(x));

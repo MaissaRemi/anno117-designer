@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { at, BUILDING, fill, FIELD, makeOcc, RESERVED } from "./occupancy";
-import { fillFields, reserveFreeArea } from "./fields";
+import { at, BUILDING, fill, FIELD, FREE, makeOcc, RESERVED } from "./occupancy";
+import { fillFields, placerEnclos, reserveFreeArea } from "./fields";
 
 describe("fillFields", () => {
   it("atteint le quota et marque les cases", () => {
@@ -50,5 +50,20 @@ describe("reserveFreeArea", () => {
     expect(at(o, 9, 6)).toBe(RESERVED);
     expect(at(o, 9, 9)).toBe(BUILDING);
     expect(at(o, 0, 0)).toBe(0);
+  });
+});
+
+describe("placerEnclos", () => {
+  it("cinq enclos à chevaux entiers, reliés à l'élevage, sans chevauchement ; rien si la place manque", () => {
+    const o = makeOcc(20, 14);
+    fill(o, 7, 5, 5, 4, BUILDING);
+    const e = { n: 5, w: 3, h: 4, rayon: 7 };
+    const libre = (x: number, y: number) => at(o, x, y) === FREE;
+    const cases = placerEnclos({ x: 7, y: 5, w: 5, h: 4 }, e, libre)!;
+    expect(new Set(cases.map((c) => `${c.x},${c.y}`)).size).toBe(60);
+    expect(cases.every((c) => libre(c.x, c.y))).toBe(true);
+    const petit = makeOcc(9, 6);
+    fill(petit, 0, 0, 5, 4, BUILDING);
+    expect(placerEnclos({ x: 0, y: 0, w: 5, h: 4 }, e, (x, y) => at(petit, x, y) === FREE)).toBeNull();
   });
 });

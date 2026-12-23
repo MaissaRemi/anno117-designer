@@ -38,6 +38,7 @@ for guid, nom in COQUES.items():
     navires.append({
         "guid": guid, "nom": nom, "vitesse": float(champ(a, "BaseSpeed")),
         "cales": int(champ(a, "SlotCount") or champ(modele, "SlotCount")), "entretien": int(entretien.group(1)),
+        "modules": int(champ(a, "MaximumModificationCount")),
     })
 pile = re.search(r"<ItemContainer>.*?<StackLimit>(\d+)</StackLimit>", proprietes)
 passage = re.search(r"<SessionTransferFeature>.*?</SessionTransferFeature>", assets).group(0)

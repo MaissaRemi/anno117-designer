@@ -16,7 +16,7 @@ import { analyzeCoverage, type CoverageReport } from "../economy/coverage";
 import { planLattice, type LatticeResult } from "./planLattice";
 import { blockMountains, needsWater, planWater, type WaterConsumerReport, type WaterPlanResult } from "./waterPlan";
 import { connectKontor, keepMainLandmass, pickKontorDef, repairRoadConnectivity, reserveKontor } from "./kontor";
-import { planSlots, type ExploitedSlot } from "./slotPlan";
+import { planSlots, reserverEmplacements, type ExploitedSlot } from "./slotPlan";
 import { WorkforceLedger } from "./workforceLedger";
 import { workforceGrant, type Difficulty } from "../economy/workforce";
 import { netOf, planLocalProduction, type LocalWorkshop } from "./localProd";
@@ -30,7 +30,7 @@ import { pruneDeadEnds } from "./roadCleanup";
 import { PRIX_DU_BILAN } from "./prixDuBilan";
 import { regroupement } from "./planQuality";
 export { PRIX_DU_BILAN } from "./prixDuBilan";
-import type { RoadType } from "../engine/roads";
+import { roadFactor, type RoadType } from "../engine/roads";
 
 import { voulable, type Voulu } from "../economy/voulus";
 
@@ -634,7 +634,11 @@ export function planIslandImport(
   // Un seul tenant : bâtir sur un lobe que la route ne peut pas atteindre depuis le comptoir
   // produit des bâtiments INACTIFS en jeu, et des maisons comptées comme desservies par des
   // services qui ne tournent pas. Voir `keepMainLandmass` pour la mesure.
-  const planGrid = blockMountains(keepMainLandmass(kontor?.grid ?? req.grid, kontor ?? undefined));
+  // Réserver les rivières et marais coûte 0 à 3 % d'argent en pavée pour un à quatre emplacements de
+  // plus ; en chemin de terre, où les services se serrent, de +14 à -19 % : on n'y touche pas.
+  const planGrid = blockMountains(keepMainLandmass(req.exploitSlots && roadFactor(req.roadType) > 1
+    ? reserverEmplacements(kontor?.grid ?? req.grid, req.catalog, { fertilities: req.islandFertilities, region: islandRegion, slotPrefs: req.wanted?.slots })
+    : kontor?.grid ?? req.grid, kontor ?? undefined));
   // Emprise du comptoir, à protéger AUSSI du réseau d'eau : les sources d'aqueduc se posent
   // sur des cases hors masque de terre, que la réservation ne couvre donc pas.
   const kontorRect = kontor

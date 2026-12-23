@@ -42,6 +42,9 @@ describe("navires par liaison", () => {
     const f = (de: string, vers: string, good: string, parMinute: number) => ({ de, vers, good, parMinute });
     expect(liaisons([f(a, b, "1", plein * 4.9)], c, trireme)[0].navires).toBe(1);
     expect(liaisons([f(a, b, "1", plein * 5.1)], c, trireme)[0].navires).toBe(2);
+    // un module prend une cale ; la trirème en accepte trois au plus
+    expect(liaisons([f(a, b, "1", plein * 4.9)], c, trireme, 1)[0].navires).toBe(2);
+    expect(liaisons([f(a, b, "1", plein * 4.9)], c, trireme, 9)[0].navires).toBe(3);
     expect(liaisons([f(a, b, "1", plein * 4.9), f(b, a, "2", plein * 4.9)], c, trireme)).toHaveLength(1);
     expect(liaisons([f(a, b, "1", plein * 4.9), f(b, a, "2", plein * 4.9)], c, trireme)[0].navires).toBe(1);
     expect(liaisons(["1", "2", "3", "4", "5", "6"].map((g) => f(a, b, g, 0.01)), c, trireme)[0].navires).toBe(2);

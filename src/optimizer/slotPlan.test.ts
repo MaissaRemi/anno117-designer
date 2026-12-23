@@ -4,6 +4,7 @@ import type { BuildingDef } from "../model/types";
 import { economy } from "../economy/economy";
 import { makeLookup } from "../engine/rules";
 import { buildIslandGrid } from "../data/islandGrid";
+import { heightsOf } from "../data/terrain";
 import { downscaleGrid } from "./halfTileAdapter";
 import { planIslandImport } from "./islandPlan";
 import { pickSlotBuilding } from "./slotPlan";
@@ -62,6 +63,12 @@ describe("exploitation des emplacements dans le plan d'île", () => {
     // l'essentiel doit pouvoir expédier
     const served = r.exploited.filter((e) => e.served).length;
     expect(served / r.exploited.length).toBeGreaterThan(0.5);
+  });
+
+  it("les rivières ne sont plus murées par la ville : les quatre emplacements servent", async () => {
+    const heights = (await heightsOf("roman_island_medium_01"))!;
+    const r = planIslandImport({ catalog, grid, tierGuid: t4.guid, heights, coverageFloor: 0.8, needMode: "all", roadType: "pavee", exploitSlots: true });
+    expect(r.exploited.filter((e) => e.slotType === "river").length).toBeGreaterThanOrEqual(3); // 1 avant la réservation
   });
 
   it("L'EAU RESTE PRIORITAIRE : le réseau d'eau n'est pas dégradé par l'exploitation", () => {

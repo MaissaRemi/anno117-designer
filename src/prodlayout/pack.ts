@@ -273,6 +273,7 @@ export function tryBox(
         radius: c.def.radius?.range ?? 22,
         tiles: c.def.field.tiles,
         fieldType: c.def.field.fieldType,
+        enclos: c.def.field.enclos,
         ownerUid: uid,
       });
       fields.push(...got);

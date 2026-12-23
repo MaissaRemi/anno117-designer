@@ -117,7 +117,7 @@ export interface OptionsCalcul {
  * ce qu'il pose : sans elle un monde déjà calculé reprenait ses anciens plans, et une correction
  * du moteur semblait ne pas avoir pris.
  */
-export const VERSION_CALCUL = 14;
+export const VERSION_CALCUL = 15;
 /** Tours de rattrapage après la première pose. Chacun repose les îles qui reçoivent du travail. */
 const TOURS_RATTRAPAGE = 3;
 
@@ -351,12 +351,12 @@ function risquesDuBilan(bilan: Record<string, number>, maisons: number): string[
   return negatifs.length ? [`Bilan négatif sur l'île (${negatifs.join(", ")}) : risque en jeu`] : [];
 }
 
-/** L'île principale avec tous les services, par le moteur de « Remplir l'île ». */
+/** L'île principale par le moteur de « Remplir l'île », avec tous les services ou la meilleure recette. */
 async function principaleComplete(c: ConfigurationMonde, ile: IleDuMonde, grid: GridShape, o: OptionsCalcul): Promise<IleCalculee> {
   const f = ile.fertilites;
   const r = await o.executeurs.principale({
     catalog: o.catalog, grid, tierGuid: ile.palier ?? palierParDefaut(provinceDe(ile)),
-    coverageFloor: 0.8, needMode: "all", objectif: c.reglages.objectif, roadType: c.reglages.routes,
+    coverageFloor: 0.8, needMode: ile.services === "recette" ? "auto" : "all", objectif: c.reglages.objectif, roadType: c.reglages.routes,
     // une mine ne se pose que sur un gisement déclaré : sans fertilité cochée, aucune
     exploitSlots: !!f?.length, ...(f?.length ? { islandFertilities: f } : {}),
     ...(ile.dieu ? { dieu: ile.dieu } : {}), devotionSelonFoi: true, ...(ile.voulus ? { voulus: ile.voulus } : {}), ...facteursDePartie(c.reglages),

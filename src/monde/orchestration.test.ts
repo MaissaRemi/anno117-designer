@@ -73,6 +73,11 @@ describe("orchestration du calcul d'un monde", () => {
     const c = monde(ile("roman_island_medium_01", { role: "principale" }));
     const tous = await calculerMonde(c, { catalog, executeurs });
     expect(tous.iles[0]).toMatchObject({ habitants: 1000, maisons: 50 });
+    // « le mieux pour l'objectif » : le moteur cherche la recette, et l'île se recalcule
+    const modes: (string | undefined)[] = [];
+    c.iles[0].services = "recette";
+    await calculerMonde(c, { catalog, precedent: tous, executeurs: { ...executeurs, principale: (req) => { modes.push(req.needMode); return executeurs.principale(req); } } });
+    expect(new Set(modes)).toEqual(new Set(["auto"]));
     c.iles[0].services = "necessaire";
     const juste = await calculerMonde(c, { catalog, executeurs, precedent: tous });
     expect(juste.iles[0]).toMatchObject({ habitants: 1800, maisons: 100, argent: 900, consomme: [{ good: PAIN, parMinute: 20 }] });

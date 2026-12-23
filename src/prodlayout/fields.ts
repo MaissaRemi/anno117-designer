@@ -1,3 +1,4 @@
+import type { FieldSpec } from "../model/types";
 import { at, FIELD, FREE, RESERVED, setAt, type Occ } from "./occupancy";
 
 /**
@@ -21,6 +22,46 @@ export interface FarmClaim {
   tiles: number;
   fieldType: string;
   ownerUid: string;
+  /** Élevage : des rectangles entiers au lieu d'un champ libre. */
+  enclos?: Enclos;
+}
+
+type Enclos = NonNullable<FieldSpec["enclos"]>;
+
+/**
+ * Les enclos d'un élevage, en rectangles entiers : chacun touche le bâtiment ou un enclos déjà
+ * posé, le plus de contact d'abord pour ne pas émietter la terre. `null` si l'un ne tient pas.
+ * `libre` rend faux hors de la grille ; rien n'est marqué, l'appelant occupe les cases rendues.
+ */
+export function placerEnclos(
+  ferme: { x: number; y: number; w: number; h: number }, e: Enclos, libre: (x: number, y: number) => boolean,
+): { x: number; y: number }[] | null {
+  const cases: { x: number; y: number }[] = [];
+  const pris = new Set<string>();
+  const ok = (x: number, y: number) => libre(x, y) && !pris.has(`${x},${y}`);
+  const poses = [ferme];
+  for (let k = 0; k < e.n; k++) {
+    let best: { x: number; y: number; w: number; h: number; note: number } | null = null;
+    for (const [w, h] of e.w === e.h ? [[e.w, e.h]] : [[e.w, e.h], [e.h, e.w]]) for (const p of poses) {
+      const essayer = (x: number, y: number) => {
+        // le centre de l'enclos au rayon, comme dans les sauvegardes
+        const loin = Math.max(Math.abs(x + w / 2 - ferme.x - ferme.w / 2) - ferme.w / 2, Math.abs(y + h / 2 - ferme.y - ferme.h / 2) - ferme.h / 2);
+        if (loin > (e.rayon ?? Infinity)) return;
+        for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (!ok(x + i, y + j)) return;
+        let note = -loin / 100;
+        for (let i = 0; i < w; i++) note += Number(!ok(x + i, y - 1)) + Number(!ok(x + i, y + h));
+        for (let j = 0; j < h; j++) note += Number(!ok(x - 1, y + j)) + Number(!ok(x + w, y + j));
+        if (!best || note > best.note) best = { x, y, w, h, note };
+      };
+      for (let x = p.x - w + 1; x < p.x + p.w; x++) { essayer(x, p.y - h); essayer(x, p.y + p.h); }
+      for (let y = p.y - h + 1; y < p.y + p.h; y++) { essayer(p.x - w, y); essayer(p.x + p.w, y); }
+    }
+    if (!best) return null;
+    const q: { x: number; y: number; w: number; h: number } = best;
+    poses.push(q);
+    for (let j = 0; j < q.h; j++) for (let i = 0; i < q.w; i++) { cases.push({ x: q.x + i, y: q.y + j }); pris.add(`${q.x + i},${q.y + j}`); }
+  }
+  return cases;
 }
 
 export interface FieldCell {
@@ -41,6 +82,11 @@ const distToRect = (cx: number, cy: number, x: number, y: number, w: number, h: 
  * production avaient un champ en morceaux, impossible à construire tel quel en jeu.
  */
 export function fillFields(o: Occ, c: FarmClaim): FieldCell[] {
+  if (c.enclos) {
+    const cases = placerEnclos(c, c.enclos, (x, y) => at(o, x, y) === FREE) ?? [];
+    for (const k of cases) setAt(o, k.x, k.y, FIELD);
+    return cases.map((k) => ({ ...k, ownerUid: c.ownerUid, fieldType: c.fieldType }));
+  }
   // Une graine par case libre contre la ferme : le champ ne se relie pas À TRAVERS le bâtiment.
   // La première graine qui atteint le quota l'emporte ; sinon, la plus grande pousse.
   const graines: [number, number][] = [];

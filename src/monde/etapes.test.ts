@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { residentialChain } from "../economy/economy";
 import type { IleCalculee, ResultatMonde } from "./calcul";
 import { nouvelleConfiguration, nouvelleIle, palierParDefaut } from "./configuration";
-import { etapesDuMonde } from "./etapes";
+import { ARGENT, etapesDuMonde } from "./etapes";
 
 const SARDINES = "2088", PAIN = "2137", BLE = "2069";
 const chaine = residentialChain(palierParDefaut("Roman"));
@@ -32,6 +32,30 @@ describe("ordre de construction", () => {
     expect(e[0].iles).toEqual([{ cle: "p", biens: [b(SARDINES)] }]);
     expect(e[etapeDe(TARDIF)].iles).toEqual([{ cle: "p", biens: [b(TARDIF)] }]);
     expect(e[etapeDe(TARDIF)].manquants).toEqual([b(TARDIF)]);
+  });
+
+  it("coût : la maison se paie palier par palier, l'atelier à l'étape de son bien, champs compris", () => {
+    const maison = (k: number) => ({ uid: `m${k}`, defId: chaine[k].residenceId!, x: 0, y: 0, rotation: 0 as const, locked: false });
+    const plan = (buildings: ReturnType<typeof maison>[], roads: { x: number; y: number }[] = []) =>
+      ({ buildings, roads, fields: [], aqueducts: [], roadType: "terre" }) as unknown as IleCalculee["plan"];
+    const e = monde([
+      { cle: "ville", role: "principale", consomme: [b(PAIN)], plan: plan([maison(3)], [{ x: 1, y: 1 }]) },
+      { cle: "ferme", role: "production", produit: [b(PAIN), b(BLE)], plan: plan([{ ...maison(0), defId: "g2693" }]) },
+    ]);
+    const k = etapeDe(PAIN);
+    // coûts du jeu : ferme de céréales 3 planches, 1 tuile et 140 cases de champ à 3 deniers ; route de terre 5 deniers
+    expect(e[k].cout[ARGENT]).toBe((k === 0 ? 5 : 0) + 420);
+    expect(e[0].cout[ARGENT]).toBeGreaterThanOrEqual(5);
+    const total = (g: string) => e.reduce((s, x) => s + (x.cout[g] ?? 0), 0);
+    // une maison de Patriciens : 1 + 1 + 1 + 1 planches, 2 tuiles, 1 béton, 1 marbre
+    expect([total("2174"), total("2176"), total("2178"), total("2179")]).toEqual([4 + 3, 2 + 1, 1, 1]);
+    // une route pavée se trace en terre, puis se pave quand la ville emploie du béton
+    const pavee = { ...plan([], [{ x: 1, y: 1 }])!, roadType: "pavee" as const };
+    const p = monde([{ cle: "ville", role: "principale", consomme: [b(PAIN)], plan: pavee }]);
+    expect(p[0].cout).toEqual({ [ARGENT]: 5 });
+    expect(p.slice(1).filter((x) => x.cout["2178"]).map((x) => x.cout)).toEqual([{ [ARGENT]: 40, "2178": 1 }]);
+    // la demande suit le palier ouvert : la même maison consomme plus de biens à la fin
+    expect(e[3].demande.length).toBeGreaterThan(e[0].demande.length);
   });
 
   it("la matière suit le bien fini, et son île passe avant", () => {

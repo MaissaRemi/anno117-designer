@@ -98,19 +98,22 @@ export const tenue = (p: PlanCommande): number =>
 /**
  * Planifie une commande. Quand la recherche amène l'eau aux fermes et aux mines, le devis la
  * suppose et la pose dit ce qui est servi : si l'objectif n'est plus tenu, on repose avec la part
- * vraiment servie, puis sans eau, et le meilleur plan reste.
+ * vraiment servie, trois fois au plus, puis sans eau, et le meilleur plan reste.
  */
 export function planifierCommande(
   grid: GridShape, commande: Commande, catalog: BuildingDef[], lookup: DefLookup, opts: DispositionOpts = {},
 ): PlanCommande {
   let mieux = poserCommande(grid, commande, catalog, lookup, opts);
-  const { arrosage } = mieux;
-  if (!arrosage || commande.arrosage) return mieux;
-  const reelles = Object.fromEntries(Object.entries(arrosage).filter(([, a]) => a.servis).map(([id, a]) => [id, a.servis / a.poses]));
-  for (const parts of Object.keys(reelles).length ? [reelles, {}] : [{}]) {
-    if (tenue(mieux) >= 0.98 && !mieux.manques.length) break;
+  if (!mieux.arrosage || commande.arrosage) return mieux;
+  let dernier = mieux;
+  for (let essai = 1; essai <= 4 && !(tenue(mieux) >= 0.98 && !mieux.manques.length); essai++) {
+    // chaque pose déplace les fermes et en sert une autre part : on suit la dernière, un peu en dessous
+    const servies = Object.entries(dernier.arrosage ?? {}).filter(([, a]) => a.servis).map(([id, a]) => [id, (a.servis / a.poses) * (essai > 1 ? 0.8 : 1)]);
+    const parts = essai < 4 ? Object.fromEntries(servies) : {};
     const p = poserCommande(grid, { ...commande, arrosage: parts }, catalog, lookup, opts);
     if (tenue(p) > tenue(mieux) + 1e-6 || (tenue(p) > tenue(mieux) - 1e-6 && p.manques.length < mieux.manques.length)) mieux = p;
+    if (!Object.keys(parts).length) break;
+    dernier = p;
   }
   return mieux;
 }

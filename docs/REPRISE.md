@@ -282,8 +282,7 @@ que le plan ne poserait pas (Théâtre, Hippodrome, Caserne…), dans « Ma comm
 principales du monde. Zone de construction en mer (14 cases, 21, maximale) et production posée sur l'eau sont des
 réglages de la partie, lus dans la sauvegarde. La répartition choisit entre deux ordres : demande de la ville
 servie 74 → 82 % sur le monde d'essai. Carrés en diagonale essayés et écartés. Mesures :
-`.claude/decisions.md`. `VERSION_CALCUL` = 11. Défaut connu, antérieur : small_06 en île principale, tous les
-services, Minerve, objectif gains : Forum sans eau et 123 maisons seulement.
+`.claude/decisions.md`. `VERSION_CALCUL` = 11.
 
 **Arbre de recherche et règle de l'eau** le même jour : 41 technologies lues dans le jeu
 (`tools/extraire_recherche.py`, `economy/recherche.ts`), cochées dans les réglages de la partie ou lues dans
@@ -304,10 +303,13 @@ tard, demandé par Rémi : d'autres formats de pose que le carré, maisons et fe
 **Onglet Formes** (23/12) : outil à part, sans île, qu'aucun moteur de plan n'appelle (`src/formes/`,
 `ui/FormesView.tsx`). Une chaîne ou un groupe de maisons, et jusqu'à six formes compactes, rue intérieure et sortie
 comprises. Pain, 2 fermes, 1 moulin, 2 boulangeries : 375 cases pour 368 utiles ; le lot de `prodlayout` en prend 564
-sans son entrepôt. Mesures et limites : `.claude/decisions.md`. **Défaut trouvé, à corriger dans les plans** : le
-catalogue compte un enclos d'élevage pour UNE case (jeu : 3 × 3, 3 × 2, 3 × 4 ou 5 × 3) et ne donne aucun champ à la
-Ferme de chanvre du Latium (jeu : 60 cases) ; les vraies valeurs sont dans `src/data/enclos.generated.json`, lues par
-l'onglet Formes seulement.
+sans son entrepôt. Mesures et limites : `.claude/decisions.md`.
+
+**Tour des défauts connus** (23/12) : vraie taille des enclos et des champs de chanvre dans tous les moteurs, irrigation
+qui ne s'abandonne plus, rivières et marais des îles principales exploités, troisième choix de services « Le mieux pour
+l'objectif », coût et consommation par étape, modules des navires, noms des villes à l'import, réglages d'un monde repris
+dans Planifier. `VERSION_CALCUL` = 15. **Cinq mesures passent sous leur seuil** (quatre tests en échec) parce que les
+anciens plans de chanvre étaient irréalisables : seuils à abaisser avec l'accord de Rémi. Mesures : `.claude/decisions.md`.
 
 ## Ce qui reste à faire, par intérêt (12/11/2026)
 
@@ -341,7 +343,7 @@ chargés de produits finis).
   main-d'œuvre et emplacement égaux, gisement déclaré. Les flux vers les îles de production
   existaient déjà. Sans effet sur le monde d'essai : son île principale minait déjà de l'or,
   qui manque.
-- **Reste, et c'est le vrai frein** : une île principale de Patriciens n'a presque plus
+- **Fait le 23/12 pour les rivières** (abords réservés avant les maisons). Constat d'origine : une île principale de Patriciens n'a presque plus
   d'emplacements. medium_01 : 6 des 7 emplacements de montagne portent une source d'aqueduc ;
   3 des 4 emplacements de rivière sont inexploitables, murés par les maisons posées avant
   (`planSlots`, « encombrement »). Piste : réserver les abords des emplacements de rivière
@@ -355,21 +357,21 @@ chargés de produits finis).
    côte ne tient).
 2. ~~**Ouvriers des ateliers de luxe**~~ : fait le 22/12, le luxe qui manque n'est plus compté pour eux
    (avertissement dans le résultat).
-3. ~~**Navires**~~ : fait le 22/12 (`monde/navires.ts`). Reste : les modules (une cale chacun) et les
+3. ~~**Navires**~~ : fait le 22/12 (`monde/navires.ts`). Modules faits le 23/12. Reste : les
    routes à plus de deux escales.
 4. ~~**Plan de développement par étapes**~~ : fait le 22/12 (`monde/etapes.ts`), une étape par palier.
-   Reste : quantités par étape, matériaux de construction, argent de départ.
+   Coûts et consommation par étape faits le 23/12. Reste : argent de départ.
 5. ~~**Main-d'œuvre des îles principales au réglage d'entretien**~~ : fait le 22/12, les moteurs
    appliquent eux-mêmes les réglages.
-6. ~~**Réglages dans les outils d'une île**~~ : fait le 22/12, bandeau de l'onglet Planifier. Reste :
-   les reprendre d'un monde importé (ils se règlent à la main).
+6. ~~**Réglages dans les outils d'une île**~~ : fait le 22/12, bandeau de l'onglet Planifier. Repris
+   d'un monde par un bouton (23/12).
 7. ~~**Taxe foncière et ouvriers du comptoir**~~ : fait le 22/12 dans le calcul du monde (réglages lus
    à l'import ; une configuration importée avant est au cran Moyen, la réimporter ou la régler).
 8. **Reconnaissance par la minimap** : mise de côté par Rémi (voir la section de l'import).
-9. **Noms des villes** dans l'import (`CityNameGuid`).
+9. ~~**Noms des villes** dans l'import~~ : fait le 23/12.
 
 **Moteur d'une île** (gain faible, reportés)
-10. Un service sans accès au comptoir compte encore dans la couverture (un seul cas en Latium).
+10. Un service sans accès au comptoir compte encore dans la couverture : un cas sur 110 plans (23/12).
 11. Plan diagonal non posable dans l'éditeur ; trame mêlée en pause. Depuis le 12/11, plus
     aucune île connue ne propose le plan diagonal : sur small_07 le plan droit loge 8 065
     habitants contre 7 360.

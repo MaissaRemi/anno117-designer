@@ -1,6 +1,7 @@
 import { normaliserRecherche } from "../../economy/recherche";
 import { economy } from "../../economy/economy";
 import { islandById } from "../../data/islands";
+import villes from "../../data/villes.generated.json";
 import { CRANS, CRANS_CONSOMMATION, OUVRIERS_COMPTOIR, nouvelleConfiguration, nouvelId, type ConfigurationMonde, type IleDuMonde, type Propriete, type ReglagesMonde } from "../configuration";
 import { extraireRda, fichierDeSauvegarde, lireIndexRda } from "./rda";
 import { attribut, attributs, chemin, enfant, enfants, entier, entier64Texte, entiers32, filtreChemins, lireFileDb, texteUtf16, type NoeudFileDb } from "./filedb";
@@ -50,6 +51,8 @@ export interface IleLue {
   fertilites: string[];
   /** GUID du profil propriétaire ; absent : personne. */
   proprietaire?: number;
+  /** Nom de la ville (`CityNameGuid`), si l'île est habitée. */
+  ville?: string;
   /** Emplacements (`ObjectId`) que le générateur de carte n'a pas activés : absents de la partie. */
   emplacementsInactifs: string[];
 }
@@ -76,13 +79,14 @@ export function ilesDeLaSession(session: NoeudFileDb, numeroSession: number): { 
 
   // zones : id → propriétaire et fertilités actuelles
   const info = enfant(gm, "AreaInfo");
-  const zones = new Map<number, { proprietaire?: number; fertilites: number[] }>();
+  const zones = new Map<number, { proprietaire?: number; ville?: string; fertilites: number[] }>();
   const cles = attributs(info, "#8000");
   enfants(info, "#1").forEach((z, k) => {
     const id = entier(cles[k]);
     if (id === undefined) return;
     zones.set(id, {
       proprietaire: entier(attribut(z, "OwnerProfile")),
+      ville: (villes as Record<string, string>)[entier64Texte(attribut(z, "CityNameGuid")) ?? ""],
       fertilites: attributs(enfant(z, "Fertility"), "#8000").map((f) => entier(f)!).filter((f) => f !== undefined),
     });
   });
@@ -115,7 +119,7 @@ export function ilesDeLaSession(session: NoeudFileDb, numeroSession: number): { 
       position: { x, y },
       fertilites: [...new Set(guids.map(String))].filter((g) => g in economy.fertilities),
       emplacementsInactifs,
-      ...(zone?.proprietaire !== undefined ? { proprietaire: zone.proprietaire } : {}),
+      ...(zone?.proprietaire !== undefined ? { proprietaire: zone.proprietaire, ...(zone.ville ? { ville: zone.ville } : {}) } : {}),
     });
   });
   return { iles, inconnues };
@@ -204,6 +208,7 @@ export function configurationDepuisPartie(nom: string, p: PartieLue, moi = PROFI
   c.iles = p.iles.map((i): IleDuMonde => ({
     cle: nouvelId("ile"),
     ileId: i.ileId,
+    ...(i.ville ? { libelle: i.ville } : {}),
     propriete: proprieteDe(i.proprietaire),
     fertilites: i.fertilites,
     role: "auto",

@@ -245,7 +245,7 @@ Les slots montagne (7 sur medium_01) deviennent une ressource de design rare.
   ENCLOS pour un élevage (`AnimalFarm`) : moutons 3 de 3 × 3, porcs 5 de 3 × 2, chevaux 5 de 3 × 4, aurochs 5 de
   5 × 3, à `ModuleBuildRadius` 7 ou 8 de l'élevage. Sans limite déclarée, celle du template : 60 cases pour la Ferme
   de chanvre du Latium. **[SAUVEGARDES]** : 3 et 5 enclos par élevage, presque toujours. [OUVERT] Un enclos doit-il
-  toucher l'élevage ou un autre enclos ? L'onglet Formes l'impose, par prudence.
+  toucher l'élevage ou un autre enclos ? Les plans et l'onglet Formes l'imposent, par prudence.
 - [OUVERT] Prod ferme ∝ nb de cases champ ? (in-game #5).
 - **[IN-GAME]** Champs en FORME LIBRE (confirmé utilisateur 2026-06-12) : aucune
   contrainte de rectangle — n'importe quelle forme, même non lisse, tant que chaque
@@ -429,6 +429,11 @@ donc une copie par DIVINITÉ : **72 autels** mesurés sur `roman_island_medium_0
 - **[FICHIERS]** Rues de quai = routes normales (template Street).
 - **[FICHIERS]** Pêcheries/côtiers : fertilités côtières requises (maquereaux,
   huîtres…), MaxTransporterRange 40-80.
+- **[FICHIERS]** Modules de navire : 2, 3 ou 4 au plus selon la coque ; chacun « occupe un emplacement de cargaison »
+  (texte du jeu), aucun n'ajoute de cale. Mât et rames agissent sur le vent et le courant seulement.
+- **[FICHIERS]** Coût de construction : `Cost/Costs`, hérité ligne à ligne du bâtiment de base (`InheritedIndex`).
+  Une maison paie sa construction puis chaque amélioration (`Upgradable`). Aucun réglage de partie ne change ces coûts.
+- **[SAUVEGARDES]** `AreaInfo/…/CityNameGuid` : identifiant 64 bits du nom de la ville dans les textes du jeu.
 - **[FICHIERS]** Navires (sans module) : pentécontère 4,77 cases/s et 3 cales, trirème 4,3 et 5,
   quinquérème 3,82 et 7. Une cale porte un bien, 50 au plus (`StackLimit`). Passage entre provinces :
   480 s à la vitesse 5,348 (`SessionTransferFeature`).

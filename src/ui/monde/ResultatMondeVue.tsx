@@ -7,7 +7,7 @@ import { makeLookup } from "../../engine/rules";
 import { dieuParId, effetsDuDieu, nomDuDieu, resumeEffets } from "../../economy/dieux";
 import type { ConfigurationMonde } from "../../monde/configuration";
 import type { IleCalculee, ResultatMonde } from "../../monde/calcul";
-import { etapesDuMonde } from "../../monde/etapes";
+import { ARGENT, etapesDuMonde } from "../../monde/etapes";
 import { liaisons, NAVIRE_PAR_DEFAUT, NAVIRES } from "../../monde/navires";
 import { PlanPreview } from "../components/PlanPreview";
 
@@ -42,7 +42,9 @@ export function ResultatMondeVue({ c, r, occupe, onAcheter, onRefuser }: Props) 
   };
   const [guidNavire, setGuidNavire] = useState(NAVIRE_PAR_DEFAUT);
   const navire = NAVIRES.find((n) => n.guid === guidNavire)!;
-  const routes = useMemo(() => liaisons(r.flux, c, navire), [r.flux, c, navire]);
+  const [modules, setModules] = useState(0);
+  const poses = Math.min(modules, navire.modules);
+  const routes = useMemo(() => liaisons(r.flux, c, navire, poses), [r.flux, c, navire, poses]);
   const flotte = routes.reduce((s, l) => s + (l.navires ?? 0), 0);
   const sansDuree = routes.filter((l) => l.navires === undefined).length;
   const etapes = useMemo(() => etapesDuMonde(c, r), [c, r]);
@@ -133,7 +135,7 @@ export function ResultatMondeVue({ c, r, occupe, onAcheter, onRefuser }: Props) 
           <p className="muted">
             Une étape par palier de la ville : lance ces productions, puis fais monter les maisons. Dans une étape, les îles qui
             fournissent les autres viennent d'abord. Tous les biens d'une étape ne sont pas
-            indispensables pour monter au palier suivant. Les débits sont ceux du plan final ; les matériaux de construction ne sont pas comptés.
+            indispensables pour monter au palier suivant. Les débits sont ceux du plan final. Le coût comprend maisons, améliorations, services, ateliers, champs, rues (en terre d'abord, pavées dès que la ville emploie le matériau) et conduites, sans les navires ni l'achat des îles.
           </p>
           <ol className="monde-ordre">
             {etapes.map((e, k) => (
@@ -141,6 +143,11 @@ export function ResultatMondeVue({ c, r, occupe, onAcheter, onRefuser }: Props) 
                 <b>{e.paliers.join(", ")}</b>
                 {!e.iles.length && <div className="muted">Aucune production nouvelle.</div>}
                 {e.iles.map((i) => <div key={i.cle}>{nomDe(i.cle)} <span className="muted">: {biens(i.biens)}</span></div>)}
+                <div className="muted">
+                  <b>À construire</b> : {fr(e.cout[ARGENT] ?? 0)} d'argent
+                  {Object.entries(e.cout).filter(([g]) => g !== ARGENT).sort((a, b) => b[1] - a[1]).map(([g, n]) => ` · ${goodName(g)} ${fr(n)}`)}
+                </div>
+                <div className="muted"><b>Les villes consomment alors</b> : {biens(e.demande)}</div>
                 {e.manquants.length > 0 && <div className="warn-texte">Il en manque : {biens(e.manquants)}</div>}
               </li>
             ))}
@@ -158,8 +165,14 @@ export function ResultatMondeVue({ c, r, occupe, onAcheter, onRefuser }: Props) 
               {NAVIRES.map((n) => <option key={n.guid} value={n.guid}>{n.nom}, {n.cales} cales</option>)}
             </select>
           </label>
+          <label className="field" title="Mât, rames, coque : chaque module occupe une cale. Leur effet sur la vitesse dépend du vent et n'est pas compté.">
+            <span>Modules par navire</span>
+            <select value={poses} onChange={(e) => setModules(Number(e.target.value))}>
+              {Array.from({ length: navire.modules + 1 }, (_, k) => <option key={k} value={k}>{k}</option>)}
+            </select>
+          </label>
           <p className="muted">
-            {flotte > 0 && `~${flotte} navires en tout, ${fr(flotte * navire.entretien)} d'argent par minute d'entretien, non compris dans le bilan. Durées estimées d'après des trajets mesurés dans des sauvegardes, navire sans module. `}
+            {flotte > 0 && `~${flotte} navires en tout, ${fr(flotte * navire.entretien)} d'argent par minute d'entretien, non compris dans le bilan. Durées estimées d'après des trajets mesurés dans des sauvegardes. `}
             {sansDuree > 0 && `${sansDuree} liaison(s) sans durée : la position des îles manque, elle vient de l'import d'une sauvegarde.`}
           </p>
         </>

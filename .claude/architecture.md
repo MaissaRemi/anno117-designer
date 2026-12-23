@@ -122,6 +122,9 @@ Invariants de tout plan (pas de chevauchement, rien hors de l'île, tout relié 
 | `build_economy.py` | `economy.generated.json` (paliers, besoins, chaînes, main-d'œuvre, dieux) |
 | `build_islands.py`, `build_terrain.py` | îles et terrain |
 | `extraire_navires.py` | coques de commerce, taille d'une pile, passage entre provinces → `navires.generated.json` |
+| `extraire_enclos.py` | complète `catalog.generated.json` : enclos des élevages, champs par défaut |
+| `extraire_couts.py` | coûts de construction, champs, routes et conduites compris → `couts.generated.json` |
+| `extraire_villes.py` | noms des villes → `villes.generated.json` |
 | `extraire_quais.py`, `extraire_ids_emplacements.py` | quais des côtiers, `ObjectId` des emplacements |
 | `extract_icons.py` | icônes (non versionnées) |
 | `gen_architecture_diagram.py` | schéma du README depuis les imports |
