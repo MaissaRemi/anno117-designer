@@ -83,11 +83,11 @@ interface State {
   setCoverageHighlight: (cells: string[] | null) => void;
 
   // --- navigation UI (session, non persistée) ---
-  uiMode: "editor" | "plan" | "monde";
+  uiMode: "editor" | "plan" | "monde" | "formes";
   /** Mode de planification de l'écran Planifier (session, non persisté). */
   planMode: "commande" | "remplir" | "production";
   diagnostic: "none" | "coverage" | "audit";
-  setUiMode: (m: "editor" | "plan" | "monde") => void;
+  setUiMode: (m: "editor" | "plan" | "monde" | "formes") => void;
   setPlanMode: (m: "commande" | "remplir" | "production") => void;
   setDiagnostic: (d: "none" | "coverage" | "audit") => void;
 

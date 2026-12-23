@@ -98,7 +98,7 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `regionOfIsland` (function, L53) [20] : Région d'une île, lue dans les données extraites — et non devinée à partir de son identifiant.
 - `upscale2x` (function, L65) [5] : Suréchantillonne un masque booléen ×2 (chaque tuile → bloc 2×2, plus proche voisin) : conversion tuile → ½-tuile pour l…
 ### `src/data/seed.ts` — Catalogue par défaut : données réelles extraites des fichiers d'Anno 117 (tailles, routes, rayons, champs, production, noms FR, icônes).
-- `seedCatalog` (function, L12) [3]
+- `seedCatalog` (function, L12) [4]
 ### `src/data/terrain.ts` — DEUX REPÈRES, UN SEUL AFFICHAGE
 - `TerrainSlot` (interface, L31) [0] : Slot de ressource (extrait des .a7minfo, positions en tuiles).
 - `terrainOf` (function, L53) [1]
@@ -154,9 +154,9 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `BuildingEffect` (interface, L151) [1]
 - `CityStatusStep` (interface, L184) [0] : PALIER DE RANG DE CITÉ (`EconomyFeature7/CityStatusFeature`).
 - `chainFertilities` (function, L237) [3] : Fertilités/gisements requis par la chaîne de production d'un bien (récursif).
-- `economy` (const, L254) [86]
-- `COMBUSTIBLE` (const, L258) [3] : Le combustible des ateliers : du charbon.
-- `combustibleDe` (const, L263) [3] : Charbon brûlé par minute par UN atelier.
+- `economy` (const, L254) [88]
+- `COMBUSTIBLE` (const, L258) [4] : Le combustible des ateliers : du charbon.
+- `combustibleDe` (const, L263) [4] : Charbon brûlé par minute par UN atelier.
 - `intrantsDe` (const, L266) [2] : Biens qu'un atelier consomme, combustible compris.
 - `tiers` (const, L269) [45]
 - `upkeepOf` (const, L270) [5]
@@ -168,11 +168,11 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `effectOf` (const, L351) [1] : Effet de zone d'un bâtiment, ou undefined s'il n'en porte pas.
 - `effetsDeZone` (const, L355) [5] : Tous les effets de zone d'un bâtiment, ceux de la recherche compris.
 - `cityStatusAttrs` (function, L364) [6] : Malus/bonus de RANG DE CITÉ pour une population donnée, appliqués à chaque résidence.
-- `worldOf` (const, L379) [22] : MONDE d'une culture de population.
+- `worldOf` (const, L379) [23] : MONDE d'une culture de population.
 - `cityStatusLadder` (function, L386) [2] : Échelle des rangs de cité telle que la subit une CULTURE donnée : les seuils de population viennent du MONDE (40 rangs…
 - `regionOf` (const, L395) [2] : Région d'un bâtiment ("Roman"/"Celtic"/undefined).
 - `pickProducer` (function, L402) [9] : Producteur d'un bien.
-- `pickProducerInWorld` (function, L424) [5] : Producteur CONSTRUCTIBLE dans un monde donné, ou `undefined`.
+- `pickProducerInWorld` (function, L424) [7] : Producteur CONSTRUCTIBLE dans un monde donné, ou `undefined`.
 ### `src/economy/needsModel.ts` — MODÈLE DE PALIER ET DE CAPACITÉ — la mécanique réelle d'Anno 117.
 - `TierReach` (interface, L34) [0]
 - `EvaluatorOptions` (interface, L44) [0]
@@ -229,7 +229,7 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 ### `src/engine/geometry.ts`
 - `isDiagonal` (const, L11) [1] : Rotation diagonale (diamant) ?
 - `gridScale` (const, L14) [6] : Cellules par tuile d'une grille (½-tuile = 2 ; tuile/optimiseur = 1 par défaut).
-- `footprintSize` (function, L17) [25] : Dimensions effectives après rotation, EN CELLULES (def.size ×scale).
+- `footprintSize` (function, L17) [26] : Dimensions effectives après rotation, EN CELLULES (def.size ×scale).
 - `partieEauPosee` (function, L32) [5] : Partie dans l'eau d'un bâtiment côtier posé avec `rot`, en cases relatives à son coin (même échelle que l'emprise), ou…
 - `partieQuaiPosee` (function, L39) [1] : Le quai d'un bâtiment côtier posé avec `rot` (cf.
 - `footprintCells` (function, L59) [9] : Liste des cases occupées (EN CELLULES) par un bâtiment posé en (x,y).
@@ -285,15 +285,15 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `parcourir` (function, L374) [7] : PORTÉE le long des routes : les nœuds dont le trajet depuis une source, source comprise, ne dépasse pas `budget` (1 par…
 - `FileDeNoeuds` (class, L419) [1] : File de priorité (tas binaire) sur (longueur, ordre d'arrivée).
 ### `src/engine/roads.ts` — LE TYPE DE ROUTE ALLONGE LA PORTÉE DES SERVICES
-- `RoadType` (type, L20) [17]
+- `RoadType` (type, L20) [20]
 - `ROAD_TYPES` (const, L22) [1]
 - `DEFAULT_ROAD_TYPE` (const, L28) [1]
 - `roadFactor` (const, L30) [1]
-- `planningRange` (function, L39) [15] : Portée de PLANIFICATION d'un bâtiment, en cases de route du type donné.
+- `planningRange` (function, L39) [16] : Portée de PLANIFICATION d'un bâtiment, en cases de route du type donné.
 - `porteeDeTrajet` (function, L49) [2] : Portée en LONGUEUR de trajet, sans arrondi : pour un réseau qui mêle cases droites (1) et losanges diagonaux (√2, cf.
 ### `src/engine/rules.ts`
-- `DefLookup` (type, L37) [29]
-- `makeLookup` (function, L71) [49]
+- `DefLookup` (type, L37) [32]
+- `makeLookup` (function, L71) [52]
 - `canPlace` (function, L103) [3] : Peut-on poser `def` en (x,y,rot) ?
 - `terrainConvient` (function, L133) [7] : Le terrain convient-il à `def` posé en (x, y) ?
 - `rootedRoadSet` (function, L160) [17] : Ensemble des cases de route reliées à un comptoir (roadRoot), via BFS sur le réseau (4-connexité).
@@ -304,6 +304,31 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `BuildingIssues` (interface, L448) [1]
 - `validateLayout` (function, L470) [5] : Valide toute la disposition, renvoie les problèmes par bâtiment.
 
+## src/formes
+
+### `src/formes/chaine.ts` — Bâtiments de la chaîne à poser sur leur emplacement (mine, côte, rivière, marais).
+- `Chaine` (interface, L5) [0]
+- `chaineDe` (function, L16) [2] : La chaîne qui alimente `ateliers` bâtiments du bien voulu, au plus juste : deux boulangeries demandent deux fermes, pas…
+- `charbonDe` (function, L37) [1] : Charbon brûlé et charbon produit par ces bâtiments, par minute.
+### `src/formes/champs.ts` — PARTAGE DU TERRAIN LIBRE ENTRE LES FERMES : à chacune un champ d'un seul tenant, au compte exact.
+- `Ferme` (interface, L11) [6]
+- `faireChamps` (function, L14) [1] : Rend les cases de chaque ferme (et les marque FIELD), ou `null` si l'une n'est pas servie.
+### `src/formes/formes.ts` — FORMES : les agencements les plus compacts d'un petit groupe de bâtiments, sans île.
+- `LigneForme` (interface, L22) [4]
+- `Enclos` (interface, L25) [1] : Enclos d'un élevage : un bâtiment à part entière, sans route.
+- `Forme` (interface, L27) [3]
+- `ResultatFormes` (interface, L43) [3]
+- `PARTS` (const, L66) [1] : Parts de la recherche, une par calcul parallèle.
+- `posable` (const, L70) [9]
+- `surfaceUtile` (const, L75) [2] : Cases qu'un bâtiment occupe avec ce qui l'accompagne.
+- `reunir` (function, L334) [1] : Réunit les parts d'une recherche : ce qui met tout à portée l'emporte sur le reste.
+- `chercherFormes` (function, L341) [2] : Les formes les plus compactes d'un groupe de bâtiments, la meilleure en tête.
+### `src/formes/formesWorker.ts`
+- `FormesRequete` (interface, L6) [1]
+- `FormesMsg` (type, L7) [1]
+### `src/formes/runFormes.ts` — Cherche les formes hors du fil de l'interface, une part de la recherche par Web Worker.
+- `runFormes` (function, L5) [1]
+
 ## src
 
 ### `src/main.tsx`
@@ -312,9 +337,9 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 
 ### `src/model/entrepot.ts` — ENTREPÔT DE L'ÎLE, du bon monde.
 - `estEntrepot` (const, L19) [3] : Un entrepôt, de l'un ou l'autre monde.
-- `pickWarehouseDef` (function, L21) [3]
+- `pickWarehouseDef` (function, L21) [4]
 ### `src/model/factories.ts` — Identifiant unique court (suffisant côté client).
-- `uid` (function, L5) [48]
+- `uid` (function, L5) [51]
 - `makeGrid` (function, L10) [10]
 - `emptyLayout` (function, L19) [4] : Layout vide pour l'éditeur : grille ½-tuile (cellsPerTile=2) afin que la construction 45° soit possible d'emblée (cf.
 - `resizeGridShape` (function, L28) [2] : Redimensionne une grille en PRÉSERVANT le terrain : re-clippe les masques par-case (usable/water/rivers) et filtre les…
@@ -334,10 +359,10 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `FieldSpec` (interface, L14) [0]
 - `ProductionGood` (interface, L19) [0]
 - `ProductionSpec` (interface, L24) [0]
-- `BuildingDef` (interface, L31) [94] : Définition catalogue : gabarit réutilisable d'un type de bâtiment.
-- `PlacedBuilding` (interface, L89) [27] : Instance d'un bâtiment posé sur la grille.
-- `FieldTile` (interface, L98) [5]
-- `AIRE_LIBRE` (const, L110) [5] : `fieldType` d'une case d'AIRE LIBRE : la terre qu'un bûcheron ou un rucher (`freeArea`) doit garder nue autour de lui.
+- `BuildingDef` (interface, L31) [96] : Définition catalogue : gabarit réutilisable d'un type de bâtiment.
+- `PlacedBuilding` (interface, L89) [28] : Instance d'un bâtiment posé sur la grille.
+- `FieldTile` (interface, L98) [6]
+- `AIRE_LIBRE` (const, L110) [8] : `fieldType` d'une case d'AIRE LIBRE : la terre qu'un bûcheron ou un rucher (`freeArea`) doit garder nue autour de lui.
 - `RoadTile` (interface, L112) [15]
 - `AqueductTile` (interface, L124) [4] : Tuile de conduite d'aqueduc (réseau d'eau, distinct des routes).
 - `GridSlot` (interface, L131) [1] : Slot de ressource du terrain (montagne/rivière/marais) — extrait du jeu.
@@ -451,7 +476,7 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `chemin` (const, L106) [23]
 - `attribut` (const, L108) [15]
 - `attributs` (const, L109) [23]
-- `entier` (function, L112) [21] : Un entier little-endian signé, de la taille de la donnée (1, 2, 4 ou 8 octets).
+- `entier` (function, L112) [23] : Un entier little-endian signé, de la taille de la donnée (1, 2, 4 ou 8 octets).
 - `entier64Texte` (function, L125) [1] : Un entier 64 bits signé, en texte (il ne tient pas dans un nombre JavaScript).
 - `entiers32` (function, L131) [2] : Une suite d'entiers 32 bits little-endian.
 - `texteUtf16` (const, L139) [1]
@@ -655,7 +680,7 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `goodName` (const, L49) [13]
 - `isProducer` (const, L59) [2] : Le bâtiment produit-il réellement quelque chose ?
 ### `src/prodlayout/complete.ts` — COMPLÉTER LE PANIER — un geste explicite, jamais un effet de bord.
-- `completeBasket` (function, L27) [2]
+- `completeBasket` (function, L27) [3]
 ### `src/prodlayout/exit.ts` — LA SORTIE DE ROUTE — la seule règle qui ne vienne pas du catalogue.
 - `ExitSide` (type, L13) [5]
 - `ExitPoint` (interface, L15) [2]
@@ -665,7 +690,7 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `FarmClaim` (interface, L15) [0]
 - `FieldCell` (interface, L26) [1]
 - `fillFields` (function, L43) [4] : Le champ pousse D'UN SEUL TENANT depuis la ferme, en largeur : chaque case touche une case du champ ou le bâtiment ([IN…
-- `reserveFreeArea` (function, L79) [2] : Réserve les cases libres à `radius` du bâtiment : plus rien ne s'y bâtira.
+- `reserveFreeArea` (function, L79) [3] : Réserve les cases libres à `radius` du bâtiment : plus rien ne s'y bâtira.
 - `freeAround` (function, L107) [2] : Cases libres disponibles à `radius` du rectangle — sonde avant réservation.
 - `reservedAround` (function, L126) [1] : Cases DÉJÀ réservées à `radius` du rectangle.
 ### `src/prodlayout/frac.ts` — Arithmétique rationnelle exacte.
@@ -683,20 +708,20 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `pickWarehouse` (function, L48) [1] : Entrepôt canonique de la région : plus petit GUID, templates des deux mondes (`model/entrepot.ts`).
 - `planFromBasket` (function, L77) [3] : Pose une commande libre de bâtiments : le plus petit plan ENTIÈREMENT servi, avec une sortie de route sur le bord deman…
 ### `src/prodlayout/occupancy.ts` — Grille d'occupation du blueprint.
-- `FREE` (const, L7) [7]
-- `BUILDING` (const, L8) [5]
-- `ROAD` (const, L9) [6]
-- `FIELD` (const, L10) [3]
+- `FREE` (const, L7) [9]
+- `BUILDING` (const, L8) [6]
+- `ROAD` (const, L9) [7]
+- `FIELD` (const, L10) [4]
 - `RESERVED` (const, L12) [2] : Aire libre réservée autour d'un bâtiment à `freeArea` : traversable, jamais bâtie.
 - `BLOCKED` (const, L21) [5] : Case hors de la FORME demandée : ni bâtie, ni traversée, ni comptée.
-- `Occ` (interface, L23) [4]
-- `makeOcc` (const, L29) [6]
+- `Occ` (interface, L23) [6]
+- `makeOcc` (const, L29) [7]
 - `inBox` (const, L35) [0]
-- `at` (const, L39) [11] : Contenu d'une case, ou -1 hors limites.
+- `at` (const, L39) [12] : Contenu d'une case, ou -1 hors limites.
 - `setAt` (const, L42) [5]
-- `fits` (function, L47) [4] : Le rectangle tient-il entièrement dans la boîte, sur des cases libres ?
-- `fill` (function, L55) [43]
-- `count` (function, L60) [35] : Nombre de cases portant une valeur donnée.
+- `fits` (function, L47) [5] : Le rectangle tient-il entièrement dans la boîte, sur des cases libres ?
+- `fill` (function, L55) [46]
+- `count` (function, L60) [39] : Nombre de cases portant une valeur donnée.
 - `usableArea` (const, L67) [1] : Surface réellement disponible — le dénominateur honnête de l'efficacité.
 ### `src/prodlayout/pack.ts` — LE PLACEUR — glouton, à ordre total, sans une once d'aléa.
 - `Rot0or90` (type, L28) [0]
@@ -713,9 +738,9 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `paintSkeleton` (function, L36) [4] : Épine dorsale à `spinePos` et branches perpendiculaires tous les `pitch`.
 - `roadComponents` (function, L57) [1] : Étiquette les composantes de la voirie.
 - `connectRoads` (function, L101) [2] : Raccorde les îlots de voirie à la composante principale, par le couloir LIBRE le plus court, en ligne droite.
-- `adjacentRoads` (function, L150) [3] : Indices des cases ROUTE contiguës aux quatre côtés d'un rectangle.
+- `adjacentRoads` (function, L150) [4] : Indices des cases ROUTE contiguës aux quatre côtés d'un rectangle.
 - `touchesRoad` (const, L166) [4]
-- `roadDistances` (function, L174) [5] : Distance-rue depuis un ensemble de graines.
+- `roadDistances` (function, L174) [6] : Distance-rue depuis un ensemble de graines.
 ### `src/prodlayout/search.ts` — LE CHOIX DE LA BOÎTE.
 - `BoxSpec` (type, L16) [2]
 - `searchBox` (function, L24) [2]
@@ -742,7 +767,7 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 
 ### `src/state/store.ts`
 - `Tool` (type, L21) [1]
-- `useStore` (const, L113) [21]
+- `useStore` (const, L113) [22]
 
 ## src/ui
 
@@ -758,6 +783,8 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `CoveragePanel` (function, L19) [1] : Diagnostic de couverture des services publics : rapport par service (% de résidences servies) et surlignage des maisons…
 ### `src/ui/EditorView.tsx` — Vue ÉDITEUR : catalogue · canvas (avec palette flottante + toggles diagnostics) · panneau droit qui montre l'inspecteur ou un diagnostic (couverture…
 - `EditorView` (function, L11) [1]
+### `src/ui/FormesView.tsx`
+- `FormesView` (function, L23) [1] : FORMES — un outil à part : les agencements les plus compacts d'une chaîne ou d'un groupe de maisons, sans île ni plan.
 ### `src/ui/GridCanvas.tsx`
 - `GridCanvas` (function, L8) [2]
 ### `src/ui/IslandPicker.tsx`
@@ -790,6 +817,8 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 ### `src/ui/components/DieuSelect.tsx` — Dévotion : celle qu'atteindra l'île (sa Foi), ou un palier imposé.
 - `ChoixDevotion` (type, L4) [3]
 - `DieuSelect` (function, L23) [3] : Choix du dieu tutélaire et de sa dévotion.
+### `src/ui/components/FormeSvg.tsx`
+- `FormeSvg` (function, L22) [1] : Une forme dessinée case par case, pour la recopier en jeu : la grille se compte, la sortie est fléchée.
 ### `src/ui/components/IslandThumb.tsx` — VIGNETTE D'UNE ÎLE, pour la reconnaître d'un coup d'œil : terre constructible, relief, rivières et bande d'eau côtière, d'après les zones du jeu (`te…
 - `IslandThumb` (function, L32) [3]
 ### `src/ui/components/PlanPreview.tsx` — Carte de prévisualisation d'un plan — colorée par PALIER ATTEINT, navigable, et capable de montrer la portée réelle d'un service au survol.
@@ -801,9 +830,9 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 ### `src/ui/components/ReglagesPartieSelects.tsx`
 - `ReglagesPartieSelects` (function, L45) [2] : Les réglages de la partie qui changent un plan d'île : onglets Monde et Planifier.
 ### `src/ui/components/RoadTypeSelect.tsx` — Choix du type de route d'un plan.
-- `RoadTypeSelect` (function, L12) [5]
+- `RoadTypeSelect` (function, L12) [6]
 ### `src/ui/components/RunPanel.tsx` — Bandeau d'action partagé : boutons + barre de progression + message d'erreur.
-- `RunPanel` (function, L17) [3]
+- `RunPanel` (function, L17) [4]
 ### `src/ui/components/chipFilter.ts` — Filtre pur : options dont le label matche `query` (insensible casse/accents), hors déjà sélectionnés.
 - `Opt` (interface, L1) [1]
 - `filterOptions` (function, L6) [2]
@@ -819,6 +848,6 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 ## src/ui/shell
 
 ### `src/ui/shell/AppShell.tsx`
-- `AppShell` (function, L12) [1] : Coquille de l'application : nav latérale + barre du haut + contenu du mode courant.
+- `AppShell` (function, L13) [1] : Coquille de l'application : nav latérale + barre du haut + contenu du mode courant.
 ### `src/ui/shell/NavRail.tsx` — Barre de navigation latérale : modes de l'application + bascule de MONDE.
-- `NavRail` (function, L11) [1]
+- `NavRail` (function, L12) [1]

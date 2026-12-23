@@ -295,11 +295,19 @@ Corrigé aussi : le raccord d'un lot de production traversait ses propres champs
 
 **Charbon des ateliers** (23/12) : 28 ateliers du catalogue en brûlent, compté dans les devis, les îles de production
 et le monde (`combustibleDe`, `economy/economy.ts`), règle tirée des sauvegardes. `VERSION_CALCUL` = 13. À faire plus
-tard, demandé par Rémi : d'autres formats de pose que le carré, maisons et fermes (`.claude/ROADMAP.md`).
+tard, demandé par Rémi : d'autres formats de pose que le carré, maisons et fermes (fait le même jour, onglet Formes).
 
 **Effets des ateliers sur les maisons voisines** (23/12) : comptés aussi dans « Ma commande » et les îles de production
 (argent, habitants, bilan), règle vérifiée sur les sauvegardes ; cases de recherche vérifiées dans l'onglet Monde.
 `VERSION_CALCUL` = 14. Mesures : `.claude/decisions.md`.
+
+**Onglet Formes** (23/12) : outil à part, sans île, qu'aucun moteur de plan n'appelle (`src/formes/`,
+`ui/FormesView.tsx`). Une chaîne ou un groupe de maisons, et jusqu'à six formes compactes, rue intérieure et sortie
+comprises. Pain, 2 fermes, 1 moulin, 2 boulangeries : 375 cases pour 368 utiles ; le lot de `prodlayout` en prend 564
+sans son entrepôt. Mesures et limites : `.claude/decisions.md`. **Défaut trouvé, à corriger dans les plans** : le
+catalogue compte un enclos d'élevage pour UNE case (jeu : 3 × 3, 3 × 2, 3 × 4 ou 5 × 3) et ne donne aucun champ à la
+Ferme de chanvre du Latium (jeu : 60 cases) ; les vraies valeurs sont dans `src/data/enclos.generated.json`, lues par
+l'onglet Formes seulement.
 
 ## Ce qui reste à faire, par intérêt (12/11/2026)
 

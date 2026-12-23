@@ -450,3 +450,23 @@ bonheur 29 → 767, santé 3 300 → 4 107, même ville. Corrigé aussi : l'effe
 Limite : les moteurs ne cherchent pas à rapprocher un atelier utile des maisons, ils le constatent.
 
 Monde d'essai : argent 45 427 → 47 181, habitants 35 612 → 35 783 ; demande de la ville servie inchangée (77 %).
+
+## Onglet Formes : un outil à part (23/12/2026)
+
+Rémi veut compléter une île déjà bâtie sans la refaire : une chaîne ou des maisons, plusieurs formes compactes, une
+rue qui relie tout et sort vers la route principale. `src/formes/` n'est appelé par aucun moteur de plan, donc aucun
+seuil ne bouge. Ni entrepôt imposé ni trame fixe (à la différence de `prodlayout`) : pour chaque largeur, la plus
+petite hauteur où tout tient, rues et ordre de pose tirés au sort avec une graine fixe ; les champs poussent ensemble
+et se cèdent des cases (`champs.ts`), au lieu de l'un après l'autre.
+
+| Demande | Surface utile | Forme | Comparaison |
+|---|---|---|---|
+| Pain, 2 fermes, 1 moulin, 2 boulangeries | 368 | 375 (25 × 15) | `prodlayout` : 600 avec un entrepôt de 36 |
+| Pain, 6 fermes, 2 moulins, 6 boulangeries | 1 080 | 1 104 (23 × 48) | `prodlayout` : 1 560 avec l'entrepôt |
+| 8 maisons | 72 | 84 (7 × 12) | carré à cour, rue comprise : 100, mais la cour reçoit un puits |
+| 8 maisons et un puits | 76 | 98 (7 × 14) | le même carré : 100 |
+| 24 maisons | 216 | 266 (19 × 14) | trois carrés : 300 |
+| 60 maisons | 540 | 666 (37 × 18) | sept carrés et demi : 750 |
+
+Le carré à cour n'est donc battu nettement que là où sa cour ne sert à rien. Limites : une forme ne connaît ni l'eau
+des Patriciens, ni le relief ; mines, côtiers, rivière et marais sont listés hors de la forme ; 60 bâtiments au plus.

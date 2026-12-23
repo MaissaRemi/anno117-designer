@@ -241,6 +241,11 @@ Les slots montagne (7 sur medium_01) deviennent une ressource de design rare.
 - **[FICHIERS]** Feu : `HeatValue 2` + `BurstDistance 25 / BurstCount 6` sur les
   MINES (gros risque, sauts à 25 tuiles !) ; côtiers 9/3 ; pâturages 10/2 ;
   carrières 10/2. → coupe-feux et vigiles près de l'industrie.
+- **[FICHIERS]** `ModuleOwner/ModuleLimits/Main/Limit` compte des CASES pour une ferme (`PlantFarm`) mais des
+  ENCLOS pour un élevage (`AnimalFarm`) : moutons 3 de 3 × 3, porcs 5 de 3 × 2, chevaux 5 de 3 × 4, aurochs 5 de
+  5 × 3, à `ModuleBuildRadius` 7 ou 8 de l'élevage. Sans limite déclarée, celle du template : 60 cases pour la Ferme
+  de chanvre du Latium. **[SAUVEGARDES]** : 3 et 5 enclos par élevage, presque toujours. [OUVERT] Un enclos doit-il
+  toucher l'élevage ou un autre enclos ? L'onglet Formes l'impose, par prudence.
 - [OUVERT] Prod ferme ∝ nb de cases champ ? (in-game #5).
 - **[IN-GAME]** Champs en FORME LIBRE (confirmé utilisateur 2026-06-12) : aucune
   contrainte de rectangle — n'importe quelle forme, même non lisse, tant que chaque

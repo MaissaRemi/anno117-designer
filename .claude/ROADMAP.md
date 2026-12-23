@@ -41,9 +41,11 @@ reconstruire en jeu. Données toujours lues dans le jeu ou dans la sauvegarde du
 11. Dépôt : test de composant pour `ui/IslandPlanner.tsx` ; dépendances en retard d'une à
     deux majeures.
 
-- **Formats de pose** (demandé par Rémi le 23/12/2026, PLUS TARD, quand il le relance) : chercher mieux que le carré
-  de maisons à trou central (puits, caserne…), plus équilibré ou plus compact, à fonctionnalité égale ; pour les
-  maisons ET pour les fermes et leurs champs. À juger sur le panneau.
+- **Formats de pose** : fait le 23/12/2026 en outil à part, onglet Formes (`src/formes/`). Suites possibles, non
+  demandées : s'en servir dans les moteurs de plan (à juger sur le panneau) ; poser une forme dans l'éditeur.
+- **Enclos et champ de chanvre dans les plans** : le catalogue compte un enclos pour une case et oublie les 60 cases
+  de la Ferme de chanvre du Latium (`src/data/enclos.generated.json` a les vraies valeurs). À corriger dans
+  `prodlayout`, `commande` et le devis ; des seuils du panneau peuvent reculer.
 
 ## Questions en jeu
 
