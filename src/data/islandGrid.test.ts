@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildIslandGrid } from "./islandGrid";
+import { buildIslandGrid, casesCoupees } from "./islandGrid";
 import { islandById, islands } from "./islands";
 
 describe("buildIslandGrid", () => {
@@ -16,4 +16,11 @@ describe("buildIslandGrid", () => {
   it("île inconnue → undefined", () => {
     expect(buildIslandGrid("nope")).toBeUndefined();
   });
+});
+
+it("un coin de côte est coupé en deux par le jeu : ni un bord droit, ni une pointe, ni un quai", () => {
+  const lire = (l: string[], c: string) => l.join("").split("").map((x) => x === c);
+  const carte = ["....", ".##.", ".##~", ".##."];
+  const c = casesCoupees(lire(carte, "#"), lire(carte, "~"), 4, 4);
+  expect(c.map((v, i) => (v ? `${i % 4},${(i / 4) | 0}` : "")).filter(Boolean)).toEqual(["1,1", "2,1", "1,3", "2,3"]);
 });

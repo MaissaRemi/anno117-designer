@@ -1,18 +1,18 @@
 {
   "recommande": {
     "palier": "1498",
-    "maisons": 345,
-    "habitants": 10812,
-    "maisonsAuPalier": 256,
+    "maisons": 347,
+    "habitants": 11151,
+    "maisonsAuPalier": 274,
     "paliers": {
-      "1496": 46,
-      "1497": 22,
-      "1498": 256,
-      "1499": 21
+      "1496": 23,
+      "1497": 23,
+      "1498": 274,
+      "1499": 27
     },
-    "batiments": 389,
-    "routes": 1650,
-    "conduites": 80,
+    "batiments": 390,
+    "routes": 1647,
+    "conduites": 97,
     "champs": 0,
     "eau": {
       "sources": 2,
@@ -20,29 +20,29 @@
     },
     "repere": "droit",
     "analyse": {
-      "reseauEnracine": 1650,
+      "reseauEnracine": 1647,
       "batimentsCoupes": 0,
-      "casesCouvertes": 51816,
-      "hachageCouvertures": "f7a37f8ab5927f98"
+      "casesCouvertes": 52649,
+      "hachageCouvertures": "5627d3bdc10c605f"
     },
     "violations": 0,
-    "hachage": "9c2d6f61443bfadd"
+    "hachage": "cebb1745ef665988"
   },
   "alternatives": [
     {
       "palier": "1498",
-      "maisons": 354,
-      "habitants": 11383,
-      "maisonsAuPalier": 273,
+      "maisons": 362,
+      "habitants": 11398,
+      "maisonsAuPalier": 263,
       "paliers": {
-        "1496": 37,
-        "1497": 27,
-        "1498": 273,
-        "1499": 17
+        "1496": 52,
+        "1497": 32,
+        "1498": 263,
+        "1499": 15
       },
-      "batiments": 393,
-      "routes": 1609,
-      "conduites": 36,
+      "batiments": 400,
+      "routes": 1603,
+      "conduites": 54,
       "champs": 0,
       "eau": {
         "sources": 1,
@@ -50,13 +50,13 @@
       },
       "repere": "droit",
       "analyse": {
-        "reseauEnracine": 1609,
+        "reseauEnracine": 1603,
         "batimentsCoupes": 0,
-        "casesCouvertes": 46772,
-        "hachageCouvertures": "05096f5f84444b43"
+        "casesCouvertes": 45991,
+        "hachageCouvertures": "a410ef078ca1bfb8"
       },
       "violations": 0,
-      "hachage": "98f4afb139f8da28"
+      "hachage": "958b2aaf769fc695"
     }
   ]
 }

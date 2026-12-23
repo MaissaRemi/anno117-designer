@@ -9,6 +9,7 @@ import { disposerQuartiers } from "./ilots";
 import { disposerCarres } from "./carres";
 import { avecVoisins } from "./comptes";
 import { emplacementsDesSources, irriguer } from "./irrigation";
+import { acquisDe } from "../economy/recherche";
 import { disposerProduction, type PlanProduction } from "./production";
 import { economy, tierByGuid, upkeepOf } from "../economy/economy";
 import { workforceGrant, type Difficulty } from "../economy/workforce";
@@ -103,6 +104,16 @@ export const tenue = (p: PlanCommande): number =>
 export function planifierCommande(
   grid: GridShape, commande: Commande, catalog: BuildingDef[], lookup: DefLookup, opts: DispositionOpts = {},
 ): PlanCommande {
+  const mieux = arroser(grid, commande, catalog, lookup, opts);
+  // une citerne sert les fermes groupées : si l'eau est abandonnée, l'autre ordre de pose les rassemble
+  if (mieux.arrosage || commande.arrosage || !mieux.objectif.length || !Object.keys(acquisDe(commande.recherche).irrigation).length) return mieux;
+  const p = arroser(grid, commande, catalog, lookup, { ...opts, fermesApres: true });
+  return p.arrosage && tenue(p) >= tenue(mieux) && p.manques.length <= mieux.manques.length ? p : mieux;
+}
+
+function arroser(
+  grid: GridShape, commande: Commande, catalog: BuildingDef[], lookup: DefLookup, opts: DispositionOpts,
+): PlanCommande {
   let mieux = poserCommande(grid, commande, catalog, lookup, opts);
   if (!mieux.arrosage || commande.arrosage) return mieux;
   let dernier = mieux;
@@ -159,7 +170,7 @@ function poserCommande(
   const eau = q.nomenclature.arrosage;
   const p = disposerProduction(
     grid, q.ile.base, { buildings: q.layout.buildings, roads: routesVille, aqueducts: q.layout.aqueducts },
-    lignesProd, catalog, lookup, { region: commande.region, centre: q.ile.centre, ...(eau ? { reserves: emplacementsDesSources(grid, eau, lookup) } : {}) },
+    lignesProd, catalog, lookup, { region: commande.region, centre: q.ile.centre, fermesApres: opts.fermesApres, ...(eau ? { reserves: emplacementsDesSources(grid, eau, lookup) } : {}) },
   );
 
   const buildings = [...q.layout.buildings, ...p.buildings];

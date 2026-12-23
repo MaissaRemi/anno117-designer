@@ -17,7 +17,7 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 ## src/commande
 
 ### `src/commande/carres.ts` — LA VILLE EN CARRÉS : LES SERVICES D'ABORD
-- `disposerCarres` (function, L504) [1] : Pose les quartiers d'une commande en carrés ; null si l'île ou la commande ne s'y prête pas.
+- `disposerCarres` (function, L511) [1] : Pose les quartiers d'une commande en carrés ; null si l'île ou la commande ne s'y prête pas.
 ### `src/commande/comptes.ts`
 - `Option` (interface, L17) [2] : Ce que rend une maison habitée au palier `guid`.
 - `evaluateurDeMaison` (function, L27) [2] : Une option par palier DEMANDÉ, d'après les services qui couvrent la maison ; chacune jugée dans sa propre lignée : en A…
@@ -29,9 +29,9 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `couvrirAuMoindreCout` (function, L25) [1]
 ### `src/commande/disposition.ts` — DISPOSER UNE COMMANDE — TYPES ET OUTILS COMMUNS
 - `DispositionOpts` (interface, L18) [4]
-- `LignePosee` (interface, L31) [3]
-- `PlanQuartiers` (interface, L39) [4]
-- `distancesDeCroissance` (function, L125) [2] : Distance OCTILE le long de la terre depuis des graines (10 en ligne droite, 14 en diagonale, la diagonale n'étant permi…
+- `LignePosee` (interface, L33) [3]
+- `PlanQuartiers` (interface, L41) [4]
+- `distancesDeCroissance` (function, L127) [2] : Distance OCTILE le long de la terre depuis des graines (10 en ligne droite, 14 en diagonale, la diagonale n'étant permi…
 ### `src/commande/ilots.ts` — LES ÎLOTS : UNE VILLE QUI SE LIT
 - `ILOT` (const, L42) [0]
 - `besoinEnIlots` (function, L84) [1] : Îlots à fusionner (k colonnes × m rangées) pour loger ce bâtiment, et l'orientation.
@@ -57,36 +57,38 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `copiesPourCouvrir` (function, L199) [2] : Copies d'un service à portée-rue pour couvrir une zone : pavage en diamants L1 de rayon effectif `portée − pas du peign…
 - `nomenclature` (function, L216) [25] : La nomenclature d'une commande.
 ### `src/commande/planifier.ts`
-- `MainOeuvre` (interface, L22) [0]
-- `mainOeuvrePosee` (function, L30) [1] : La main-d'œuvre du plan POSÉ, par palier : ce que réclament les bâtiments posés, ce qu'offrent les maisons posées et le…
-- `ObjectifPose` (interface, L57) [0] : Un bien de l'objectif, et le débit que le plan POSÉ en tire.
-- `Argent` (interface, L62) [9]
-- `PlanCommande` (interface, L64) [2]
-- `compterEmplacements` (function, L88) [0] : Emplacements de terrain de l'île, par type.
-- `tenue` (const, L95) [9] : Part de l'objectif posée, sur le bien le moins bien tenu.
-- `planifierCommande` (function, L103) [12] : Planifie une commande.
-- `ResultatCommande` (interface, L249) [6] : Ce qui traverse la frontière du worker : le plan à poser et le rapport, sans les masques de grille (zone, île) qui pèse…
-- `resumer` (function, L272) [3]
+- `MainOeuvre` (interface, L23) [0]
+- `mainOeuvrePosee` (function, L31) [1] : La main-d'œuvre du plan POSÉ, par palier : ce que réclament les bâtiments posés, ce qu'offrent les maisons posées et le…
+- `ObjectifPose` (interface, L58) [0] : Un bien de l'objectif, et le débit que le plan POSÉ en tire.
+- `Argent` (interface, L63) [9]
+- `PlanCommande` (interface, L65) [2]
+- `compterEmplacements` (function, L89) [0] : Emplacements de terrain de l'île, par type.
+- `tenue` (const, L96) [9] : Part de l'objectif posée, sur le bien le moins bien tenu.
+- `planifierCommande` (function, L104) [12] : Planifie une commande.
+- `ResultatCommande` (interface, L260) [6] : Ce qui traverse la frontière du worker : le plan à poser et le rapport, sans les masques de grille (zone, île) qui pèse…
+- `resumer` (function, L283) [3]
 ### `src/commande/planifierWorker.ts`
 - `CommandeRequete` (interface, L10) [2]
 - `CommandeMsg` (type, L18) [1]
 ### `src/commande/production.ts` — LA PRODUCTION POSÉE SUR L'ÎLE
-- `PlanProduction` (interface, L52) [1]
-- `VilleExistante` (interface, L63) [0]
-- `lotsDeProduction` (function, L93) [1] : Lots de production : les lignes qui échangent des biens restent ensemble.
-- `couper` (function, L119) [2] : Coupe un lot en deux DEMI-CHAÎNES : la moitié de chaque ligne de part et d'autre.
-- `disposerProduction` (function, L138) [1] : Pose la production d'une commande sur l'île, autour d'une ville déjà posée.
-### `src/commande/remplissage.ts` — REMPLIR UN CARRÉ DE 9 × 9 : le plus de maisons 3 × 3 contre une rue, au choix avec une voie d'accès qui entre depuis le bord.
-- `COTE` (const, L6) [1]
-- `Remplissage` (interface, L9) [1]
-- `remplirCarre` (function, L27) [2] : @param libre 81 cases du carré, 1 = constructible et libre @param rue 11 × 11 cases, le carré et sa bordure, 1 = rue
+- `PlanProduction` (interface, L59) [1]
+- `VilleExistante` (interface, L70) [0]
+- `lotsDeProduction` (function, L100) [1] : Lots de production : les lignes qui échangent des biens restent ensemble.
+- `couper` (function, L126) [2] : Coupe un lot en deux DEMI-CHAÎNES : la moitié de chaque ligne de part et d'autre.
+- `disposerProduction` (function, L145) [1] : Pose la production d'une commande sur l'île, autour d'une ville déjà posée.
+### `src/commande/remplissage.ts` — REMPLIR UN BLOC (9 × 9, 6 × 18…) : le plus de maisons 3 × 3 contre une rue, au choix avec une voie d'accès qui entre depuis le bord.
+- `Bloc` (interface, L7) [1] : Côtés d'un bloc entre quatre rues ; `w` ne dépasse pas 9 (occupation sur 27 bits), voir `remplirCarre`.
+- `CARRE` (const, L8) [1]
+- `Remplissage` (interface, L10) [1]
+- `remplirCarre` (function, L24) [2] : @param libre les cases du bloc, 1 = constructible et libre @param rue le bloc et sa bordure d'une case, 1 = rue
 ### `src/commande/runPlanifier.ts` — Lance la planification d'une commande dans un Web Worker (interface non bloquée).
 - `runPlanifier` (function, L5) [3]
 
 ## src/data
 
-### `src/data/islandGrid.ts` — Construit la grille VIVANTE ½-tuile (cellsPerTile=2) d'une île à partir de son id.
-- `buildIslandGrid` (function, L7) [34]
+### `src/data/islandGrid.ts` — Cases que le jeu COUPE EN DEUX : deux côtés voisins (pas opposés) donnent sur la mer non constructible, la roche ou une rivière.
+- `casesCoupees` (function, L11) [1]
+- `buildIslandGrid` (function, L22) [34] : Construit la grille VIVANTE ½-tuile (cellsPerTile=2) d'une île à partir de son id.
 ### `src/data/islands.ts` — Décode le masque RLE en tableau de booléens (longueur w*h).
 - `Island` (interface, L3) [2]
 - `islands` (const, L12) [36]
@@ -184,7 +186,7 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `TECHNOLOGIES` (const, L25) [2]
 - `normaliserRecherche` (function, L30) [3] : Frontière : les GUID connus, sans doublon, dans l'ordre de l'arbre.
 - `Acquis` (interface, L35) [0]
-- `acquisDe` (function, L47) [4]
+- `acquisDe` (function, L47) [5]
 - `catalogueDePartie` (function, L76) [7] : Le catalogue tel que la recherche le laisse : portées, eau fournie, eau consommée.
 - `EAU_PAR_SOURCE` (const, L93) [3] : `WaterVolumeSupply` d'une source d'aqueduc.
 - `EAU_PAR_CITERNE` (const, L95) [3] : Ce qu'une citerne prélève pour elle-même (sauvegardes : 10 par citerne).
@@ -273,7 +275,7 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `routesAuContact` (function, L227) [4] : Les routes au contact de la case de bâtiment `id` : ses points de départ.
 - `noeudsLies` (function, L241) [2] : ARÊTES DU GRAPHE : tous les nœuds (route ou non) liés au nœud `id` s'ils portaient une route.
 - `noeudsLiesDuReseau` (function, L261) [1] : `noeudsLies`, sans les losanges candidats quand le réseau n'en porte aucun : pour les tracés droits qui explorent le te…
-- `voisins` (function, L271) [11] : Les routes voisines de la route `id` dans le graphe.
+- `voisins` (function, L271) [12] : Les routes voisines de la route `id` dans le graphe.
 - `losangeSur` (function, L303) [3] : Le premier losange de route qui recouvre la case droite `c`, ou −1.
 - `casesAuContact` (function, L317) [5] : Les cases droites au contact du nœud `id` : celles qu'une route atteinte sert, puisqu'un bâtiment droit qui en occupe u…
 - `casesSousLosange` (function, L327) [2] : Les 4 cases droites dont le losange (X, Y) couvre la moitié.
@@ -311,8 +313,8 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `chaineDe` (function, L16) [2] : La chaîne qui alimente `ateliers` bâtiments du bien voulu, au plus juste : deux boulangeries demandent deux fermes, pas…
 - `charbonDe` (function, L37) [1] : Charbon brûlé et charbon produit par ces bâtiments, par minute.
 ### `src/formes/champs.ts` — PARTAGE DU TERRAIN LIBRE ENTRE LES FERMES : à chacune un champ d'un seul tenant, au compte exact.
-- `Ferme` (interface, L11) [6]
-- `faireChamps` (function, L14) [1] : Rend les cases de chaque ferme (et les marque FIELD), ou `null` si l'une n'est pas servie.
+- `Ferme` (interface, L11) [7]
+- `faireChamps` (function, L17) [2] : Rend les cases de chaque ferme (et les marque FIELD), ou `null` si l'une n'est pas servie.
 ### `src/formes/formes.ts` — FORMES : les agencements les plus compacts d'un petit groupe de bâtiments, sans île.
 - `LigneForme` (interface, L21) [4]
 - `Enclos` (interface, L24) [2] : Enclos d'un élevage : un bâtiment à part entière, sans route.
@@ -388,12 +390,12 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `taxeFonciere` (function, L260) [1] : Taxe foncière d'une île, par minute, au cran Faible.
 - `valeurPour` (function, L280) [0] : Valeur d'une île pour un objectif, plus grand = meilleur.
 - `meilleurDieu` (function, L297) [2] : LE DIEU D'UNE ÎLE PRINCIPALE : le meilleur de ses plans, un par dieu, selon l'objectif de la partie, escompté du risque…
-- `reaffecterMines` (function, L393) [1] : LES MINES DES ÎLES PRINCIPALES SUIVENT CE QUI MANQUE AU MONDE
-- `ConseilPrincipale` (interface, L437) [1]
-- `conseillerPrincipales` (function, L460) [2] : CONSEILLER L'ÎLE PRINCIPALE (exigence E5)
-- `calculerMonde` (function, L480) [3]
-- `nomIle` (const, L819) [0] : Nom lisible d'une île de la configuration.
-- `nomPalier` (const, L820) [0]
+- `reaffecterMines` (function, L394) [1] : LES MINES DES ÎLES PRINCIPALES SUIVENT CE QUI MANQUE AU MONDE
+- `ConseilPrincipale` (interface, L438) [1]
+- `conseillerPrincipales` (function, L461) [2] : CONSEILLER L'ÎLE PRINCIPALE (exigence E5)
+- `calculerMonde` (function, L481) [3]
+- `nomIle` (const, L820) [0] : Nom lisible d'une île de la configuration.
+- `nomPalier` (const, L821) [0]
 ### `src/monde/configuration.ts` — CONFIGURATION D'UN MONDE
 - `Propriete` (type, L25) [2] : À qui est l'île.
 - `PROPRIETES` (const, L26) [0]
@@ -543,10 +545,10 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `groupByRule` (function, L328) [1] : Regroupe des violations par règle, pour l'inventaire.
 ### `src/optimizer/islandPlan.ts` — Choix des services à poser : - "auto" (défaut) : RECHERCHE DE RECETTE — on énumère les sous-ensembles minimaux qui franchissent les seuils du palier,…
 - `IslandPlanRequest` (interface, L37) [8]
-- `ImportGood` (interface, L200) [0]
-- `IslandPlanResult` (interface, L206) [8]
-- `planIsland` (function, L306) [3] : Point d'entrée UNIQUE du plan d'île.
-- `planIslandImport` (function, L563) [19]
+- `ImportGood` (interface, L202) [0]
+- `IslandPlanResult` (interface, L208) [8]
+- `planIsland` (function, L308) [3] : Point d'entrée UNIQUE du plan d'île.
+- `planIslandImport` (function, L580) [19]
 ### `src/optimizer/islandPlanWorker.ts`
 - `IslandPlanMsg` (type, L6) [1]
 ### `src/optimizer/kontor.ts` — COMPTOIR (kontor) — racine du réseau de routes et point d'entrée des marchandises.
@@ -567,7 +569,7 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `netOf` (function, L413) [1] : BILAN DES BIENS d'un ensemble d'ateliers : positif = produit ici, négatif = à acheminer en plus pour l'alimenter.
 ### `src/optimizer/maillageTriangles.ts` — LE MAILLAGE COMMUN : 4 TRIANGLES PAR CASE
 - `HAUT` (const, L17) [2]
-- `triangle` (const, L20) [1] : Indice du triangle `t` de la case droite (x, y).
+- `triangle` (const, L20) [2] : Indice du triangle `t` de la case droite (x, y).
 - `trianglesDuCoin` (function, L23) [3] : Les 8 triangles d'une case diagonale centrée sur le coin (X, Y) de la grille droite.
 - `trianglesDeCase` (const, L37) [1] : Les 4 triangles d'une case droite.
 - `Occupation` (interface, L41) [0] : Ce qui occupe un triangle : -1 libre, sinon l'indice de l'objet (bâtiment ou route).
@@ -712,12 +714,12 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `pickWarehouse` (function, L48) [1] : Entrepôt canonique de la région : plus petit GUID, templates des deux mondes (`model/entrepot.ts`).
 - `planFromBasket` (function, L77) [3] : Pose une commande libre de bâtiments : le plus petit plan ENTIÈREMENT servi, avec une sortie de route sur le bord deman…
 ### `src/prodlayout/occupancy.ts` — Grille d'occupation du blueprint.
-- `FREE` (const, L7) [10]
+- `FREE` (const, L7) [11]
 - `BUILDING` (const, L8) [6]
 - `ROAD` (const, L9) [7]
 - `FIELD` (const, L10) [4]
 - `RESERVED` (const, L12) [2] : Aire libre réservée autour d'un bâtiment à `freeArea` : traversable, jamais bâtie.
-- `BLOCKED` (const, L21) [5] : Case hors de la FORME demandée : ni bâtie, ni traversée, ni comptée.
+- `BLOCKED` (const, L21) [6] : Case hors de la FORME demandée : ni bâtie, ni traversée, ni comptée.
 - `Occ` (interface, L23) [6]
 - `makeOcc` (const, L29) [7]
 - `inBox` (const, L35) [0]

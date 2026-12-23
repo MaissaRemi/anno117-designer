@@ -145,6 +145,8 @@ export interface IslandPlanRequest {
    * dans un autre palier d'effets que celle estimée au départ.
    */
   devotionSelonFoi?: boolean;
+  /** Interne : ne pas comparer au plan « habitants » (cf. `planSelonLObjectif`). */
+  objectifSeul?: boolean;
   /**
    * Planifier aussi l'île dans le repère diagonal et proposer ce plan parmi les plans au
    * choix (expérimental, cf. `avecTrameDiagonale`). Double à peu près le temps de calcul.
@@ -560,6 +562,21 @@ function memesEffets(a: number, b: number): boolean {
   return cle(a) === cle(b);
 }
 
+/**
+ * La recherche avance pas à pas : visant l'argent ou les maisons, elle peut finir sous le plan qui visait
+ * les habitants (2026-12-23, medium_01 pavée : 54 308 d'argent contre 58 858). On juge donc les deux.
+ */
+function planSelonLObjectif(
+  req: IslandPlanRequest, regle: RegleDeBilan, onProgress?: (step: number, total: number) => void,
+): IslandPlanResult {
+  const [vise, peuple] = [req.objectif, "habitants" as const].map((objectif, i) => planIslandImport(
+    { ...req, objectif, objectifSeul: true }, onProgress && ((n, total) => onProgress(n + i * total, 2 * total)),
+  ));
+  const note = (p: IslandPlanResult) => regle.classer(p.residents, p.attrsTotal, p.houses, p.fullyCovered, p.money.net);
+  if (vise.feasible !== peuple.feasible) return vise.feasible ? vise : peuple;
+  return note(peuple) > note(vise) ? peuple : vise;
+}
+
 export function planIslandImport(
   req: IslandPlanRequest,
   onProgress?: (step: number, total: number) => void,
@@ -576,6 +593,7 @@ export function planIslandImport(
     const balaye = balayerPaliers(req, regle, onProgress);
     if (balaye) return balaye;
   }
+  if (!req.objectifSeul && req.objectif && req.objectif !== "habitants") return planSelonLObjectif(req, regle, onProgress);
   const chain = residentialChainExtended(req.tierGuid);
   const residenceIds = new Set(chain.map((t) => t.residenceId).filter((r): r is string => !!r));
 
@@ -1065,10 +1083,14 @@ export function planIslandImport(
     let q = qualite(pick);
     const palier = (e: Evaluated) => e.tierCounts[req.tierGuid] ?? 0;
     let retenu = decalage;
-    // L'ORDRE COMPTE : chaque calage doit battre le plan retenu jusque-là, sans recul.
+    // L'ORDRE COMPTE : chaque calage doit battre le plan retenu jusque-là, sans recul. Seul écart
+    // admis : trois points de pâtés contre 5 % de maisons au palier (2026-12-23, medium_01 en terre
+    // refusait 443 maisons au lieu de 355, mieux espacées, pour 47 % de pâtés contre 46).
     const CALAGES = [
       { x: 3, y: 1, a: true, c: false }, { x: 3, y: 1, a: false, c: false },
       { x: 0, y: 0, a: false, c: true }, { x: 3, y: 1, a: false, c: true },
+      // ajoutés le 2026-12-23 : celtic_large_07 1 028 → 1 053 au palier, celtic_medium_02 399 → 414
+      { x: 1, y: 2, a: true, c: false }, { x: 5, y: 3, a: true, c: false }, { x: 2, y: 4, a: true, c: false },
     ];
     total += CALAGES.length;
     for (const d of CALAGES) {
@@ -1077,7 +1099,7 @@ export function planIslandImport(
       const ev = runLattice(bestTrial, coverageFloor);
       const qe = qualite(ev);
       const ok = better(ev, pick) && palier(ev) >= palier(pick)
-        && qe.enPate <= q.enPate && qe.espacement >= q.espacement;
+        && qe.enPate <= q.enPate + (palier(ev) >= 1.05 * palier(pick) ? 3 : 0) && qe.espacement >= q.espacement;
       if (!ok) continue;
       cands.push(ev);
       if (bestTrial) recetteDe.set(ev, bestTrial);

@@ -311,6 +311,11 @@ l'objectif », coût et consommation par étape, modules des navires, noms des v
 dans Planifier. `VERSION_CALCUL` = 15. **Cinq mesures passent sous leur seuil** (quatre tests en échec) parce que les
 anciens plans de chanvre étaient irréalisables : seuils à abaisser avec l'accord de Rémi. Mesures : `.claude/decisions.md`.
 
+**Place perdue** (23/12) : cartes vérifiées sur 17 sauvegardes (justes, sauf les cases de côte coupées en deux, désormais
+non constructibles) ; maisons en blocs de deux rangées sans cour, en concurrence avec le carré ; champs le long des côtes et
+bâtiments qui prennent leur place aux champs ; un plan visant l'argent ne rend plus moins que celui des habitants.
+`VERSION_CALCUL` = 16. Des seuils attendent l'accord de Rémi. Mesures : `.claude/decisions.md`.
+
 ## Ce qui reste à faire, par intérêt (12/11/2026)
 
 Feuille de route détaillée : `.claude/ROADMAP.md`.

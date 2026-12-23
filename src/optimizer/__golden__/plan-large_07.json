@@ -1,18 +1,18 @@
 {
   "recommande": {
     "palier": "1498",
-    "maisons": 1681,
-    "habitants": 71697,
-    "maisonsAuPalier": 1573,
+    "maisons": 1632,
+    "habitants": 68709,
+    "maisonsAuPalier": 1492,
     "paliers": {
-      "1496": 50,
-      "1497": 20,
-      "1498": 1573,
-      "1499": 38
+      "1496": 65,
+      "1497": 31,
+      "1498": 1492,
+      "1499": 44
     },
-    "batiments": 1862,
-    "routes": 7060,
-    "conduites": 601,
+    "batiments": 1811,
+    "routes": 6764,
+    "conduites": 382,
     "champs": 0,
     "eau": {
       "sources": 6,
@@ -20,43 +20,43 @@
     },
     "repere": "droit",
     "analyse": {
-      "reseauEnracine": 7038,
-      "batimentsCoupes": 2,
-      "casesCouvertes": 284373,
-      "hachageCouvertures": "fbe78506834b92e9"
+      "reseauEnracine": 6764,
+      "batimentsCoupes": 0,
+      "casesCouvertes": 267095,
+      "hachageCouvertures": "6782adabd36a12b3"
     },
-    "violations": 2,
-    "hachage": "c5a293b7bbb2e88a"
+    "violations": 1,
+    "hachage": "6291ba27c7984730"
   },
   "alternatives": [
     {
       "palier": "1498",
-      "maisons": 1571,
-      "habitants": 56628,
-      "maisonsAuPalier": 1443,
+      "maisons": 1493,
+      "habitants": 51389,
+      "maisonsAuPalier": 1274,
       "paliers": {
-        "1496": 82,
-        "1497": 7,
-        "1498": 1443,
-        "1499": 39
+        "1496": 72,
+        "1497": 110,
+        "1498": 1274,
+        "1499": 37
       },
-      "batiments": 1755,
-      "routes": 7791,
-      "conduites": 803,
+      "batiments": 1679,
+      "routes": 7572,
+      "conduites": 581,
       "champs": 0,
       "eau": {
-        "sources": 5,
-        "utilisee": 255
+        "sources": 6,
+        "utilisee": 280
       },
       "repere": "droit",
       "analyse": {
-        "reseauEnracine": 7791,
+        "reseauEnracine": 7572,
         "batimentsCoupes": 0,
-        "casesCouvertes": 297880,
-        "hachageCouvertures": "45668b41d1396f66"
+        "casesCouvertes": 293358,
+        "hachageCouvertures": "61672622e9b934da"
       },
       "violations": 0,
-      "hachage": "9d4fba414d7ff5ca"
+      "hachage": "8edc9d633f8ba9d1"
     }
   ]
 }

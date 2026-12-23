@@ -587,6 +587,11 @@ Détail, mesures et code : `docs/REPRISE.md`. Verdicts comme plus haut.
   sans terre sous eux touchent tous une route. Recherche acquise :
   `MetaTechHandler/TechCompleted` de chaque participant.
 
+### Cases coupées de la côte
+- **[SAUVEGARDES, 23/12/2026]** Une case de terre dont deux côtés VOISINS donnent sur la mer non constructible, la roche ou
+  une rivière est coupée en demi-triangle par le jeu (4 364 cas sur 4 471 observables). Sur 50 393 bâtiments droits, 37 en
+  touchent une, tous des sources, des comptoirs ou des moulins de rivière. Un champ en prend la moitié, comptée pour une demi-case.
+
 ### Emplacements de terrain
 - **[FICHIERS]** « Slot Roman/Celtic Mountain » (2882, 5281), « Slot Roman River » (2969),
   « Slot Celtic Marsh » (5282) sont des objets de carte ALÉATOIRES (`RandomMapObject`,

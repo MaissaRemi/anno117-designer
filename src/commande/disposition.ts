@@ -26,6 +26,8 @@ export interface DispositionOpts {
   /** Faire entrer dans la ville les îlots entamés par la côte ou le relief (cf. `ilots.ts`).
    *  Défaut : essayé en repli seulement. */
   ilotsPartiels?: boolean;
+  /** Production : les fermes après tous les ateliers. Défaut : essayé si les lots mêlés ne tiennent pas. */
+  fermesApres?: boolean;
 }
 
 export interface LignePosee {

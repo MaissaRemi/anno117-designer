@@ -117,7 +117,7 @@ export interface OptionsCalcul {
  * ce qu'il pose : sans elle un monde déjà calculé reprenait ses anciens plans, et une correction
  * du moteur semblait ne pas avoir pris.
  */
-export const VERSION_CALCUL = 15;
+export const VERSION_CALCUL = 16;
 /** Tours de rattrapage après la première pose. Chacun repose les îles qui reçoivent du travail. */
 const TOURS_RATTRAPAGE = 3;
 
@@ -271,8 +271,8 @@ function empreintePrincipale(c: ConfigurationMonde, ile: IleDuMonde, catalog: Bu
 }
 
 /** Planifie une île en île principale, avec les services que le joueur a choisis pour elle. */
-async function planifierPrincipale(c: ConfigurationMonde, ile: IleDuMonde, grid: GridShape, o: OptionsCalcul): Promise<IleCalculee> {
-  const complete = await principaleComplete(c, ile, grid, o);
+async function planifierPrincipale(c: ConfigurationMonde, ile: IleDuMonde, grid: GridShape, o: OptionsCalcul, objectifSeul = false): Promise<IleCalculee> {
+  const complete = await principaleComplete(c, ile, grid, o, objectifSeul);
   return ile.services === "necessaire" ? principaleAuNecessaire(c, ile, grid, complete, o) : complete;
 }
 
@@ -352,9 +352,10 @@ function risquesDuBilan(bilan: Record<string, number>, maisons: number): string[
 }
 
 /** L'île principale par le moteur de « Remplir l'île », avec tous les services ou la meilleure recette. */
-async function principaleComplete(c: ConfigurationMonde, ile: IleDuMonde, grid: GridShape, o: OptionsCalcul): Promise<IleCalculee> {
+async function principaleComplete(c: ConfigurationMonde, ile: IleDuMonde, grid: GridShape, o: OptionsCalcul, objectifSeul: boolean): Promise<IleCalculee> {
   const f = ile.fertilites;
   const r = await o.executeurs.principale({
+    ...(objectifSeul ? { objectifSeul } : {}), // sans dieu imposé, huit plans sont déjà comparés
     catalog: o.catalog, grid, tierGuid: ile.palier ?? palierParDefaut(provinceDe(ile)),
     coverageFloor: 0.8, needMode: ile.services === "recette" ? "auto" : "all", objectif: c.reglages.objectif, roadType: c.reglages.routes,
     // une mine ne se pose que sur un gisement déclaré : sans fertilité cochée, aucune
@@ -509,7 +510,7 @@ export async function calculerMonde(c: ConfigurationMonde, o: OptionsCalcul): Pr
   recalculees = principales.length - reutilisees;
   let faites = 0;
   const plansParDieu = await parallele(essais.map(({ ile, dieu }) => async () => {
-    const r = await planifierPrincipale(c, { ...ile, dieu }, grilles.get(ile.cle)!, o);
+    const r = await planifierPrincipale(c, { ...ile, dieu }, grilles.get(ile.cle)!, o, !ile.dieu);
     progres(`Îles principales : plan ${++faites}/${essais.length}`);
     return r;
   }), n);

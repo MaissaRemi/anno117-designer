@@ -1,62 +1,32 @@
 {
   "recommande": {
     "palier": "1498",
-    "maisons": 776,
-    "habitants": 27513,
-    "maisonsAuPalier": 684,
+    "maisons": 746,
+    "habitants": 26216,
+    "maisonsAuPalier": 644,
     "paliers": {
-      "1496": 15,
-      "1497": 69,
-      "1498": 684,
+      "1496": 26,
+      "1497": 68,
+      "1498": 644,
       "1499": 8
     },
-    "batiments": 860,
-    "routes": 3634,
-    "conduites": 144,
+    "batiments": 830,
+    "routes": 3563,
+    "conduites": 199,
     "champs": 0,
     "eau": {
       "sources": 2,
-      "utilisee": 70
+      "utilisee": 80
     },
     "repere": "droit",
     "analyse": {
-      "reseauEnracine": 3634,
+      "reseauEnracine": 3563,
       "batimentsCoupes": 0,
-      "casesCouvertes": 124496,
-      "hachageCouvertures": "975889ad0f571f51"
+      "casesCouvertes": 124460,
+      "hachageCouvertures": "d3e612f0b119c60f"
     },
     "violations": 0,
-    "hachage": "8a2284da36c11e85"
+    "hachage": "f4e48c4b3fdb97d6"
   },
-  "alternatives": [
-    {
-      "palier": "1498",
-      "maisons": 727,
-      "habitants": 25959,
-      "maisonsAuPalier": 644,
-      "paliers": {
-        "1496": 12,
-        "1497": 63,
-        "1498": 644,
-        "1499": 8
-      },
-      "batiments": 816,
-      "routes": 3644,
-      "conduites": 304,
-      "champs": 0,
-      "eau": {
-        "sources": 3,
-        "utilisee": 100
-      },
-      "repere": "droit",
-      "analyse": {
-        "reseauEnracine": 3644,
-        "batimentsCoupes": 0,
-        "casesCouvertes": 133344,
-        "hachageCouvertures": "13d5833efe7a36e3"
-      },
-      "violations": 0,
-      "hachage": "a1360d26a34ee2e5"
-    }
-  ]
+  "alternatives": []
 }

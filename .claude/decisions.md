@@ -507,3 +507,28 @@ continental_01 du DLC), que le plan signale. Rien changé.
 terre d'abord, pavées quand la ville emploie le matériau. **Navires** : chaque module occupe une cale.
 **Import** : nom des villes habitées ; un bouton reprend les réglages d'un monde dans l'onglet Planifier.
 `VERSION_CALCUL` = 15.
+
+## Cartes vérifiées, place perdue, formats de pose (23/12/2026)
+
+Demande de Rémi : perdre moins de place (cœur des carrés, bords d'île), après avoir vérifié l'import des cartes.
+
+**Cartes.** Comparées à 17 sauvegardes : les 199 631 cases de champ réelles tombent toutes sur notre terre, et 99,5 %
+des cases de bâtiments (le reste : comptoirs et sources d'aqueduc). Un seul défaut : le jeu coupe en deux triangles la
+case de terre dont deux côtés voisins donnent sur la mer, la roche ou une rivière ; aucun bâtiment ordinaire n'y tient
+(`casesCoupees`, `data/islandGrid.ts`). Ces cases, ~350 par île, ne sont plus constructibles. Coût assumé : un champ réel en
+occupe la moitié, nous aucune. Les anciens plans bâtissaient dessus : une partie des reculs plus bas vient de là.
+
+**Blocs de maisons** (`BLOCS`, `commande/carres.ts`). Le carré 9 × 9 laisse une cour : 72 % du sol en maisons. Deux
+rangées dos à dos, 6 × 12 à 6 × 18 : 79 à 81 %. Les sept formats sont en concurrence, un par essai ; la note compte
+davantage les pâtés (E2) et l'espacement des copies (E1). Île remplie, mêmes cartes, carrés seuls → tous formats :
+small_06 343 → 375 maisons, medium_01 821 → 869, celtic_medium_01 585 → 640.
+
+**Île de production** (`commande/production.ts`). Le bord des îles restait vide à 41 %, l'intérieur à 6 % (medium_01).
+Les champs poussent vers la côte ; un bâtiment sans place prend des cases à un champ, qui se resserre ailleurs
+(`poserEnCedant`). Deux ordres de pose, lots mêlés ou fermes après les ateliers, et le meilleur reste. Vide de medium_01 : 17 → 9 %.
+Écartés : fermes avant ateliers, paquets de une à trois fermes. Le calcul d'une grande île prend 20 à 30 s.
+
+**« Remplir l'île »** : trois calages de plus, et trois points de pâtés admis contre 5 % de maisons au palier.
+Un plan visant l'argent ou les maisons est comparé à celui qui vise les habitants : medium_01 pavée, 54 308 → 58 858
+d'argent (deux fois plus long, sauf dans le monde sans dieu imposé, où huit plans sont déjà comparés).
+`VERSION_CALCUL` = 16.

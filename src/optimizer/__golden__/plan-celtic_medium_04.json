@@ -1,79 +1,54 @@
 {
   "recommande": {
     "palier": "1504",
-    "maisons": 640,
-    "habitants": 11702,
-    "maisonsAuPalier": 601,
+    "maisons": 636,
+    "habitants": 11719,
+    "maisonsAuPalier": 606,
     "paliers": {
-      "1500": 31,
-      "1503": 8,
-      "1504": 601
+      "1500": 25,
+      "1503": 5,
+      "1504": 606
     },
-    "batiments": 694,
-    "routes": 2395,
+    "batiments": 686,
+    "routes": 2469,
     "conduites": 0,
     "champs": 0,
     "eau": null,
     "repere": "droit",
     "analyse": {
-      "reseauEnracine": 2395,
+      "reseauEnracine": 2469,
       "batimentsCoupes": 0,
-      "casesCouvertes": 67498,
-      "hachageCouvertures": "bbef651f5d483ca8"
+      "casesCouvertes": 65024,
+      "hachageCouvertures": "b7d0dc65205833c7"
     },
     "violations": 0,
-    "hachage": "6d1f350325f4f01c"
+    "hachage": "1e9de283cff2e7bf"
   },
   "alternatives": [
     {
       "palier": "1504",
-      "maisons": 643,
-      "habitants": 11955,
-      "maisonsAuPalier": 618,
-      "paliers": {
-        "1500": 17,
-        "1503": 8,
-        "1504": 618
-      },
-      "batiments": 696,
-      "routes": 2539,
-      "conduites": 0,
-      "champs": 0,
-      "eau": null,
-      "repere": "droit",
-      "analyse": {
-        "reseauEnracine": 2539,
-        "batimentsCoupes": 0,
-        "casesCouvertes": 65794,
-        "hachageCouvertures": "5d1999bacf0025d5"
-      },
-      "violations": 0,
-      "hachage": "246df0ff9de1f23d"
-    },
-    {
-      "palier": "1504",
-      "maisons": 625,
-      "habitants": 9480,
-      "maisonsAuPalier": 580,
+      "maisons": 608,
+      "habitants": 9211,
+      "maisonsAuPalier": 564,
       "paliers": {
         "1500": 35,
-        "1503": 10,
-        "1504": 580
+        "1503": 9,
+        "1504": 564
       },
-      "batiments": 678,
-      "routes": 2558,
+      "batiments": 661,
+      "routes": 2521,
       "conduites": 0,
       "champs": 0,
       "eau": null,
       "repere": "droit",
       "analyse": {
-        "reseauEnracine": 2558,
+        "reseauEnracine": 2521,
         "batimentsCoupes": 0,
-        "casesCouvertes": 72057,
-        "hachageCouvertures": "e9e6d898f99dab91"
+        "casesCouvertes": 71311,
+        "hachageCouvertures": "e9e2f94394e13381"
       },
       "violations": 0,
-      "hachage": "b80d66d9ca0accfb"
+      "hachage": "c602f92b534742ca"
     }
   ]
 }

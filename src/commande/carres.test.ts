@@ -100,6 +100,13 @@ describe("remplir un carré", () => {
     expect(r.maisons).toHaveLength(8);
     expect(r.voie.length).toBeGreaterThan(0);
   });
+  it("deux rangées dos à dos : dix maisons en 6 × 15, aucune cour, debout ou couché", () => {
+    for (const [w, h] of [[6, 15], [15, 6]]) {
+      const autour = new Uint8Array((w + 2) * (h + 2)).map((_, k) => (k % (w + 2) === 0 || k % (w + 2) === w + 1 || k < w + 2 || k >= (w + 2) * (h + 1) ? 1 : 0));
+      const { maisons } = remplirCarre(new Uint8Array(w * h).fill(1), autour, { w, h });
+      expect(new Set(maisons.flatMap(([x, y]) => Array.from({ length: 9 }, (_, k) => (y + Math.floor(k / 3)) * w + x + (k % 3)))).size).toBe(90);
+    }
+  });
   it("sans rue, aucune maison", () => {
     expect(remplirCarre(new Uint8Array(81).fill(1), new Uint8Array(121)).maisons).toHaveLength(0);
   });
@@ -111,10 +118,10 @@ describe("remplir un carré", () => {
  * la citerne que réclame le Forum, à sec avant (`.claude/decisions.md`). Entre parenthèses, ce que pose `ilots.ts` pour la même commande.
  */
 const ILES = [
-  { ile: "roman_island_medium_01", region: "Roman", palier: PATRICIENS, maisons: 450, services: 38, enPate: 0, espacement: 0.4 }, // (46 ; 7 %)
-  { ile: "roman_island_small_06", region: "Roman", palier: PATRICIENS, maisons: 200, services: 19, enPate: 0, espacement: 0.58 }, // (35 pour 165 maisons ; 60 %)
-  { ile: "celtic_island_large_07", region: "Celtic", palier: NOBLES, maisons: 700, services: 44, enPate: 0, espacement: 0.62 }, // (71 ; 25 %)
-  { ile: "roman_island_extralarge_02", region: "Roman", palier: PATRICIENS, maisons: 665, services: 46, enPate: 0, espacement: 0.67 }, // (100 ; 58 %)
+  { ile: "roman_island_medium_01", region: "Roman", palier: PATRICIENS, maisons: 450, services: 36, enPate: 0, espacement: 0.5 }, // (46 ; 7 %)
+  { ile: "roman_island_small_06", region: "Roman", palier: PATRICIENS, maisons: 200, services: 18, enPate: 0, espacement: 0.88 }, // (35 pour 165 maisons ; 60 %)
+  { ile: "celtic_island_large_07", region: "Celtic", palier: NOBLES, maisons: 700, services: 42, enPate: 0, espacement: 0.68 }, // (71 ; 25 %)
+  { ile: "roman_island_extralarge_02", region: "Roman", palier: PATRICIENS, maisons: 665, services: 44, enPate: 0, espacement: 0.67 }, // (100 ; 58 %)
 ];
 
 describe("ville en carrés", () => {

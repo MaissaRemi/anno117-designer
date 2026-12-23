@@ -13,15 +13,15 @@ import type { DispositionOpts, PlanQuartiers } from "./disposition";
 import { compterVille, evaluateurDeMaison, type Option } from "./comptes";
 import { couvrirAuMoindreCout, maisonsVues, type Candidat } from "./couvrir";
 import { routeVersReseau } from "./ilots";
-import { COTE, remplirCarre, type Remplissage } from "./remplissage";
+import { CARRE, remplirCarre, type Bloc, type Remplissage } from "./remplissage";
 
 /**
  * ═══ LA VILLE EN CARRÉS : LES SERVICES D'ABORD ════════════════════════════════════════
  *
  * Second moteur de « Ma commande » (22/12/2026). `ilots.ts` trace une trame pour les maisons puis
  * y fait entrer les services ; ici c'est l'inverse :
- *  1. une trame de carrés de 9 × 9 (huit maisons autour d'une cour), sur la partie de l'île qui
- *     suffit à la commande, d'un seul tenant ;
+ *  1. une trame de blocs — carrés de 9 × 9 (huit maisons autour d'une cour) ou deux rangées dos à
+ *     dos (`BLOCS`) —, sur la partie de l'île qui suffit à la commande, d'un seul tenant ;
  *  2. chaque type de service, du plus grand au plus petit, au moins de copies possible
  *     (`couvrir.ts`) sur la couverture réelle le long des rues ;
  *  3. l'eau et la route de ses sources, AVANT les maisons ;
@@ -60,13 +60,19 @@ interface Terrain {
   comptoir: PlacedBuilding & Rect;
 }
 
-const PAS = COTE + 1;
+/**
+ * Formats de bloc mis en concurrence, un par essai. Deux rangées dos à dos (6 × 12 à 6 × 18) n'ont pas
+ * de cour : 79 à 81 % du sol en maisons, contre 72 % pour le carré, qui garde l'avantage quand un petit
+ * service occupe sa cour. Île remplie, maisons, carrés seuls → tous formats : small_06 343 → 375,
+ * medium_01 821 → 869, celtic_medium_01 585 → 640 (23/12/2026).
+ */
+const BLOCS: Bloc[] = [CARRE, { w: 6, h: 15 }, { w: 15, h: 6 }, { w: 6, h: 18 }, { w: 18, h: 6 }, { w: 6, h: 12 }, { w: 12, h: 6 }];
 /** Prix d'une copie de service de plus, en maisons laissées découvertes. */
 const PRIX_COPIE = 6;
 /** Ce que vaut, pour un bâtiment voulu, une maison servie de plus contre une place de maison perdue. */
 const PLACE_CONTRE_SERVIE = 3;
 /** Plans calculés par commande : davantage sur les petites villes, plus rapides et plus variables. */
-const nombreDEssais = (maisons: number) => Math.max(12, Math.min(60, Math.round(2_400_000 / Math.max(1, maisons * maisons))));
+const nombreDEssais = (maisons: number) => Math.max(4 * BLOCS.length, Math.min(60, Math.round(2_400_000 / Math.max(1, maisons * maisons))));
 /** Quartier d'ouvriers d'une île de production : un monde en pose une dizaine par calcul. */
 const ESSAIS_OUVRIERS = 16;
 
@@ -81,11 +87,13 @@ function generateur(graine: number): () => number {
   };
 }
 
-const grand = (s: Service) => Math.max(s.w, s.h) > COTE;
 /** Cases vides entre deux emprises. */
 const ecart = (a: Rect, b: Rect) => Math.max(a.x - b.x - b.w, b.x - a.x - a.w, a.y - b.y - b.h, b.y - a.y - a.h, 0);
 
-function batirVille(terrain: Terrain, services: Service[], cible: number, graine: number): Ville | null {
+function batirVille(terrain: Terrain, services: Service[], cible: number, graine: number, bloc: Bloc): Ville | null {
+  const L = bloc.w, C = bloc.h, PX = L + 1, PY = C + 1;
+  /** Trop grand pour un bloc : il en couvre plusieurs, et leurs rues. */
+  const grand = (s: Service) => Math.max(s.w, s.h) > Math.max(L, C) || Math.min(s.w, s.h) > Math.min(L, C);
   const { grid, base, lookup, comptoir } = terrain;
   const W = grid.w, H = grid.h, N = W * H;
   const hasard = generateur(graine);
@@ -108,9 +116,9 @@ function batirVille(terrain: Terrain, services: Service[], cible: number, graine
   const bordComptoir = new Set(bord(comptoir));
 
   // ─── TRAME ──────────────────────────────────────────────────────────────────────────
-  const ox = 2 + Math.floor(hasard() * PAS), oy = 2 + Math.floor(hasard() * PAS);
-  const nI = Math.floor((W - ox - PAS - 2) / PAS), nJ = Math.floor((H - oy - PAS - 2) / PAS);
-  const coin = (m: number) => ({ x: ox + (m % nI) * PAS, y: oy + Math.floor(m / nI) * PAS });
+  const ox = 2 + Math.floor(hasard() * PX), oy = 2 + Math.floor(hasard() * PY);
+  const nI = Math.floor((W - ox - PX - 2) / PX), nJ = Math.floor((H - oy - PY - 2) / PY);
+  const coin = (m: number) => ({ x: ox + (m % nI) * PX, y: oy + Math.floor(m / nI) * PY });
 
   /** Les rues autour des carrés, reliées entre elles et au comptoir ; null si c'est impossible. */
   const tracerRues = (carres: Iterable<number>, bloque: Uint8Array): Uint8Array | null => {
@@ -118,10 +126,8 @@ function batirVille(terrain: Terrain, services: Service[], cible: number, graine
     const met = (c: number) => { if (routable[c] && !bloque[c]) rue[c] = 1; };
     for (const m of carres) {
       const { x, y } = coin(m);
-      for (let i = -1; i <= COTE; i++) {
-        met((y - 1) * W + x + i); met((y + COTE) * W + x + i);
-        met((y + i) * W + x - 1); met((y + i) * W + x + COTE);
-      }
+      for (let i = -1; i <= L; i++) { met((y - 1) * W + x + i); met((y + C) * W + x + i); }
+      for (let j = -1; j <= C; j++) { met((y + j) * W + x - 1); met((y + j) * W + x + L); }
     }
     for (;;) {
       const morceau = new Int32Array(N).fill(-1);
@@ -157,16 +163,16 @@ function batirVille(terrain: Terrain, services: Service[], cible: number, graine
   };
 
   const bloque = new Uint8Array(N); // services, conduites, sources
-  const libre = new Uint8Array(COTE * COTE), autour = new Uint8Array((COTE + 2) ** 2);
+  const libre = new Uint8Array(L * C), autour = new Uint8Array((L + 2) * (C + 2));
   const remplir = (m: number, rue: Uint8Array, sans?: Rect): Remplissage => {
     const { x, y } = coin(m);
-    for (let j = 0; j < COTE; j++) for (let i = 0; i < COTE; i++) {
+    for (let j = 0; j < C; j++) for (let i = 0; i < L; i++) {
       const c = (y + j) * W + x + i;
       const pris = sans && x + i >= sans.x && x + i < sans.x + sans.w && y + j >= sans.y && y + j < sans.y + sans.h;
-      libre[j * COTE + i] = terre[c] && !rue[c] && !bloque[c] && !pris ? 1 : 0;
+      libre[j * L + i] = terre[c] && !rue[c] && !bloque[c] && !pris ? 1 : 0;
     }
-    for (let j = 0; j < COTE + 2; j++) for (let i = 0; i < COTE + 2; i++) autour[j * (COTE + 2) + i] = rue[(y - 1 + j) * W + x - 1 + i];
-    return remplirCarre(libre, autour);
+    for (let j = 0; j < C + 2; j++) for (let i = 0; i < L + 2; i++) autour[j * (L + 2) + i] = rue[(y - 1 + j) * W + x - 1 + i];
+    return remplirCarre(libre, autour, bloc);
   };
 
   // ─── LA PARTIE DE L'ÎLE QUI SUFFIT ──────────────────────────────────────────────────
@@ -176,7 +182,7 @@ function batirVille(terrain: Terrain, services: Service[], cible: number, graine
     for (let m = 0; m < nI * nJ; m++) {
       const { x, y } = coin(m);
       let n = 0;
-      for (let j = 0; j < COTE; j++) for (let i = 0; i < COTE; i++) n += terre[(y + j) * W + x + i];
+      for (let j = 0; j < C; j++) for (let i = 0; i < L; i++) n += terre[(y + j) * W + x + i];
       if (n >= 24) utiles.push(m);
     }
     const rue = tracerRues(utiles, bloque);
@@ -190,19 +196,20 @@ function batirVille(terrain: Terrain, services: Service[], cible: number, graine
   let region = [...capacite.keys()];
   if ([...capacite.values()].reduce((a, b) => a + b, 0) > besoin * 1.08) {
     // le centre : beaucoup de terre autour, le comptoir pas trop loin
-    const rayon = Math.sqrt(besoin / 8) * 0.55;
+    const plein = Math.floor(L / 3) * Math.floor(C / 3) - (L > 6 && C > 6 ? 1 : 0); // la cour
+    const rayon = Math.sqrt((besoin / plein) * PX * PY) * 0.055; // en dizaines de cases
     let centre = region[0], note = -Infinity;
     for (let e = 0; e < 40; e++) {
       const m = region[Math.floor(hasard() * region.length)];
       const a = m % nI, b = Math.floor(m / nI), { x, y } = coin(m);
-      let s = hasard() * 40 - 6 * Math.max(0, (Math.abs(x - comptoir.x) + Math.abs(y - comptoir.y)) / PAS - rayon);
-      for (const [n, v] of capacite) if (Math.max(Math.abs((n % nI) - a), Math.abs(Math.floor(n / nI) - b)) <= rayon) s += v;
+      let s = hasard() * 40 - 6 * Math.max(0, (Math.abs(x - comptoir.x) + Math.abs(y - comptoir.y)) / 10 - rayon);
+      for (const [n, v] of capacite) if (Math.max(Math.abs((n % nI) - a) * PX, Math.abs(Math.floor(n / nI) - b) * PY) <= rayon * 10) s += v;
       if (s > note) { note = s; centre = m; }
     }
     // la ville pousse du centre vers les carrés les plus proches et les plus pleins
     const loin = (m: number) => {
-      const dx = Math.abs((m % nI) - (centre % nI)), dy = Math.abs(Math.floor(m / nI) - Math.floor(centre / nI));
-      return dx + dy + 0.6 * Math.max(dx, dy) + (8 - capacite.get(m)!) * 0.15;
+      const dx = (Math.abs((m % nI) - (centre % nI)) * PX) / 10, dy = (Math.abs(Math.floor(m / nI) - Math.floor(centre / nI)) * PY) / 10;
+      return dx + dy + 0.6 * Math.max(dx, dy) + (plein - capacite.get(m)!) * 0.15;
     };
     const pris = new Set<number>(), lisiere = new Set([centre]);
     for (let s = 0; s < besoin && lisiere.size;) {
@@ -251,7 +258,7 @@ function batirVille(terrain: Terrain, services: Service[], cible: number, graine
   const auxAbords = new Set(region.flatMap((m) => [m, m - 1, m + 1, m - 2, m - 3, m - nI, m + nI, m - 2 * nI, m - 3 * nI]).filter((m) => m >= 0 && m < nI * nJ));
   /** Un très grand bâtiment voulu (Hippodrome, 28 × 60) borde la région par son côté le plus lointain. */
   const abordsDe = (s: Service) => {
-    const k = Math.ceil((Math.max(s.w, s.h) + 1) / PAS);
+    const k = Math.ceil((Math.max(s.w, s.h) + 1) / Math.min(PX, PY));
     if (!s.copies || k <= 3) return auxAbords;
     const l = new Set(auxAbords);
     for (const m of region) for (let a = 0; a <= k; a++) for (let b = 0; b <= k; b++) {
@@ -287,8 +294,8 @@ function batirVille(terrain: Terrain, services: Service[], cible: number, graine
       if (grand(s)) {
         for (const [n, v] of logees) {
           const p = coin(n);
-          const a = Math.max(0, Math.min(p.x + COTE, r.x + r.w) - Math.max(p.x, r.x)) * Math.max(0, Math.min(p.y + COTE, r.y + r.h) - Math.max(p.y, r.y));
-          perte += v * Math.min(1, a / 60);
+          const a = Math.max(0, Math.min(p.x + L, r.x + r.w) - Math.max(p.x, r.x)) * Math.max(0, Math.min(p.y + C, r.y + r.h) - Math.max(p.y, r.y));
+          perte += v * Math.min(1, a / (0.75 * L * C));
         }
       } else perte += logees.get(m)! - remplir(m, rue, r).maisons.length;
       // pas de pâté (exigence E2) : un voisin se tolère, deux font un groupe
@@ -304,7 +311,7 @@ function batirVille(terrain: Terrain, services: Service[], cible: number, graine
     const cale = (place: number, cote: number) => new Set([0, place - cote, ...(cote <= 3 ? [3] : []), ...(cote <= 2 ? [4] : [])]);
     for (const m of grand(s) ? abordsDe(s) : dansRegion) for (const [w, h] of s.w === s.h ? [[s.w, s.h]] : [[s.w, s.h], [s.h, s.w]]) {
       const { x, y } = coin(m);
-      const pw = Math.ceil((w + 1) / PAS) * PAS - 1, ph = Math.ceil((h + 1) / PAS) * PAS - 1;
+      const pw = Math.ceil((w + 1) / PX) * PX - 1, ph = Math.ceil((h + 1) / PY) * PY - 1;
       for (const dx of cale(pw, w)) for (const dy of cale(ph, h)) proposer({ x: x + dx, y: y + dy, w, h }, m);
     }
     if (s.copies) {
@@ -527,13 +534,16 @@ export function disposerCarres(
   // d'abord loger la commande (exigence E3), puis le moins de copies (E1) et de pâtés (E2), puis
   // le moins de rues
   const enPate = (v: Ville) => v.services.filter((a) => v.services.filter((b) => b !== a && ecart(a, b) <= 1).length > 1).length;
+  /** Les deux copies les plus proches d'un même service, en part de l'écart que leur portée permet (E1). */
+  const espacement = (v: Ville) => Math.min(1, ...v.services.flatMap((a, i) => v.services.slice(i + 1).filter((b) => b.service === a.service && !a.service.copies)
+    .map((b) => (Math.abs(a.x + a.w / 2 - b.x - b.w / 2) + Math.abs(a.y + a.h / 2 - b.y - b.h / 2)) / (2 * a.service.portee))));
   const demandes = services.reduce((n, s) => n + (s.copies ?? 0), 0);
   /** Un bâtiment voulu absent est une commande non tenue ; servi par peu de maisons, il départage. */
   const manqueVoulu = (v: Ville) => (demandes - v.services.filter((p) => p.service.copies).length) * 200 - (5 * v.voulus.size) / Math.max(1, v.maisons.length);
-  const note = (v: Ville) => v.maisons.length * 10 - manqueVoulu(v) - v.services.length - enPate(v) / 2 - v.rues.length / 1000;
+  const note = (v: Ville) => v.maisons.length * 10 - manqueVoulu(v) - v.services.length - 3 * enPate(v) - v.rues.length / 1000 + 40 * Math.min(0.75, espacement(v));
   const essais = commande.objectif?.length ? Math.min(ESSAIS_OUVRIERS, nombreDEssais(cible)) : nombreDEssais(cible);
   for (let g = 0; g < essais; g++) {
-    const v = batirVille({ grid, base, heights: opts.heights, lookup, comptoir, routes: commande.routes }, services, cible, 7919 * g + 13);
+    const v = batirVille({ grid, base, heights: opts.heights, lookup, comptoir, routes: commande.routes }, services, cible, 7919 * g + 13, BLOCS[g % BLOCS.length]);
     if (v && (!ville || note(v) > note(ville))) ville = v;
   }
   if (!ville?.maisons.length) return null;

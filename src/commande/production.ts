@@ -6,6 +6,8 @@ import { uid } from "../model/factories";
 import { planFromBasket, pickWarehouse, type BasketPlan } from "../prodlayout";
 import { normalizeBasket, type BasketLine } from "../prodlayout/basket";
 import { placerEnclos } from "../prodlayout/fields";
+import { BLOCKED, FREE } from "../prodlayout/occupancy";
+import { faireChamps, type Ferme } from "../formes/champs";
 import { expandCopies, usefulArea } from "../prodlayout/pack";
 import { EXIT_SIDES, type ExitSide } from "../prodlayout/exit";
 import { direUnmet } from "../prodlayout/unmet";
@@ -39,11 +41,16 @@ const DECOUPE_MAX = 12;
 /** Au-delà de ce nombre de bâtiments, un lot n'est pas essayé dans la forme de la terre libre :
  *  chaque essai coûte une pose complète, et un grand lot se coupe de toute façon. */
 const FORME_MAX = 12;
-/** Un lot d'un ou deux bâtiments se pose d'abord un à un : en blueprint, il paierait un
- *  entrepôt de plus pour lui seul (mesuré : medium_01 au maximum, 38,6 → 41,7 pains ; à 4, 40,1). */
-const SEUL_MAX = 2;
+/** Un lot de trois bâtiments au plus se pose d'abord un à un : en blueprint, il paierait un
+ *  entrepôt de plus pour lui seul (mesuré : medium_01 au maximum, 38,6 → 41,7 pains à 2 ; le
+ *  2026-12-23, champs qui cèdent des cases : 35,8 à 2, 37,0 à 3, 36,9 à 4). */
+const SEUL_MAX = 3;
 /** Route neuve, en cases, qu'un bâtiment posé seul peut se faire tracer jusqu'au réseau. */
 const ACCES_MAX = 6;
+/** Fermes posées ensemble, une fois les ateliers en place (5, 6 et 12 essayés : un peu moins bien). */
+const PAQUET = 8;
+/** Accès neuf, en cases, d'un bâtiment qui prend sa place aux champs, et places essayées. */
+const CESSION_ACCES = 12, CESSION_ESSAIS = 60;
 /** Pas entre deux places de côte essayées, après un refus. */
 const REFUS_VOISIN = 4;
 /** Places de côte essayées, de la plus proche à la plus loin, avant de dire un côtier sans place. */
@@ -135,15 +142,26 @@ export function couper(lot: BasketLine[]): [BasketLine[], BasketLine[]] | null {
  * Pose la production d'une commande sur l'île, autour d'une ville déjà posée. `base` est le
  * masque constructible des moteurs (comptoir réservé, montagnes bloquées, masse principale).
  */
-export function disposerProduction(
+export function disposerProduction(...a: Parameters<typeof disposerDansLOrdre>): PlanProduction {
+  // la ligne la moins servie dit ce que l'île produit : des ateliers sans leurs fermes ne comptent pas
+  const servie = (p: PlanProduction) => Math.min(1, ...p.lignes.map((l) => l.pose / l.demande));
+  const [grid, base, ville, lignes, catalog, lookup, opts] = a;
+  const melees = disposerDansLOrdre(...a);
+  if (opts.fermesApres || servie(melees) === 1) return melees;
+  const apres = disposerDansLOrdre(grid, base, ville, lignes, catalog, lookup, { ...opts, fermesApres: true });
+  return servie(apres) > servie(melees) ? apres : melees;
+}
+
+function disposerDansLOrdre(
   grid: GridShape,
   base: GridShape,
   ville: VilleExistante,
   lignes: BasketLine[],
   catalog: BuildingDef[],
   lookup: DefLookup,
-  opts: { region: string; centre: { x: number; y: number }; /** Emplacements gardés pour les sources. */ reserves?: GridShape["slots"] },
+  opts: { region: string; centre: { x: number; y: number }; /** Emplacements gardés pour les sources. */ reserves?: GridShape["slots"]; fermesApres?: boolean },
 ): PlanProduction {
+  const { fermesApres } = opts;
   const W = grid.w, H = grid.h, N = W * H;
   const out: PlanProduction = {
     buildings: [], roads: [], fields: [], lignes: [], blueprints: 0, entrepots: 0, manques: [], avertissements: [],
@@ -177,6 +195,23 @@ export function disposerProduction(
   if (!graines.length) graines.push(Math.round(opts.centre.y) * W + Math.round(opts.centre.x));
   const terre: GridShape = { ...base, usable: base.usable.map((u, c) => u || route[c] === 1 || routeSeule(base, c)) };
   const dist = distancesDeCroissance(terre, graines);
+
+  // distance au bord de l'île (mer, roche) : les champs le longent, les bâtiments restent en dedans
+  const bord = new Int32Array(N).fill(-1);
+  {
+    let front: number[] = [];
+    for (let c = 0; c < N; c++) if (!base.usable[c]) { bord[c] = 0; front.push(c); }
+    while (front.length) {
+      const next: number[] = [];
+      for (const c of front) {
+        const x = c % W;
+        for (const n of [x > 0 ? c - 1 : -1, x < W - 1 ? c + 1 : -1, c >= W ? c - W : -1, c < N - W ? c + W : -1]) {
+          if (n >= 0 && bord[n] < 0) { bord[n] = bord[c] + 1; next.push(n); }
+        }
+      }
+      front = next;
+    }
+  }
 
   /** Route la plus courte d'une case jusqu'au réseau, par des cases libres (`enMer` : ou sur l'eau constructible) ; null sinon. */
   const relier = (depart: number, enMer = false): RoadTile[] | null => {
@@ -392,13 +427,19 @@ export function disposerProduction(
       const g = py * W + px;
       if (!libre(g) || vu.has(g)) continue;
       vu.add(g);
-      const pris = [g];
-      for (let k = 0; k < pris.length && pris.length < besoin; k++) {
-        const c = pris[k], cx = c % W, cy = (c / W) | 0;
+      const pris: number[] = [];
+      // file par priorité : le pas depuis la ferme, plus cher loin du bord de l'île
+      const file: number[][] = [];
+      const pousser = (p: number, c: number) => (file[p] ??= []).push(c);
+      const pas = new Map([[g, 0]]);
+      pousser(0, g);
+      for (let q = 0; q < file.length && pris.length < besoin; q++) for (let k = 0; k < (file[q]?.length ?? 0) && pris.length < besoin; k++) {
+        const c = file[q][k], cx = c % W, cy = (c / W) | 0;
+        pris.push(c);
         for (const [nx, ny] of [[cx - 1, cy], [cx + 1, cy], [cx, cy - 1], [cx, cy + 1]]) {
           if (nx < 0 || ny < 0 || nx >= W || ny >= H || dedans(nx, ny) || !pres(nx, ny)) continue;
           const n = ny * W + nx;
-          if (!vu.has(n) && libre(n)) { vu.add(n); pris.push(n); }
+          if (!vu.has(n) && libre(n)) { vu.add(n); pas.set(n, pas.get(c)! + 1); pousser(Math.max(q, pas.get(n)! + Math.min(bord[n], 8)), n); }
         }
       }
       if (pris.length >= besoin) return pris.slice(0, besoin);
@@ -467,6 +508,110 @@ export function disposerProduction(
       return true;
     }
     echecsSeul.add(d.id);
+    return false;
+  };
+  /**
+   * ═══ EN PRENANT DES CASES AUX CHAMPS ═════════════════════════════════════════════════
+   *
+   * Dernier recours, une fois tout le reste posé : les champs murent des poches entières
+   * (mesuré le 2026-12-23, medium_01 : 933 des 2 501 cases vides en quatre poches sans route). Le
+   * bâtiment ou son accès passe sur un champ, et la ferme lésée se resserre ailleurs, de proche
+   * en proche, au compte exact et d'un seul tenant (`faireChamps`). Tout ou rien.
+   */
+  const poserEnCedant = (d: BuildingDef): boolean => {
+    const tiles = d.field && !d.field.enclos ? d.field.tiles : 0;
+    if (d.field?.enclos || d.freeArea) return false;
+    const fermes: Ferme[] = [], proprio: string[] = [], depart: number[][] = [], rang = new Map<string, number>();
+    for (const b of out.buildings) {
+      const bd = lookup(b.defId);
+      if (!bd?.field || bd.field.enclos) continue;
+      const [w, h] = dims(bd, b.rotation);
+      rang.set(b.uid, fermes.length);
+      fermes.push({ x: b.x, y: b.y, w, h, cases: 0, rayon: bd.radius?.range ?? 22 });
+      proprio.push(b.uid); depart.push([]);
+    }
+    const champ = new Uint8Array(N);
+    for (const f of out.fields) {
+      const k = rang.get(f.ownerUid);
+      if (k === undefined) continue;
+      const c = f.y * W + f.x;
+      champ[c] = 1; depart[k].push(c); fermes[k].cases++;
+    }
+    const prenable = (c: number) => libre(c) || champ[c] === 1;
+    const de = distanceEntrepot(), portee = d.transporterRange ?? 30;
+    const pas = new Int32Array(N).fill(-1), vers = new Int32Array(N).fill(-1), long = new Int32Array(N);
+    let front: number[] = [];
+    for (let c = 0; c < N; c++) if (route[c] && de[c] >= 0 && de[c] <= portee) { pas[c] = 0; long[c] = de[c]; front.push(c); }
+    for (let k = 1; k <= CESSION_ACCES && front.length; k++) {
+      const next: number[] = [];
+      for (const c of front) {
+        const x = c % W;
+        for (const n of [x > 0 ? c - 1 : -1, x < W - 1 ? c + 1 : -1, c >= W ? c - W : -1, c < N - W ? c + W : -1]) {
+          if (n < 0 || pas[n] >= 0 || !prenable(n) || long[c] + 1 > portee) continue;
+          pas[n] = k; vers[n] = c; long[n] = long[c] + 1; next.push(n);
+        }
+      }
+      front = next;
+    }
+    // cases vides à deux pas : un bâtiment près du vide dérange le moins de champs
+    const vide = new Int32Array((W + 1) * (H + 1));
+    for (let y = 0; y < H; y++) for (let x = 0, l = 0; x < W; x++) {
+      l += libre(y * W + x) ? 1 : 0;
+      vide[(y + 1) * (W + 1) + x + 1] = vide[y * (W + 1) + x + 1] + l;
+    }
+    const vides = (x: number, y: number, x2: number, y2: number) => {
+      x = Math.max(0, x); y = Math.max(0, y); x2 = Math.min(W, x2); y2 = Math.min(H, y2);
+      return vide[y2 * (W + 1) + x2] - vide[y * (W + 1) + x2] - vide[y2 * (W + 1) + x] + vide[y * (W + 1) + x];
+    };
+    const m = tiles ? 8 : 3;
+    const cands: { x: number; y: number; rot: Rotation; porte: number; note: number }[] = [];
+    for (const rot of (d.rotatable && d.size.w !== d.size.h ? [0, 90] : [0]) as Rotation[]) {
+      const [w, h] = dims(d, rot);
+      for (let y = 0; y + h <= H; y++) suivant: for (let x = 0; x + w <= W; x++) {
+        for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (!prenable((y + j) * W + x + i)) continue suivant;
+        let porte = -1;
+        for (const [px, py] of perimetre(x, y, w, h, W, H)) {
+          const p = py * W + px;
+          if (pas[p] >= 0 && (porte < 0 || pas[p] < pas[porte])) porte = p;
+        }
+        if (porte < 0) continue;
+        cands.push({ x, y, rot, porte, note: vides(x - m, y - m, x + w + m, y + h + m) - 2 * pas[porte] - (w * h - vides(x, y, x + w, y + h)) });
+      }
+    }
+    cands.sort((a, b) => b.note - a.note || a.y - b.y || a.x - b.x);
+    const refus: typeof cands = [];
+    for (const c of cands) {
+      if (refus.length >= CESSION_ESSAIS) break;
+      if (refus.some((r) => Math.abs(r.x - c.x) + Math.abs(r.y - c.y) < REFUS_VOISIN)) continue;
+      const [w, h] = dims(d, c.rot);
+      const acces: number[] = [];
+      for (let p = c.porte; p >= 0 && !route[p]; p = vers[p]) acces.push(p);
+      const dedans = (p: number) => p % W >= c.x && p % W < c.x + w && ((p / W) | 0) >= c.y && ((p / W) | 0) < c.y + h;
+      if (acces.some(dedans)) { refus.push(c); continue; }
+      const cell = new Uint8Array(N);
+      for (let i = 0; i < N; i++) cell[i] = prenable(i) ? FREE : BLOCKED;
+      for (const p of acces) cell[p] = BLOCKED;
+      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) cell[(c.y + j) * W + c.x + i] = BLOCKED;
+      const neuf: PlacedBuilding = { uid: uid("prod"), defId: d.id, x: c.x, y: c.y, rotation: c.rot, locked: false };
+      const parts = faireChamps(
+        { w: W, h: H, cell },
+        tiles ? [...fermes, { x: c.x, y: c.y, w, h, cases: tiles, rayon: d.radius?.range ?? 22 }] : fermes,
+        depart,
+      );
+      if (!parts) { refus.push(c); continue; }
+      for (const l of depart) for (const i of l) occ[i] = 0;
+      const autres = out.fields.filter((f) => !rang.has(f.ownerUid));
+      const types = new Map(out.fields.map((f) => [f.ownerUid, f.fieldType]));
+      out.fields = [...autres, ...parts.flatMap((l, k) => {
+        const ownerUid = proprio[k] ?? neuf.uid, fieldType = types.get(ownerUid) ?? d.field!.fieldType;
+        return l.map((i) => { occ[i] = 1; return { x: i % W, y: (i / W) | 0, ownerUid, fieldType }; });
+      })];
+      poserRoutes(acces.map((p) => ({ x: p % W, y: (p / W) | 0 })));
+      out.buildings.push(neuf);
+      marquer(neuf);
+      compter(d.id);
+      return true;
+    }
     return false;
   };
   /** Pose un à un ce qu'un lot n'a pas pu poser en blueprint ; rend ce qui reste. */
@@ -718,7 +863,37 @@ export function disposerProduction(
   // Les lots EN DERNIER : ils vont sur n'importe quelle terre, les côtiers et les exploitations
   // non. Posés avant, leurs champs muraient la côte (12/11, monde d'essai : ramasseurs de coques
   // sans route ou sans place) et les abords des emplacements.
-  poserLots(lotsDeProduction(reste));
+  // Deux ordres, le meilleur gardé (`disposerProduction`). Lots mêlés : une chaîne et son entrepôt
+  // ensemble. Ou les ateliers d'abord, serrés à l'intérieur, puis les fermes par paquets, dont les
+  // champs épousent la côte ; ils alternent selon la part déjà passée, aucun bien ne prend toute la
+  // terre. Mesuré le 2026-12-23, medium_01 : 41 % des cases du bord étaient vides, 6 % à l'intérieur.
+  const estFerme = (l: BasketLine) => !!lookup(l.defId)?.field;
+  poserLots(lotsDeProduction(fermesApres ? reste.filter((l) => !estFerme(l)) : reste));
+  if (fermesApres) poserLots(reste.filter(estFerme).flatMap((l) =>
+    Array.from({ length: Math.ceil(l.count / PAQUET) }, (_, k) => {
+      const count = Math.min(PAQUET, l.count - k * PAQUET);
+      return { lot: [{ defId: l.defId, count }], part: (k * PAQUET + count) / l.count };
+    })).sort((a, b) => a.part - b.part).map((p) => p.lot));
+
+  // Ce qui reste, en prenant des cases aux champs : la ligne la moins servie d'abord, les fermes à
+  // égalité. Un atelier ne dépasse pas la part d'un fournisseur sans place : il tournerait à vide.
+  const part = (id: string) => (poses.get(id) ?? 0) / panier.lines.find((l) => l.defId === id)!.count;
+  const plafond = new Map<string, number>();
+  const plafonner = (id: string, p: number) => {
+    if ((plafond.get(id) ?? Infinity) <= p) return;
+    plafond.set(id, p);
+    const biens = new Set(economy.buildingProd[id]?.outputs?.map((o) => o.good));
+    for (const l of panier.lines) if (economy.buildingProd[l.defId]?.inputs?.some((e) => biens.has(e.good))) plafonner(l.defId, p);
+  };
+  for (;;) {
+    const attente = [...sansPlace.keys()].filter((id) => part(id) < (plafond.get(id) ?? Infinity));
+    if (!attente.length) break;
+    const id = attente.reduce((a, b) => (part(b) < part(a) || (part(b) === part(a) && !!lookup(b)?.field && !lookup(a)?.field) ? b : a));
+    const d = lookup(id)!, n = sansPlace.get(id)!;
+    if (!poserSeul(d) && !poserEnCedant(d)) plafonner(id, part(id));
+    else if (n > 1) sansPlace.set(id, n - 1);
+    else sansPlace.delete(id);
+  }
 
   out.lignes = panier.lines.map((l) => ({ defId: l.defId, nom: nom(l.defId), role: "production", demande: l.count, pose: poses.get(l.defId) ?? 0 }));
   if (sansPlace.size) {

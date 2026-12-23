@@ -10,8 +10,11 @@ import { FIELD, FREE, type Occ } from "../prodlayout/occupancy";
 
 export interface Ferme { x: number; y: number; w: number; h: number; cases: number; rayon: number }
 
-/** Rend les cases de chaque ferme (et les marque FIELD), ou `null` si l'une n'est pas servie. */
-export function faireChamps(o: Occ, fermes: Ferme[]): number[][] | null {
+/**
+ * Rend les cases de chaque ferme (et les marque FIELD), ou `null` si l'une n'est pas servie.
+ * `depart` : champs déjà là, à garder autant que possible (leurs cases sont FREE dans `o`).
+ */
+export function faireChamps(o: Occ, fermes: Ferme[], depart?: number[][]): number[][] | null {
   const n = o.w * o.h;
   const voisines = (i: number): number[] => {
     const x = i % o.w;
@@ -46,7 +49,21 @@ export function faireChamps(o: Occ, fermes: Ferme[]): number[][] | null {
   const libre = (i: number) => o.cell[i] === FREE && a[i] < 0;
 
   // 1. pousse simultanée, la moins servie d'abord
-  const files = bords.map((b) => { const g = [...b]; return [g[g.length >> 1]]; });
+  const files = bords.map((b, k) => {
+    // d'un champ entamé, seul le plus grand morceau encore contre la ferme est gardé
+    const reste = new Set(depart?.[k]?.filter((i) => o.cell[i] === FREE));
+    let garde: number[] = [];
+    for (const g of b) {
+      if (!reste.delete(g)) continue;
+      const m = [g];
+      for (const i of m) for (const v of voisines(i)) if (reste.delete(v)) m.push(v);
+      if (m.length > garde.length) garde = m;
+    }
+    for (const i of garde) prendre(k, i);
+    if (garde.length) return garde.flatMap(voisines);
+    const g = [...b];
+    return [g[g.length >> 1]];
+  });
   const tete = fermes.map(() => 0);
   for (;;) {
     let k = -1;
