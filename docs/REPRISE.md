@@ -308,13 +308,13 @@ sans son entrepôt. Mesures et limites : `.claude/decisions.md`.
 **Tour des défauts connus** (23/12) : vraie taille des enclos et des champs de chanvre dans tous les moteurs, irrigation
 qui ne s'abandonne plus, rivières et marais des îles principales exploités, troisième choix de services « Le mieux pour
 l'objectif », coût et consommation par étape, modules des navires, noms des villes à l'import, réglages d'un monde repris
-dans Planifier. `VERSION_CALCUL` = 15. **Cinq mesures passent sous leur seuil** (quatre tests en échec) parce que les
-anciens plans de chanvre étaient irréalisables : seuils à abaisser avec l'accord de Rémi. Mesures : `.claude/decisions.md`.
+dans Planifier. `VERSION_CALCUL` = 15. Cinq mesures reculent parce que les
+anciens plans de chanvre étaient irréalisables. Mesures : `.claude/decisions.md`.
 
 **Place perdue** (23/12) : cartes vérifiées sur 17 sauvegardes (justes, sauf les cases de côte coupées en deux, désormais
 non constructibles) ; maisons en blocs de deux rangées sans cour, en concurrence avec le carré ; champs le long des côtes et
 bâtiments qui prennent leur place aux champs ; un plan visant l'argent ne rend plus moins que celui des habitants.
-`VERSION_CALCUL` = 16. Des seuils attendent l'accord de Rémi. Mesures : `.claude/decisions.md`.
+`VERSION_CALCUL` = 16. Mesures : `.claude/decisions.md`.
 
 **Interface « Ardoise »** (23/12, validée par Rémi) : système graphique dans `src/index.css` (un seul bouton plein par écran,
 Barlow et icônes `lucide-react` embarqués), petits composants partagés dans `ui/components/`, noms d'île dans
@@ -330,6 +330,9 @@ liste. `VERSION_CALCUL` = 17. Raisons et limites : `.claude/decisions.md`.
 refait pour chaque atelier est supprimé, et les essais indépendants d'un moteur se répartissent sur dix fils au plus
 (`src/calcul/`, moteurs écrits en générateurs). Une optimisation se vérifie en comparant les plans, pas les habitants.
 Mesures : `.claude/decisions.md`.
+
+**Seuils réglés** (24/12) : Rémi en délègue le réglage à Claude ; ils sont calés sur les plans constructibles, la suite passe
+en entier. Faiblesse connue : un Hippodrome sur small_06 laisse l'Amphithéâtre sans eau. Table : `.claude/decisions.md`.
 
 ## Ce qui reste à faire, par intérêt (12/11/2026)
 

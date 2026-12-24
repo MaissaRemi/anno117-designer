@@ -121,7 +121,7 @@ const ILES = [
   { ile: "roman_island_medium_01", region: "Roman", palier: PATRICIENS, maisons: 450, services: 36, enPate: 0, espacement: 0.5 }, // (46 ; 7 %)
   { ile: "roman_island_small_06", region: "Roman", palier: PATRICIENS, maisons: 200, services: 18, enPate: 0, espacement: 0.88 }, // (35 pour 165 maisons ; 60 %)
   { ile: "celtic_island_large_07", region: "Celtic", palier: NOBLES, maisons: 700, services: 42, enPate: 0, espacement: 0.68 }, // (71 ; 25 %)
-  { ile: "roman_island_extralarge_02", region: "Roman", palier: PATRICIENS, maisons: 665, services: 44, enPate: 0, espacement: 0.67 }, // (100 ; 58 %)
+  { ile: "roman_island_extralarge_02", region: "Roman", palier: PATRICIENS, maisons: 665, services: 44, enPate: 0, espacement: 0.66 }, // (100 ; 58 %)
 ];
 
 describe("ville en carrés", () => {

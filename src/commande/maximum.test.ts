@@ -32,9 +32,10 @@ describe("produire le maximum", () => {
     // 12/11 : 14,9 et 33,7 (champs en morceaux) ; champs d'un seul tenant et bâtiments posés un à
     // un dans la terre restée libre, recherche à 2 % près → 18,9 et 43,9 ; à 1 % (22/12) → 19,4 ;
     // raccord des lots hors de leurs champs (23/12, accord de Rémi) → 18,95 ;
-    // charbon des ateliers compté (23/12, accord de Rémi) : 18,95 → 18 et 43,8 → 37,4
-    { ile: "roman_island_small_06", pain: 17.9 },
-    { ile: "roman_island_medium_01", pain: 37.4 },
+    // charbon des ateliers compté (23/12, accord de Rémi) : 18,95 → 18 et 43,8 → 37,4 ;
+    // vraie taille des champs de chanvre (24/12) : 16,88 et 37,22
+    { ile: "roman_island_small_06", pain: 16.8 },
+    { ile: "roman_island_medium_01", pain: 37.2 },
   ])("$ile : pain et tuniques à 3 pour 2, tout est posé, l'île est remplie", async ({ ile, pain }) => {
     const p = await maximum(ile, [{ good: PAIN, parMinute: 3 }, { good: TUNIQUES, parMinute: 2 }]);
     // rien de promis qui ne soit posé

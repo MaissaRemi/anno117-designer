@@ -48,7 +48,8 @@ const BIERE = "2154";
 // 81 → 78 et 99 → 98 le 23/12/2026, accord de Rémi : la règle de l'eau agrandit la ville, qui demande
 // plus (127,2 → 134,2 u/min) ; la quantité livrée ne bouge pas (104,1 → 104,5), d'où le seuil en u/min.
 // 78 → 77 le même jour, accord de Rémi : charbon des ateliers compté.
-const SEUIL_COUVERTURE = 77, SEUIL_TENUE = 98, SEUIL_LIVRE = 103;
+// Livré 103 → 95 le 24/12/2026 : la ville constructible demande moins (124,6 u/min), la part servie tient.
+const SEUIL_COUVERTURE = 77, SEUIL_TENUE = 98, SEUIL_LIVRE = 95;
 
 const mienne = (ileId: string, fertilites: string[], extra: Partial<IleDuMonde> = {}): IleDuMonde =>
   ({ ...nouvelleIle(ileId), propriete: "moi", fertilites, ...extra });

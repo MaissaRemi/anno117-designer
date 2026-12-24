@@ -7,6 +7,7 @@ import { planIslandImport } from "./islandPlan";
 import { economy, worldOf } from "../economy/economy";
 import { regionOfIsland } from "../data/islands";
 import { workforceGrant, workforceDemand } from "../economy/workforce";
+import { BRUIT_VITAL } from "./viability";
 import { WorkforceLedger } from "./workforceLedger";
 import { pickSlotBuilding } from "./slotPlan";
 import type { HousePlot } from "./planLattice";
@@ -130,11 +131,11 @@ describe("cascade dans le plan d'île", () => {
         expect(r.workforce.offer[guid] ?? 0).toBeGreaterThanOrEqual(d - 1e-6);
       }
 
-      // 4. Le bilan de l'île reste positif sur les quatre attributs vitaux — la cascade se
+      // 4. Le bilan de l'île tient sur les quatre attributs vitaux, au plancher de bruit du verdict près — la cascade se
       //    paie sur le budget d'attributs, elle ne le crève pas.
       expect(r.viable).toBe(true);
       for (const k of ["Happiness", "Money", "Health", "FireSafety"]) {
-        expect(r.attrsTotal[k]).toBeGreaterThanOrEqual(0);
+        expect(r.attrsTotal[k] / r.houses, k).toBeGreaterThanOrEqual(-BRUIT_VITAL);
       }
 
       // 5. Les maisons converties sont réellement posées avec le bon `defId`.

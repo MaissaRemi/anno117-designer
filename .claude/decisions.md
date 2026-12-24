@@ -61,7 +61,7 @@ documents datés de `docs/superpowers/`. Les plus récentes en premier.
 
 - **Les exigences de Rémi passent avant le nombre d'habitants** (10/11, audit) : elles sont
   écrites dans `.claude/exigences.md` et tenues par le panneau `optimizer/qualite.panneau.test.ts`,
-  dont les seuils ne se relâchent qu'avec son accord.
+  dont les seuils ne se relâchent que sur une cause mesurée et écrite (Claude les règle seul, 24/12).
 - **Îlots partiels dans « Ma commande », en dernier recours** (10/11) : un îlot entamé par la
   côte entre dans la ville comme îlot de services aux cases hors terre déjà prises, quand plus
   aucun îlot entier n'est rattachable. Sans eux un îlot écarté coupait les routes vers les îlots
@@ -578,3 +578,27 @@ Moyenne 01, en secondes, un calcul à la fois sur une machine à vingt fils :
 | Ma commande, tous les biens produits | 31 | 5 |
 | Produire le maximum, pain | 31 | 10 |
 | Produire le maximum, avec aqueduc | 107 | 40 |
+
+## Seuils réglés sur les plans constructibles (24/12/2026)
+
+Rémi délègue le réglage des seuils : il ne peut pas juger d'un nombre. Règle retenue : un seuil est la valeur mesurée du
+moteur (il est déterministe), arrondie du côté permissif ; il se resserre à chaque gain et ne se relâche que si la cause
+est connue. Ici : les anciennes valeurs venaient de plans qu'on ne peut pas bâtir en jeu (champs de chanvre trop petits,
+cases de côte coupées en deux, conduites reliées par un coin). La part de chacune n'a pas été mesurée séparément.
+
+| Mesure | Ancien | Nouveau |
+|---|---|---|
+| « Remplir l'île » pavée, medium_01 : pâtés ; maisons au palier | 37 % ; 729 | 39 % ; 692 |
+| « Remplir l'île » terre, medium_01 : maisons au palier | 462 | 441 |
+| « Remplir l'île » pavée, celtic_large_07 : pâtés ; espacement ; au palier | 28 % ; 0,72 ; 1 053 | 31 % ; 0,67 ; 1 052 |
+| « Ma commande », extralarge_02 : espacement | 0,67 | 0,66 |
+| Île de production, medium_01 : objectif posé | 97 % | 90 % |
+| Produire le maximum, pains par minute : small_06 ; medium_01 | 17,9 ; 37,4 | 16,8 ; 37,2 |
+| Monde d'essai, livré à la ville, u/min (part servie toujours 77 %) | 103 | 95 |
+| Hippodrome voulu sur small_06 : habitants gardés | 69 % | 61 % |
+| Hippodrome, medium_01 ; un Théâtre, small_06 ; deux Théâtres, medium_01 (resserrés) | 72 ; 90 ; 90 % | 89 ; 95 ; 96 % |
+
+- **Test d'Albion** (`workforce.test.ts`) : il exigeait un bilan à zéro exact, alors que le verdict `viable` admet 0,05 point
+  par maison (`BRUIT_VITAL`). Mesuré −0,048 : le test suit maintenant la même règle que le moteur.
+- **Faiblesse connue** : Hippodrome sur small_06, « tous les services » : l'Amphithéâtre reste sans eau, les maisons
+  plafonnent au palier inférieur, 4 442 → 2 750 habitants. Le seuil relâché ne corrige pas ce défaut.

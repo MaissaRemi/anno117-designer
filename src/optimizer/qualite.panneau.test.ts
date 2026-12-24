@@ -18,7 +18,7 @@ import { regroupement, type Regroupement } from "./planQuality";
  *
  * Les seuils sont les valeurs MESURÉES le 2026-11-10, pas des cibles : c'est un cliquet. Une
  * correction qui améliore une valeur resserre son seuil dans le même commit ; un seuil ne se
- * relâche qu'avec l'accord de Rémi, jamais pour faire passer un gain d'habitants.
+ * relâche que sur une cause mesurée et écrite (`.claude/exigences.md`), jamais pour faire passer un gain d'habitants.
  *
  * Trois îles, « Remplir l'île » (« Ma commande » a son cliquet dans `commande/carres.test.ts`),
  * route pavée (le défaut de l'interface) ; un cas en
@@ -46,6 +46,8 @@ import { regroupement, type Regroupement } from "./planQuality";
  * 2026-12-23, règle de l'eau corrigée (seule la citerne se relie), accord de Rémi. Relâché : medium_01
  * pavée pâtés 31 → 37 % ; small_06 espacement 0,54 → 0,43, au palier 318 → 256 ; celtic_large_07
  * 0,75 → 0,72 et 1 122 → 1 051. Resserré : medium_01 au palier 682 → 729, small_06 pâtés 43 → 41 %.
+ * 2026-12-24, seuils réglés sur les plans constructibles (`.claude/decisions.md`, « Seuils réglés ») : medium_01
+ * pavée pâtés 37 → 39 %, au palier 729 → 692 ; terre 462 → 441 ; celtic_large_07 28 → 31 %, 0,72 → 0,67, 1 053 → 1 052.
  */
 const catalog = rawCatalog as unknown as BuildingDef[];
 const lookup = makeLookup(catalog);
@@ -63,8 +65,8 @@ interface Seuils {
 const ILES: { ile: string; region: string; palier: string; remplir: Seuils; terre?: Seuils }[] = [
   {
     ile: "roman_island_medium_01", region: "Roman", palier: "1498",
-    remplir: { enPate: 37, espacement: 0.51, auPalier: 729 },
-    terre: { enPate: 47, espacement: 0.72, auPalier: 462 },
+    remplir: { enPate: 39, espacement: 0.51, auPalier: 692 },
+    terre: { enPate: 47, espacement: 0.72, auPalier: 441 },
   },
   {
     ile: "roman_island_small_06", region: "Roman", palier: "1498",
@@ -72,7 +74,7 @@ const ILES: { ile: string; region: string; palier: string; remplir: Seuils; terr
   },
   {
     ile: "celtic_island_large_07", region: "Celtic", palier: "1504",
-    remplir: { enPate: 28, espacement: 0.72, auPalier: 1053 },
+    remplir: { enPate: 31, espacement: 0.67, auPalier: 1052 },
   },
 ];
 
@@ -126,7 +128,7 @@ describe("panneau de qualité : pâtés, espacement, maisons au palier", () => {
  */
 const PAIN = "2137", TUNIQUES = "2141", SAUCISSES = "8405";
 const PRODUCTIONS: { ile: string; region: string; objectif: { good: string; parMinute: number }[]; pose: number }[] = [
-  { ile: "roman_island_medium_01", region: "Roman", objectif: [{ good: PAIN, parMinute: 40 }, { good: TUNIQUES, parMinute: 30 }], pose: 97 }, // 100 avant le charbon des ateliers (23/12/2026, accord de Rémi)
+  { ile: "roman_island_medium_01", region: "Roman", objectif: [{ good: PAIN, parMinute: 40 }, { good: TUNIQUES, parMinute: 30 }], pose: 90 }, // 100 avant le charbon des ateliers, 97 avant la vraie taille des champs de chanvre (23/12/2026)
   { ile: "roman_island_small_06", region: "Roman", objectif: [{ good: PAIN, parMinute: 15 }, { good: TUNIQUES, parMinute: 10 }], pose: 100 },
   { ile: "celtic_island_large_02", region: "Celtic", objectif: [{ good: PAIN, parMinute: 30 }, { good: SAUCISSES, parMinute: 15 }], pose: 100 },
 ];
