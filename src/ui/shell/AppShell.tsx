@@ -4,6 +4,7 @@ import { NavRail } from "./NavRail";
 import { TopBar } from "../TopBar";
 import { EditorView } from "../EditorView";
 import { PlanifierView } from "../PlanifierView";
+import { Infobulle } from "../components/Infobulle";
 
 // L'onglet Monde est chargé à la demande, comme l'onglet Commande.
 const MondeView = lazy(() => import("../MondeView").then((m) => ({ default: m.MondeView })));
@@ -32,6 +33,7 @@ export function AppShell() {
           )}
         </div>
       </div>
+      <Infobulle />
     </div>
   );
 }

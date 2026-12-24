@@ -36,7 +36,7 @@ export function IslandPicker({ onClose }: Props) {
           {/* La bascule vit aussi dans la barre du haut, mais cette fenêtre la recouvre : sans
               copie ici, on ne pouvait pas atteindre les îles d'Albion depuis le sélecteur. */}
           <Provinces value={world} onChange={setWorld} />
-          <button type="button" className="icon-btn" onClick={onClose} aria-label="Fermer" title="Fermer"><X size={20} /></button>
+          <button type="button" className="icon-btn" onClick={onClose} aria-label="Fermer" data-aide="Fermer"><X size={20} /></button>
         </div>
       </div>
       <div className="iles-defile">

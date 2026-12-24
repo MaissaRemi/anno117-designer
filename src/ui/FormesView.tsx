@@ -77,12 +77,12 @@ export function FormesView() {
     <div className="mode-pane">
       <div className="pane-config">
         <section className="bloc">
-        <h4>Partir d'une chaîne</h4>
+        <h4 tabIndex={0} data-aide="Un bien et le nombre d'ateliers qui le finissent : la liste reçoit les fermes et ateliers qui les alimentent.">Partir d'une chaîne</h4>
         <div className="ligne-commande">
           <select aria-label="Bien à produire" value={bienChoisi} onChange={(e) => setBien(e.target.value)}>
             {biens.map((b) => <option key={b.good} value={b.good}>{b.name}</option>)}
           </select>
-          <input aria-label="Nombre d'ateliers" title="Nombre d'ateliers du bien final" type="number" min={1} max={20} value={ateliers}
+          <input aria-label="Nombre d'ateliers" data-aide="Nombre d'ateliers du bien final" type="number" min={1} max={20} value={ateliers}
             onChange={(e) => setAteliers(Math.max(1, Math.min(20, Math.trunc(Number(e.target.value)) || 1)))} />
           <button type="button" onClick={() => { const c = chaineDe(bienChoisi, ateliers, world, lookup); changer(c.lignes, c.ailleurs); }}>Choisir</button>
         </div>
@@ -100,15 +100,14 @@ export function FormesView() {
         </section>
 
         <section className="bloc">
-        <h4>Bâtiments de la forme</h4>
-        {!lignes.length && <p className="muted">Choisis une chaîne ou des maisons, ou ajoute les bâtiments un à un. Les quantités se modifient ensuite.</p>}
+        <h4 tabIndex={0} data-aide="Ce que la forme doit contenir. Change les quantités ou ajoute des bâtiments un à un.">Bâtiments de la forme</h4>
         {lignes.map((l) => (
           <div className="ligne-commande" key={l.defId}>
             <span className="swatch" style={{ background: couleurs.get(l.defId) }} />
-            <span className="nom" title={nom(l.defId)}>{nom(l.defId)}</span>
+            <span className="nom" data-aide={nom(l.defId)}>{nom(l.defId)}</span>
             <input aria-label={`Combien : ${nom(l.defId)}`} type="number" min={1} max={BATIMENTS_MAX} value={l.count}
               onChange={(e) => changer(lignes.map((x) => (x === l ? { ...l, count: Math.max(1, Math.trunc(Number(e.target.value)) || 1) } : x)))} />
-            <button type="button" className="icon-btn" title="Retirer" aria-label={`Retirer ${nom(l.defId)}`} onClick={() => changer(lignes.filter((x) => x !== l))}><X size={16} /></button>
+            <button type="button" className="icon-btn" data-aide="Retirer" aria-label={`Retirer ${nom(l.defId)}`} onClick={() => changer(lignes.filter((x) => x !== l))}><X size={16} /></button>
           </div>
         ))}
         <select aria-label="Ajouter un bâtiment" value="" style={{ width: "100%", marginBottom: 10 }} onChange={(e) => ajouter(e.target.value)}>
@@ -145,7 +144,7 @@ export function FormesView() {
       <div className="pane-result">
         {!result && !running && (
           <EtatVide Icone={Puzzle} titre="Les formes les plus compactes s'affichent ici">
-            Choisis une chaîne ou des maisons. Chaque forme vient avec sa rue intérieure et sa sortie vers ta route.
+            Choisis une chaîne ou des maisons à gauche.
           </EtatVide>
         )}
         {running && <EtatVide Icone={LoaderCircle} tourne titre="Recherche des formes les plus compactes" />}
@@ -153,9 +152,8 @@ export function FormesView() {
         {result?.horsPortee && <div className="warn">Trop grand pour les portées : dans ces formes, un service n'atteint pas toutes les maisons, ou un atelier est trop loin d'un entrepôt.</div>}
         {result && result.formes.length > 0 && (
           <>
-            <p className="muted">
-              Les bâtiments et leurs champs occupent {result.utile.toLocaleString("fr")} cases à eux seuls ; le reste est la rue et la place perdue.
-              La flèche jaune est la sortie. Une forme se tourne et se retourne librement.
+            <p className="muted" tabIndex={0} data-aide={`Les bâtiments et leurs champs occupent ${result.utile.toLocaleString("fr")} cases à eux seuls ; le reste est la rue et la place perdue. Une forme se tourne et se retourne librement.`}>
+              Flèche jaune : sortie vers ta route
             </p>
             <div className="formes-grille">
               {result.formes.map((f, i) => (

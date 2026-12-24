@@ -164,7 +164,7 @@ export function CommandePlanner() {
         {!islandId && <div className="warn">Choisis d'abord une île, en haut à gauche.</div>}
 
         <section className="bloc">
-        <h4>Maisons</h4>
+        <h4 tabIndex={0} data-aide="Le palier et le nombre de maisons que tu veux. Services, biens et ouvriers nécessaires en sont déduits.">Maisons</h4>
         {maisons.map((l, i) => (
           <div className="ligne-commande" key={i}>
             <select value={l.tierGuid} onChange={(e) => setMaisons((m) => m.map((x, k) => (k === i ? { ...x, tierGuid: e.target.value } : x)))}>
@@ -172,7 +172,7 @@ export function CommandePlanner() {
             </select>
             <input type="number" aria-label="Nombre de maisons" min={0} step={10} value={l.maisons}
               onChange={(e) => setMaisons((m) => m.map((x, k) => (k === i ? { ...x, maisons: Math.max(0, Number(e.target.value) || 0) } : x)))} />
-            <button type="button" className="icon-btn" title="Retirer" aria-label="Retirer" onClick={() => setMaisons((m) => m.filter((_, k) => k !== i))}><X size={16} /></button>
+            <button type="button" className="icon-btn" data-aide="Retirer" aria-label="Retirer" onClick={() => setMaisons((m) => m.filter((_, k) => k !== i))}><X size={16} /></button>
           </div>
         ))}
         <button type="button" onClick={() => setMaisons((m) => [...m, { tierGuid: paliers[0]?.guid ?? "", maisons: 50 }])}><Plus size={16} aria-hidden />Ajouter un palier</button>
@@ -181,14 +181,14 @@ export function CommandePlanner() {
         <section className="bloc">
         <h4>Ville</h4>
 
-        <label className="field">
+        <label className="field" data-aide={"Le nécessaire : seulement les services qui font tenir le palier.\nTous : plus d'habitants par maison, mais plus de sol."}>
           <span>Services</span>
           <select value={services} onChange={(e) => setServices(e.target.value as "minimal" | "complet")}>
-            <option value="minimal">Le nécessaire, le moins de sol</option>
-            <option value="complet">Tous, plus d'habitants par maison</option>
+            <option value="minimal">Le nécessaire</option>
+            <option value="complet">Tous</option>
           </select>
         </label>
-        <label className="field">
+        <label className="field" data-aide={"La façon de ranger les maisons.\nCarrés : en général moins de services.\nÎlots : longues rangées le long des rues."}>
           <span>Forme</span>
           <select value={trame} onChange={(e) => setTrame(e.target.value as "ilots" | "carres")}>
             <option value="carres">Carrés</option>
@@ -201,22 +201,21 @@ export function CommandePlanner() {
         </section>
 
         <section className="bloc">
-        <h4>Bâtiments en plus</h4>
+        <h4 tabIndex={0} data-aide="Un bâtiment que le plan ne poserait pas de lui-même, comme un théâtre ou une caserne. Sa place est réservée là où il sert le plus de maisons.">Bâtiments en plus</h4>
         <BatimentsVoulus catalog={catalog} province={region} dieu={dieu} voulus={voulus} onChange={setVoulus} />
 
         </section>
 
         <section className="bloc">
-        <h4>Production</h4>
-        <div className="field haut">
+        <h4 tabIndex={0} data-aide="Ce que l'île fabrique elle-même. Le reste arrive par bateau.">Production</h4>
+        <div className="field haut" data-aide="Un bien produit sur l'île l'est avec toute sa chaîne, jusqu'aux matières premières. Le reste est importé.">
           <span>Biens consommés par les maisons</span>
           <select aria-label="Biens consommés par les maisons" value={biens} onChange={(e) => setBiens(e.target.value as typeof biens)}>
             <option value="importer">Tous importés</option>
-            <option value="choisis">Une partie produite sur l'île, que je choisis</option>
+            <option value="choisis">Une partie produite sur l'île</option>
             <option value="produire">Tous produits sur l'île</option>
           </select>
           {biens === "choisis" && <ChipMultiSelect options={optionsBiens} selected={biensChoisis} onChange={setBiensChoisis} placeholder="Ajouter un bien à produire" />}
-          {biens !== "importer" && <span className="muted">Avec leur chaîne, jusqu'aux matières premières. Le reste est importé.</span>}
         </div>
         <span className="avec-icone ajout">
           <Search size={16} aria-hidden />
@@ -236,26 +235,26 @@ export function CommandePlanner() {
         )}
         {production.map((l, i) => (
           <div className="ligne-commande" key={l.defId}>
-            <span className="nom" title={nom(l.defId)}>{nom(l.defId)}</span>
+            <span className="nom" data-aide={nom(l.defId)}>{nom(l.defId)}</span>
             <input type="number" min={0} value={l.count}
               onChange={(e) => setProduction((p) => p.map((x, k) => (k === i ? { ...x, count: Math.max(0, Number(e.target.value) || 0) } : x)))} />
-            <button type="button" className="icon-btn" title="Retirer" aria-label="Retirer" onClick={() => setProduction((p) => p.filter((_, k) => k !== i))}><X size={16} /></button>
+            <button type="button" className="icon-btn" data-aide="Retirer" aria-label="Retirer" onClick={() => setProduction((p) => p.filter((_, k) => k !== i))}><X size={16} /></button>
           </div>
         ))}
         <details>
           <summary>Options avancées</summary>
-          <label className="checkbox">
+          <label className="checkbox" data-aide="Vigiles, médecins, puits : ils réduisent incendies, maladies et émeutes, mais prennent de la place.">
             <input type="checkbox" checked={institutions} onChange={(e) => setInstitutions(e.target.checked)} />
-            <span>Institutions (vigiles, médecins, puits…)</span>
+            <span>Institutions</span>
           </label>
-          <label className="checkbox">
+          <label className="checkbox" data-aide="Pour chaque atelier que tu ajoutes, pose aussi ceux qui le fournissent, jusqu'aux matières premières.">
             <input type="checkbox" checked={completer} onChange={(e) => setCompleter(e.target.checked)} />
-            <span>Compléter les chaînes jusqu'aux matières premières</span>
+            <span>Compléter les chaînes</span>
           </label>
-          <label className="field haut">
+          <label className="field haut" data-aide="Chaque atelier veut les ouvriers d'un palier précis. L'outil peut ajouter leurs maisons, ou seulement dire combien il en manque.">
             <span>Main-d'œuvre manquante</span>
             <select value={mainOeuvre} onChange={(e) => setMainOeuvre(e.target.value as "loger" | "signaler")}>
-              <option value="loger">Loger les ouvriers (maisons ajoutées)</option>
+              <option value="loger">Ajouter leurs maisons</option>
               <option value="signaler">Seulement la signaler</option>
             </select>
           </label>
@@ -263,7 +262,7 @@ export function CommandePlanner() {
 
         </section>
 
-        <div className="devis">
+        <div className="devis" data-aide="Estimation avant calcul, mise à jour à chaque changement.">
           <Chiffres liste={[
             { valeur: devis.habitants.toLocaleString("fr"), label: "habitants" },
             { valeur: nbBatiments.toLocaleString("fr"), label: "bâtiments" },
@@ -300,7 +299,7 @@ export function CommandePlanner() {
       <div className="pane-result">
         {!result && !running && (
           <EtatVide Icone={Hammer} titre="Ta ville sera dessinée ici">
-            Compose la commande à gauche. Le devis se met à jour à chaque changement, avant tout calcul.
+            Compose ta commande à gauche, puis lance le calcul.
           </EtatVide>
         )}
         {running && <EtatVide Icone={LoaderCircle} tourne titre="Le moteur dispose la ville">Dix à trente secondes, selon la taille de la commande.</EtatVide>}
@@ -324,8 +323,7 @@ export function CommandePlanner() {
               {result.manques.length > 0 && <div className="warn">{result.manques.map((m) => <div key={m}>{m}</div>)}</div>}
 
               <section className="section">
-                <h4>Bilan par maison</h4>
-                {!result.viable && <p style={{ marginBottom: 8 }}>Un attribut est en déficit. C'est une indication : rien n'a été retiré du plan.</p>}
+                <h4 tabIndex={0} data-aide="Moyenne par maison de l'île. En rouge, un attribut en déficit : le plan reste constructible, à toi de juger le risque.">Bilan par maison</h4>
                 <Attributs valeurs={result.bilan} maisons={maisonsPosees || 1} />
               </section>
 

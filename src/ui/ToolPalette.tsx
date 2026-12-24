@@ -1,19 +1,19 @@
 import { Diamond, Eraser, Grid2x2Plus, Grid2x2X, Move, MousePointer2, Radius, RotateCw, Route, Wheat, type LucideIcon } from "lucide-react";
 import { useStore, type Tool } from "../state/store";
 
-const GROUPS: { id: Tool; label: string; Icone: LucideIcon }[][] = [
+const GROUPS: { id: Tool; label: string; aide: string; Icone: LucideIcon }[][] = [
   [
-    { id: "select", label: "Sélection", Icone: MousePointer2 },
-    { id: "move", label: "Déplacer", Icone: Move },
+    { id: "select", label: "Sélection", aide: "Clique un bâtiment pour voir sa fiche", Icone: MousePointer2 },
+    { id: "move", label: "Déplacer", aide: "Glisse un bâtiment vers une autre place", Icone: Move },
   ],
   [
-    { id: "road", label: "Route", Icone: Route },
-    { id: "field", label: "Champ (bâtiment sélectionné)", Icone: Wheat },
-    { id: "erase", label: "Gomme (routes / champs)", Icone: Eraser },
+    { id: "road", label: "Route", aide: "Peins les cases de route", Icone: Route },
+    { id: "field", label: "Champ", aide: "Peins les champs de la ferme sélectionnée", Icone: Wheat },
+    { id: "erase", label: "Gomme", aide: "Efface routes et champs", Icone: Eraser },
   ],
   [
-    { id: "draw-grid", label: "Dessiner la grille", Icone: Grid2x2Plus },
-    { id: "erase-grid", label: "Masquer des cases", Icone: Grid2x2X },
+    { id: "draw-grid", label: "Dessiner la grille", aide: "Ajoute des cases constructibles", Icone: Grid2x2Plus },
+    { id: "erase-grid", label: "Masquer des cases", aide: "Retire des cases constructibles", Icone: Grid2x2X },
   ],
 ];
 
@@ -44,7 +44,7 @@ export function ToolPalette() {
             <button
               key={t.id}
               className={"tool" + (mode === t.id ? " active" : "")}
-              title={t.label}
+              data-aide={`${t.label}. ${t.aide}.`}
               aria-pressed={mode === t.id}
               aria-label={t.label}
               onClick={() => pick(t.id)}
@@ -56,11 +56,11 @@ export function ToolPalette() {
         </div>
       ))}
       <span className="tool-sep" />
-      <button className={"tool" + (diagonalBuild ? " active" : "")} title="Construction à 45°" aria-label="45 degrés" onClick={toggleDiagonalBuild}><Diamond size={18} aria-hidden /></button>
-      <button className="tool tool-rot" title={`Pivoter (R) — ${diagonalBuild ? 45 : 90}°`} aria-label="Pivoter" onClick={rotateCurrent}>
+      <button className={"tool" + (diagonalBuild ? " active" : "")} data-aide="Construire en biais, à 45°" aria-label="45 degrés" onClick={toggleDiagonalBuild}><Diamond size={18} aria-hidden /></button>
+      <button className="tool tool-rot" data-aide={`Tourner de ${diagonalBuild ? 45 : 90}° (touche R)`} aria-label="Pivoter" onClick={rotateCurrent}>
         <RotateCw size={17} aria-hidden /><span>{rotation}°</span>
       </button>
-      <button className={"tool" + (showRadius ? " active" : "")} title="Cases à portée d'un service" aria-label="Portées" aria-pressed={showRadius} onClick={toggleRadius}><Radius size={18} aria-hidden /></button>
+      <button className={"tool" + (showRadius ? " active" : "")} data-aide="Portées. Montre les cases qu'un service atteint." aria-label="Portées" aria-pressed={showRadius} onClick={toggleRadius}><Radius size={18} aria-hidden /></button>
     </div>
   );
 }

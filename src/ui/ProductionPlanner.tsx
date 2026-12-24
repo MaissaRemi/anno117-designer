@@ -144,7 +144,7 @@ export function ProductionPlanner() {
         {!islandId && <div className="warn">Choisis d'abord une île, en haut à gauche.</div>}
 
         <section className="bloc">
-        <h4>Biens à produire</h4>
+        <h4 tabIndex={0} data-aide="Les biens finis voulus et leur débit. Matières premières et ouvriers s'ajoutent tout seuls.">Biens à produire</h4>
         {biens.map((l, i) => (
           <div className="ligne-commande" key={l.good}>
             <select value={l.good} onChange={(e) => setBiens((b) => b.map((x, k) => (k === i ? { ...x, good: e.target.value } : x)))}>
@@ -153,15 +153,15 @@ export function ProductionPlanner() {
             <input type="number" aria-label={`${nomBien(l.good)} par minute`} min={0} step={0.5} value={l.parMinute}
               onChange={(e) => setBiens((b) => b.map((x, k) => (k === i ? { ...x, parMinute: Math.max(0, Number(e.target.value) || 0) } : x)))} />
             <span className="muted">/min</span>
-            <button type="button" className="icon-btn" title="Retirer" aria-label="Retirer" onClick={() => setBiens((b) => b.filter((_, k) => k !== i))}><X size={16} /></button>
+            <button type="button" className="icon-btn" data-aide="Retirer" aria-label="Retirer" onClick={() => setBiens((b) => b.filter((_, k) => k !== i))}><X size={16} /></button>
           </div>
         ))}
         <button type="button" disabled={!libres.length}
           onClick={() => setBiens((b) => [...b, { good: libres[0].good, parMinute: 10 }])}><Plus size={16} aria-hidden />Ajouter un bien</button>
         <label className="checkbox"
-          title="L'île est remplie : les débits saisis donnent seulement les proportions entre les biens (10 et 5 : deux fois plus du premier). Plusieurs poses, donc plus long.">
+          data-aide="Remplit l'île. Les débits saisis ne donnent plus que les proportions : 10 et 5, deux fois plus du premier. Calcul plus long.">
           <input type="checkbox" checked={maximum} onChange={(e) => setMaximum(e.target.checked)} />
-          <span>Produire le maximum<span className="muted">L'île est remplie, les débits donnent les proportions.</span></span>
+          <span>Produire le maximum</span>
         </label>
         </section>
 
@@ -172,7 +172,7 @@ export function ProductionPlanner() {
         <DieuSelect dieu={dieu} onDieu={setDieu} devotion={devotion} onDevotion={setDevotion} vide="aucun" />
 
         <div className="field haut"
-          title="Ce que la partie a débloqué : une matière dont la fertilité ou le gisement manque est importée. Rien de déclaré : tout est supposé présent.">
+          data-aide="Ce que cette île offre dans ta partie. Une matière absente est importée. Liste vide : tout est supposé présent.">
           <span>Fertilités et gisements</span>
           {islandId && (
             <ChipMultiSelect options={optionsFertilites} selected={fertilites}
@@ -182,10 +182,7 @@ export function ProductionPlanner() {
         </div>
 
         <details>
-          <summary>Bonus de productivité</summary>
-          <p className="muted" style={{ marginBottom: 10 }}>
-            Ceux de tes objets et spécialistes, à reporter du jeu. Ils s'ajoutent à ceux du dieu.
-          </p>
+          <summary data-aide="Ceux de tes objets et spécialistes, à reporter du jeu. Ils s'ajoutent à ceux du dieu."><span>Bonus de productivité</span></summary>
           <div className="ligne-commande">
             <span className="nom">Tous les ateliers</span>
             <input type="number" step={5} value={prodGlobale} onChange={(e) => setProdGlobale(Number(e.target.value) || 0)} />
@@ -193,7 +190,7 @@ export function ProductionPlanner() {
           </div>
           {ateliers.map((l) => (
             <div className="ligne-commande" key={l.defId}>
-              <span className="nom" title={l.nom}>{l.nom}</span>
+              <span className="nom" data-aide={l.nom}>{l.nom}</span>
               <input type="number" step={5} value={prodParAtelier[l.defId] ?? 0}
                 onChange={(e) => setProdParAtelier((p) => ({ ...p, [l.defId]: Number(e.target.value) || 0 }))} />
               <span className="muted">%</span>
@@ -204,7 +201,7 @@ export function ProductionPlanner() {
         </section>
 
         {biens.length > 0 && (
-          <div className="devis">
+          <div className="devis" data-aide="Estimation avant calcul, mise à jour à chaque changement.">
             <Chiffres liste={[
               { valeur: devis.lignes.reduce((n, l) => n + l.nombre, 0).toLocaleString("fr"), label: "bâtiments" },
               { valeur: devis.surface.total.toLocaleString("fr"), label: "cases environ" },
@@ -242,7 +239,7 @@ export function ProductionPlanner() {
       <div className="pane-result">
         {!result && !running && (
           <EtatVide Icone={Wheat} titre="Ton île de production sera dessinée ici">
-            Ajoute les biens à produire et leur débit. Ateliers, fermes, champs et ouvriers suivent.
+            Ajoute des biens à gauche, puis lance le calcul.
           </EtatVide>
         )}
         {running && (
@@ -270,7 +267,6 @@ export function ProductionPlanner() {
                 {result.servi
                   ? <div className="verdict good"><CircleCheck size={18} aria-hidden />Production entièrement posée et reliée</div>
                   : <div className="verdict moyen"><TriangleAlert size={18} aria-hidden />Production posée en partie</div>}
-                {resultatMaximum && <p className="muted">Débits les plus hauts que l'île tient en entier, dans les proportions saisies.</p>}
                 <button type="button" className="primary" onClick={poser}>Placer sur l'île</button>
               </div>
               {result.manques.length > 0 && <div className="warn">{result.manques.map((m) => <div key={m}>{m}</div>)}</div>}
@@ -278,7 +274,7 @@ export function ProductionPlanner() {
               <section className="section">
                 <h4><Wheat size={17} aria-hidden />Biens, par minute</h4>
                 <table className="table">
-                  <thead><tr><th>Bien</th><th className="n">{resultatMaximum ? "Retenu" : "Demandé"}</th><th className="n">Prévu ici</th><th className="n">Posé</th></tr></thead>
+                  <thead><tr><th>Bien</th><th className="n" data-aide={resultatMaximum ? "Le débit le plus haut que l'île tient en entier, dans les proportions saisies." : undefined}><span className={resultatMaximum ? "aide" : undefined}>{resultatMaximum ? "Retenu" : "Demandé"}</span></th><th className="n" data-aide="La part faite sur l'île ; le reste est importé."><span className="aide">Prévu ici</span></th><th className="n">Posé</th></tr></thead>
                   <tbody>
                     {result.objectif.map((o) => (
                       <tr key={o.good} className={o.pose < o.parMinute ? "bad" : undefined}>

@@ -510,3 +510,10 @@ details > summary:hover { color: var(--t); }
   *, ::before, ::after { transition: none !important; }
   .tourne { animation-duration: 4s; }
 }
+
+/* ---- infobulle : l'explication d'une option, au survol ---- */
+.infobulle { position: fixed; z-index: 100; max-width: 340px; width: max-content; padding: 9px 12px; border-radius: var(--r-md); background: var(--s3); border: 1px solid var(--line2); box-shadow: var(--ombre); color: var(--t); font-size: 13.5px; line-height: 1.45; white-space: pre-line; pointer-events: none; }
+/* un soulignement pointillé annonce une explication */
+.field[data-aide] > span:first-child, .checkbox[data-aide] > span, .slider[data-aide] > span:first-child, .aide,
+h3[data-aide], h4[data-aide], p[data-aide], details:not(.reglages) > summary[data-aide] > span, .chiffres [data-aide] > span { text-decoration: underline dotted var(--muted); text-decoration-thickness: 1px; text-underline-offset: 4px; }
+h3[data-aide], h4[data-aide], p[data-aide], .chiffres [data-aide], .attributs [data-aide], .aide { cursor: help; }

@@ -7,7 +7,7 @@ export function Biens({ liste, jauge }: { liste: BienAffiche[]; jauge?: number }
   return (
     <ul className="biens">
       {liste.map((b, i) => (
-        <li key={i} title={b.detail ?? b.nom}>
+        <li key={i} data-aide={b.detail ?? b.nom}>
           <span>{b.nom}</span>
           <b>{fr(b.parMinute)}</b>
           {!!jauge && <i style={{ width: `${(b.parMinute / jauge) * 100}%` }} />}

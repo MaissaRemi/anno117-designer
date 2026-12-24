@@ -73,13 +73,13 @@ export function CatalogEditor({ initial, onClose }: Props) {
           </label>
         </div>
 
-        <label className="checkbox">
+        <label className="checkbox" data-aide="Le bâtiment ne fonctionne que s'il touche une route.">
           <input
             type="checkbox"
             checked={d.needsRoad}
             onChange={(e) => set({ needsRoad: e.target.checked })}
           />
-          Nécessite une route
+          <span>Nécessite une route</span>
         </label>
         <label className="checkbox">
           <input
@@ -90,9 +90,9 @@ export function CatalogEditor({ initial, onClose }: Props) {
           Rotation possible
         </label>
 
-        <label className="checkbox">
+        <label className="checkbox" data-aide="Des cases à peindre autour du bâtiment, comme les champs d'une ferme.">
           <input type="checkbox" checked={hasField} onChange={(e) => setHasField(e.target.checked)} />
-          Champ / module requis
+          <span>Champ</span>
         </label>
         {hasField && (
           <div className="row indent">
@@ -119,9 +119,9 @@ export function CatalogEditor({ initial, onClose }: Props) {
           </div>
         )}
 
-        <label className="checkbox">
+        <label className="checkbox" data-aide="La distance à laquelle le bâtiment sert les autres.">
           <input type="checkbox" checked={hasRadius} onChange={(e) => setHasRadius(e.target.checked)} />
-          Rayon (service / boost)
+          <span>Portée</span>
         </label>
         {hasRadius && (
           <div className="row indent">
@@ -134,7 +134,7 @@ export function CatalogEditor({ initial, onClose }: Props) {
                 }
               >
                 <option value="service">service</option>
-                <option value="boost">boost</option>
+                <option value="boost">bonus</option>
               </select>
             </label>
             <label>

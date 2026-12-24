@@ -37,8 +37,8 @@ export function Catalog() {
     <aside className="panel">
       <div className="panel-tete">
         <div className="panel-titre">
-          <h3>Bâtiments</h3>
-          <button type="button" className="btn-ghost" onClick={() => setEditing("new")} title="Ajouter un bâtiment au catalogue"><Plus size={16} aria-hidden />Nouveau</button>
+          <h3 tabIndex={0} data-aide="Clique un bâtiment, puis la carte pour le poser. Seuls ceux de la province choisie en haut sont montrés.">Bâtiments</h3>
+          <button type="button" className="btn-ghost" onClick={() => setEditing("new")} data-aide="Crée un bâtiment qui n'est pas dans la liste."><Plus size={16} aria-hidden />Nouveau</button>
         </div>
         <span className="avec-icone">
           <Search size={16} aria-hidden />
@@ -57,7 +57,6 @@ export function Catalog() {
             key={d.id}
             className={"catalog-item" + (d.id === selectedDefId ? " active" : "")}
             onClick={() => setSelectedDef(d.id)}
-            title={d.nameInternal ?? d.name}
           >
             <BuildingIcon
               icon={d.icon}
@@ -76,7 +75,7 @@ export function Catalog() {
             <span className="ci-actions">
               <button
                 className="icon-btn"
-                title="Modifier"
+                data-aide="Modifier"
                 aria-label={`Modifier ${d.name}`}
                 onClick={(e) => {
                   e.stopPropagation();
@@ -87,7 +86,7 @@ export function Catalog() {
               </button>
               <button
                 className="icon-btn danger"
-                title="Supprimer"
+                data-aide="Supprimer"
                 aria-label={`Supprimer ${d.name}`}
                 onClick={(e) => {
                   e.stopPropagation();

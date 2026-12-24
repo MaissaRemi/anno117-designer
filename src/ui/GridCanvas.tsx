@@ -208,9 +208,9 @@ export function GridCanvas() {
         {hoverCell ? `${hoverCell.x}, ${hoverCell.y}` : "Molette : zoom. Glisser le fond : déplacer."}
       </div>
       <div className="flottant vue-bar">
-        <button type="button" title="Zoom arrière" aria-label="Zoom arrière" onClick={() => zoomerAuCentre(1 / 1.4)}><Minus size={17} /></button>
-        <button type="button" title="Zoom avant" aria-label="Zoom avant" onClick={() => zoomerAuCentre(1.4)}><Plus size={17} /></button>
-        <button type="button" title="Vue entière" aria-label="Vue entière" onClick={vueEntiere}><Maximize size={16} /></button>
+        <button type="button" data-aide="Zoom arrière" aria-label="Zoom arrière" onClick={() => zoomerAuCentre(1 / 1.4)}><Minus size={17} /></button>
+        <button type="button" data-aide="Zoom avant" aria-label="Zoom avant" onClick={() => zoomerAuCentre(1.4)}><Plus size={17} /></button>
+        <button type="button" data-aide="Vue entière" aria-label="Vue entière" onClick={vueEntiere}><Maximize size={16} /></button>
       </div>
     </div>
   );

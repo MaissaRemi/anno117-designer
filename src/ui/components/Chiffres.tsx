@@ -7,7 +7,7 @@ export function Chiffres({ liste }: { liste: Chiffre[] }) {
   return (
     <div className="chiffres">
       {liste.map((c, i) => (
-        <div key={i} title={c.titre}>
+        <div key={i} data-aide={c.titre}>
           <b className={c.ton}>{c.valeur}</b>
           <span>{c.label}</span>
         </div>

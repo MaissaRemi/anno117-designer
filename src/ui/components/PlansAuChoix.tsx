@@ -27,7 +27,7 @@ function bilan(p: Extract<AnyIslandPlanResult, { mode: "import" }>): string {
  */
 export function PlansAuChoix({ plans, choix, onChoix }: Props) {
   return (
-    <div className="plans-choix" role="radiogroup" aria-label="Plans proposés">
+    <div className="plans-choix" role="radiogroup" aria-label="Plans proposés" data-aide="Chaque plan est le meilleur sur un point. Clique pour l'afficher et le comparer.">
       {plans.map((p, i) => {
         if (p.mode !== "import") return null;
         const atouts = (p.atouts ?? []).map((c) => LIBELLE_CRITERE[c]);

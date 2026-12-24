@@ -38,14 +38,9 @@ export function RoadAudit({ onClose }: Props) {
   return (
     <div className="panel-body">
       <div className="panel-titre">
-        <h3>Bâtiments sans route</h3>
-        <button type="button" className="icon-btn" onClick={onClose} title="Fermer" aria-label="Fermer"><X size={18} /></button>
+        <h3 tabIndex={0} data-aide={`D'après les fichiers du jeu, ces ${list.length} bâtiments n'exigent pas de route${roadRootCount > 0 ? `, dont ${roadRootCount} comptoirs et entrepôts, d'où partent les routes` : ""}. Si l'un d'eux en demande une en jeu, corrige-le ici.`}>Bâtiments sans route</h3>
+        <button type="button" className="icon-btn" onClick={onClose} data-aide="Fermer" aria-label="Fermer"><X size={18} /></button>
       </div>
-      <p className="muted" style={{ marginBottom: 12 }}>
-        D'après les fichiers du jeu, ces {list.length} bâtiments n'exigent pas de route
-        {roadRootCount > 0 && `, dont ${roadRootCount} comptoirs et entrepôts, d'où partent les routes`}.
-        Si l'un d'eux en demande une en jeu, corrige-le ici.
-      </p>
       <span className="avec-icone">
         <Search size={16} aria-hidden />
         <input type="search" placeholder="Nom ou catégorie" aria-label="Filtrer" value={query} onChange={(e) => setQuery(e.target.value)} />
@@ -60,7 +55,7 @@ export function RoadAudit({ onClose }: Props) {
               {d.name}
               <span className="muted">{d.size.w} × {d.size.h}{d.roadRoot ? ", départ des routes" : ""}{d.placement === "water" ? ", côtier" : ""}</span>
             </div>
-            <button type="button" className="btn-ghost" onClick={() => requireRoad(d)} title="Ce bâtiment a besoin d'une route">Corriger</button>
+            <button type="button" className="btn-ghost" onClick={() => requireRoad(d)} data-aide="Noter que ce bâtiment a besoin d'une route.">Corriger</button>
           </div>
         ))}
       </div>

@@ -64,12 +64,11 @@ export function AssistantMonde({ initiale, nouvelle, etape: etapeInitiale = 0, o
         {etape === 0 && (
           <div className="monde-nom">
             <label>
-              Nom de la configuration
+              Nom de la partie
               <input autoFocus value={c.nom} placeholder="Ma partie avec Ethan"
                 onChange={(e) => maj((p) => ({ ...p, nom: e.target.value }))}
                 onKeyDown={(e) => { if (e.key === "Enter" && nomValide) aller(1); }} />
             </label>
-            <p className="muted">Une configuration décrit une partie : les îles des deux provinces, leurs fertilités et à qui elles sont.</p>
           </div>
         )}
         {etape === 1 && <EtapeIles c={c} maj={maj} majIle={majIle} />}
@@ -131,13 +130,13 @@ function EtapeIles({ c, maj, majIle }: {
             <Search size={16} aria-hidden />
             <input type="search" placeholder="Chercher par nom" aria-label="Chercher une île par nom" value={recherche} onChange={(e) => setRecherche(e.target.value)} />
           </span>
-          <button type="button" title="Tourner les vignettes d'un quart de tour : une île peut apparaître tournée sur la carte"
+          <button type="button" data-aide="Tourne les vignettes : une île peut apparaître tournée sur ta carte."
             onClick={() => setRotation((r) => (r + 90) % 360)}><RotateCw size={16} aria-hidden />{rotation}°</button>
         </div>
-        <p className="muted">Clique sur les îles que tu vois sur ta carte. Vert : terre constructible ; brun : relief ; bleu : rivière.</p>
+        <p className="muted" tabIndex={0} data-aide="Vert : terre constructible. Brun : relief. Bleu : rivière.">Clique sur les îles que tu vois sur ta carte.</p>
         <div className="island-grid monde-grille">
           {catalogue.map((isl) => (
-            <button key={isl.id} type="button" className={`island-card${nombre(isl.id) ? " choisie" : ""}`} onClick={() => ajouter(isl)} title={isl.id}>
+            <button key={isl.id} type="button" className={`island-card${nombre(isl.id) ? " choisie" : ""}`} onClick={() => ajouter(isl)}>
               <IslandThumb island={isl} size={112} rotation={rotation} />
               <span className="island-name">{nomIle(isl.id)}</span>
               <span className="muted">{isl.size.w} × {isl.size.h}{nombre(isl.id) ? `, ×${nombre(isl.id)}` : ""}</span>
@@ -163,7 +162,7 @@ function EtapeIles({ c, maj, majIle }: {
                     <b>{nomIle(i.ileId)}</b>
                     <span className="muted">{resumeFertilites(i)}</span>
                   </div>
-                  <button type="button" className="icon-btn" title="Retirer" aria-label={`Retirer ${nomIle(i.ileId)}`} onClick={(e) => { e.stopPropagation(); retirer(i.cle); }}><X size={16} /></button>
+                  <button type="button" className="icon-btn" data-aide="Retirer" aria-label={`Retirer ${nomIle(i.ileId)}`} onClick={(e) => { e.stopPropagation(); retirer(i.cle); }}><X size={16} /></button>
                 </div>
               ))}
             </div>
@@ -191,7 +190,7 @@ function FicheIle({ ile, majIle }: { ile: IleDuMonde; majIle: (cle: string, f: (
         <input value={ile.libelle ?? ""} placeholder={nomIle(ile.ileId)}
           onChange={(e) => majIle(ile.cle, (i) => ({ ...i, libelle: e.target.value || undefined }))} />
       </label>
-      <label className="checkbox">
+      <label className="checkbox" data-aide="Coche si tu ne les as pas encore vues en jeu. Décochée, tu choisis chacune.">
         <input type="checkbox" checked={ile.fertilites === null}
           onChange={(e) => majIle(ile.cle, (i) => ({ ...i, fertilites: e.target.checked ? null : [] }))} />
         <span>Fertilités inconnues</span>
@@ -216,10 +215,7 @@ function FicheIle({ ile, majIle }: { ile: IleDuMonde; majIle: (cle: string, f: (
 function EtapePropriete({ c, majIle }: { c: ConfigurationMonde; majIle: (cle: string, f: (i: IleDuMonde) => IleDuMonde) => void }) {
   return (
     <div className="monde-propriete">
-      <p className="muted">
-        Indique les îles qui sont à toi. Les autres peuvent être achetables, à un adversaire, ou inconnues :
-        le moteur pourra proposer d'acheter une île achetable ou inconnue, jamais celle d'un adversaire.
-      </p>
+      <p className="muted" tabIndex={0} data-aide="L'outil pourra te proposer d'acheter une île achetable ou inconnue, jamais celle d'un adversaire.">Indique à qui est chaque île.</p>
       {WORLDS.map((w) => {
         const liste = c.iles.filter((i) => provinceDe(i) === w.region);
         if (!liste.length) return null;

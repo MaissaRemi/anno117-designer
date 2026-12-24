@@ -58,7 +58,7 @@ export function TopBar() {
   return (
     <header className="topbar">
       {/* L'île courante est le sujet de l'écran : on la voit, et c'est là qu'on en change. */}
-      <button type="button" className="ile-courante" onClick={() => setIslOpen(true)} title="Changer d'île">
+      <button type="button" className="ile-courante" onClick={() => setIslOpen(true)} data-aide="L'île sur laquelle tu travailles. Clique pour en changer.">
         {ile ? <IslandThumb island={ile} size={38} /> : <span className="vide"><MapPlus size={19} aria-hidden /></span>}
         <span>
           <b>{ile ? nomIle(ile.id) : "Choisir une île"}</b>
@@ -71,15 +71,15 @@ export function TopBar() {
 
       {editeur && (
         <>
-          <button className="icon-btn" onClick={undo} disabled={!canUndo} title="Annuler (Ctrl+Z)" aria-label="Annuler"><Undo2 size={19} /></button>
-          <button className="icon-btn" onClick={redo} disabled={!canRedo} title="Rétablir (Ctrl+Y)" aria-label="Rétablir"><Redo2 size={19} /></button>
+          <button className="icon-btn" onClick={undo} disabled={!canUndo} data-aide="Annuler (Ctrl+Z)" aria-label="Annuler"><Undo2 size={19} /></button>
+          <button className="icon-btn" onClick={redo} disabled={!canRedo} data-aide="Rétablir (Ctrl+Y)" aria-label="Rétablir"><Redo2 size={19} /></button>
           <span className="sep" />
         </>
       )}
       <Provinces value={world} onChange={setWorld} />
 
       <div className="menu">
-        <button className="icon-btn" onClick={() => setMenu((m) => !m)} aria-label="Menu fichier" aria-expanded={menu} title="Fichier"><EllipsisVertical size={19} /></button>
+        <button className="icon-btn" onClick={() => setMenu((m) => !m)} aria-label="Menu fichier" aria-expanded={menu} data-aide="Fichier : nouvelle grille, importer, exporter"><EllipsisVertical size={19} /></button>
         {menu && (
           <>
             <div className="voile" onClick={close} />
@@ -101,7 +101,7 @@ export function TopBar() {
               {/* Empreinte du bundle CHARGÉ : dit si un onglet tourne encore sur un ancien code
                   après un rebuild. Cf. src/buildStamp.ts. */}
               <span className="tb-build"
-                title={`Bundle chargé : ${BUILD_ID}\nComparer à « ls dist/assets » après un build local.\nSi le nom diffère, recharge avec Ctrl+Shift+R.`}>
+                data-aide={`Bundle chargé : ${BUILD_ID}\nComparer à « ls dist/assets » après un build local.\nSi le nom diffère, recharge avec Ctrl+Shift+R.`}>
                 Version {BUILD_ID}
               </span>
             </div>

@@ -42,7 +42,7 @@ export function CoveragePanel({ onClose }: Props) {
     <div className="panel-body">
       <div className="panel-titre">
         <h3>Couverture des services</h3>
-        <button type="button" className="icon-btn" onClick={onClose} title="Fermer" aria-label="Fermer"><X size={18} /></button>
+        <button type="button" className="icon-btn" onClick={onClose} data-aide="Fermer" aria-label="Fermer"><X size={18} /></button>
       </div>
       {report.services.length === 0
         ? <p className="muted">Aucune maison à desservir. Place un plan, ou pose des maisons.</p>
@@ -68,7 +68,7 @@ export function CoveragePanel({ onClose }: Props) {
             <b className={s.hasRadius ? ton(s.pct) : "muted"}>{s.hasRadius ? `${s.pct} %` : "–"}</b>
             {s.hasRadius && s.uncovered.length > 0 && (
               <button type="button" className={`icon-btn${shown === s.serviceId ? " active" : ""}`} onClick={() => highlight(s.serviceId, s.uncovered)}
-                title="Montrer sur la carte les maisons hors de portée" aria-label={`Maisons hors de portée : ${s.name}`} aria-pressed={shown === s.serviceId}>
+                data-aide="Montrer sur la carte les maisons hors de portée" aria-label={`Maisons hors de portée : ${s.name}`} aria-pressed={shown === s.serviceId}>
                 {shown === s.serviceId ? <EyeOff size={17} /> : <Eye size={17} />}
               </button>
             )}

@@ -11,7 +11,7 @@ interface Props {
  */
 export function RoadTypeSelect({ value, onChange }: Props) {
   return (
-    <label className="field">
+    <label className="field" data-aide="Une route pavée ou en marbre allonge de moitié la portée des services : il en faut donc moins.">
       <span>Routes</span>
       <select value={value} onChange={(e) => onChange(e.target.value as RoadType)}>
         {ROAD_TYPES.map((r) => (

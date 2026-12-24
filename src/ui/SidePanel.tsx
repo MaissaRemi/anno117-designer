@@ -38,7 +38,7 @@ export function SidePanel() {
         <BuildingIcon icon={def.icon} color={def.color} className="sp-icon" fallbackClassName="sp-swatch" />
         <h3>{def.name}</h3>
         <span className="spacer" />
-        <button type="button" className="icon-btn" title="Désélectionner" aria-label="Désélectionner" onClick={() => setSelectedUid(null)}><X size={18} /></button>
+        <button type="button" className="icon-btn" data-aide="Désélectionner" aria-label="Désélectionner" onClick={() => setSelectedUid(null)}><X size={18} /></button>
       </div>
       <dl className="fiche">
         <dt>Emprise</dt><dd>{def.size.w} × {def.size.h}</dd>
@@ -69,7 +69,7 @@ export function SidePanel() {
         <div className="btn-row">
           <button type="button" onClick={() => rotateBuilding(b.uid)} disabled={!def.rotatable}><RotateCw size={16} aria-hidden />Pivoter</button>
           <button type="button" className={b.locked ? "active" : ""} aria-pressed={b.locked} onClick={() => toggleLock(b.uid)}
-            title="Un bâtiment verrouillé reste en place : les plans le contournent">
+            data-aide="Un bâtiment verrouillé reste en place : les plans le contournent">
             {b.locked ? <Lock size={16} aria-hidden /> : <LockOpen size={16} aria-hidden />}{b.locked ? "Verrouillé" : "Verrouiller"}
           </button>
         </div>

@@ -24,17 +24,17 @@ const resume = (t: Technologie) => [...new Set(t.effets.map((e) => (e.valeur && 
 function ChoixRecherche({ value, onChange }: { value: string[]; onChange: (r: string[]) => void }) {
   return (
     <details>
-      <summary>Technologies acquises : {value.length} sur {TECHNOLOGIES.length}</summary>
+      <summary data-aide="Celles que tu as déjà recherchées en jeu : elles changent portées, productivité, entretien et eau. Lues dans la sauvegarde à l'import."><span>Technologies acquises : {value.length} sur {TECHNOLOGIES.length}</span></summary>
       <div className="btn-row" style={{ marginTop: 10 }}>
         <button type="button" onClick={() => onChange(TECHNOLOGIES.map((t) => t.guid))}>Tout cocher</button>
         <button type="button" onClick={() => onChange([])}>Tout décocher</button>
       </div>
       <div className="technologies">
         {TECHNOLOGIES.map((t) => (
-          <label key={t.guid} className="checkbox">
+          <label key={t.guid} className="checkbox" data-aide={`Effet : ${resume(t)}.`}>
             <input type="checkbox" checked={value.includes(t.guid)}
               onChange={(e) => onChange(e.target.checked ? [...value, t.guid] : value.filter((g) => g !== t.guid))} />
-            <span>{t.nom}<span className="muted">{resume(t)}</span></span>
+            <span>{t.nom}</span>
           </label>
         ))}
       </div>
@@ -62,7 +62,7 @@ export function ReglagesPartieResume({ value, onChange, flottant, children }: Pr
   }, [flottant]);
   return (
     <details className="reglages" ref={ref}>
-      <summary title="Réglages de la partie">
+      <summary data-aide="Les réglages de difficulté et la recherche de ta partie. Ils changent ce que les villes consomment et ce que l'île coûte : règle-les une fois.">
         <span>
           Partie : consommation <b>{LIBELLES_CRAN[value.consommation].toLowerCase()}</b>, entretien{" "}
           <b>{LIBELLES_CRAN[value.entretien].toLowerCase()}</b>, <b>{value.recherche.length}</b> technologie{value.recherche.length > 1 ? "s" : ""} sur {TECHNOLOGIES.length}
@@ -79,31 +79,31 @@ export function ReglagesPartieResume({ value, onChange, flottant, children }: Pr
 function ReglagesPartieSelects({ value, onChange }: Props) {
   return (
     <>
-      <label className="field" title="Réglage de la partie : Faible ×1, Moyen ×1,25, Élevé ×1,5, Très élevé ×1,75 sur les biens consommés par les maisons.">
+      <label className="field" data-aide={"Quantité de biens que consomment les maisons.\nFaible ×1, Moyen ×1,25, Élevé ×1,5, Très élevé ×1,75."}>
         <span>Consommation</span>
         <select value={value.consommation} onChange={(e) => onChange({ consommation: e.target.value as CranConsommation })}>
           {CRANS_CONSOMMATION.map((k) => <option key={k} value={k}>{LIBELLES_CRAN[k]}</option>)}
         </select>
       </label>
-      <label className="field" title="Réglage de la partie : Faible ×1, Moyen ×1,22, Élevé ×1,4 sur l'argent d'entretien et la main-d'œuvre des bâtiments.">
+      <label className="field" data-aide={"Argent et ouvriers que réclament les bâtiments.\nFaible ×1, Moyen ×1,22, Élevé ×1,4."}>
         <span>Entretien</span>
         <select value={value.entretien} onChange={(e) => onChange({ entretien: e.target.value as Cran })}>
           {CRANS.map((k) => <option key={k} value={k}>{LIBELLES_CRAN[k]}</option>)}
         </select>
       </label>
-      <label className="field" title="Réglage de la partie : les ouvriers que donne le comptoir de chaque île.">
+      <label className="field" data-aide="Les ouvriers que le comptoir de chaque île donne sans maison.">
         <span>Ouvriers du comptoir</span>
         <select value={value.ouvriersComptoir} onChange={(e) => onChange({ ouvriersComptoir: e.target.value as Difficulty })}>
           {OUVRIERS_COMPTOIR.map((k) => <option key={k} value={k}>{LIBELLES_OUVRIERS_COMPTOIR[k]}</option>)}
         </select>
       </label>
-      <label className="field" title="Jusqu'où l'on bâtit en mer : 14 cases du rivage au départ, 21 avec la technologie « Excellence portuaire », davantage avec « Invocation des abysses ».">
+      <label className="field" data-aide="Jusqu'où l'on bâtit en mer. Deux technologies l'agrandissent.">
         <span>Zone maritime</span>
         <select value={value.zoneMer} onChange={(e) => onChange({ zoneMer: e.target.value as ZoneMer })}>
           {Object.entries(LIBELLES_ZONE_MER).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
         </select>
       </label>
-      <label className="field" title="Technologies « Sanctuaires » (Latium) et « Art de la capitainerie » (Albion) : les bâtiments de production côtiers se posent entièrement sur l'eau, raccordés par une route sur l'eau.">
+      <label className="field" data-aide="Avec la bonne technologie, les bâtiments de production côtiers se posent entièrement sur l'eau et libèrent la côte.">
         <span>Production sur l'eau</span>
         <select value={value.surEau} onChange={(e) => onChange({ surEau: e.target.value as SurEau })}>
           {Object.entries(LIBELLES_SUR_EAU).map(([k, l]) => <option key={k} value={k}>{l}</option>)}

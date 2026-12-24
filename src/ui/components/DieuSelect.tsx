@@ -25,14 +25,14 @@ export function DieuSelect({ dieu, onDieu, devotion, onDevotion, vide }: Props) 
   const apercu = p && devotion !== "foi" ? effetsDuDieu(p, devotion) : undefined;
   return (
     <>
-      <label className="field">
+      <label className="field" data-aide="Le dieu tutélaire de l'île : il augmente la productivité de certains ateliers et donne un bonus aux maisons.">
         <span>Dieu</span>
         <select value={dieu} onChange={(e) => onDieu(e.target.value)}>
           <option value="">{vide}</option>
           {dieux().map((d) => <option key={d.id} value={d.id}>{nomDuDieu(d)}</option>)}
         </select>
       </label>
-      <label className="field" title="La dévotion d'une île monte jusqu'à sa Foi, qui grandit avec la population. « Selon la Foi » prend celle du plan ; un palier fixe décrit une île encore jeune.">
+      <label className="field" data-aide="Force des bonus du dieu. Elle monte jusqu'à la Foi de l'île, qui grandit avec la population. Choisis une valeur fixe pour une île encore jeune.">
         <span>Dévotion</span>
         <select
           value={String(devotion)}

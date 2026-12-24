@@ -9,9 +9,9 @@ const CommandePlanner = lazy(() => import("./CommandePlanner").then((m) => ({ de
 const ProductionPlanner = lazy(() => import("./ProductionPlanner").then((m) => ({ default: m.ProductionPlanner })));
 
 const MODES = [
-  { id: "commande", titre: "Ma commande", sous: "Je choisis les maisons et les bâtiments" },
-  { id: "remplir", titre: "Remplir l'île", sous: "Le plus d'habitants, ou de maisons, possible" },
-  { id: "production", titre: "Île de production", sous: "Des biens et leur débit" },
+  { id: "commande", titre: "Ma commande", sous: "Tu donnes le nombre de maisons par palier et les bâtiments voulus. L'outil ajoute ce qu'il leur faut et dessine la ville." },
+  { id: "remplir", titre: "Remplir l'île", sous: "Tu donnes un palier. L'outil loge le plus de monde possible sur toute l'île et propose plusieurs plans." },
+  { id: "production", titre: "Île de production", sous: "Tu donnes des biens et leur débit. L'outil place ateliers, fermes, champs et logements des ouvriers." },
 ] as const;
 
 /**
@@ -31,7 +31,7 @@ export function PlanifierView() {
       <div className="plan-barre">
         <div className="onglets" role="tablist" aria-label="Façon de planifier">
           {MODES.map((m) => (
-            <button key={m.id} type="button" role="tab" aria-selected={planMode === m.id} title={m.sous}
+            <button key={m.id} type="button" role="tab" aria-selected={planMode === m.id} data-aide={m.sous}
               className={planMode === m.id ? "active" : ""} onClick={() => setPlanMode(m.id)}>{m.titre}</button>
           ))}
         </div>

@@ -118,8 +118,7 @@ export function ResultatMondeVue({ c, r, vue, occupe, onAcheter, onRefuser }: Pr
 
         {suggestions.length > 0 && (
           <>
-            <h4>Îles à acheter</h4>
-            <p className="muted" style={{ marginBottom: 10 }}>Celles qui couvriraient le plus de ces manques, chacune jugée sur ce que les précédentes laissent.</p>
+            <h4 tabIndex={0} data-aide="Celles qui couvriraient le plus de ces manques, chacune jugée sur ce que les précédentes laissent.">Îles à acheter</h4>
             {suggestions.map((s) => {
               const ile = c.iles.find((x) => x.cle === s.cle)!;
               return (
@@ -143,9 +142,8 @@ export function ResultatMondeVue({ c, r, vue, occupe, onAcheter, onRefuser }: Pr
           </>
         )}
         {r.deficits.length > 0 && !suggestions.length && c.iles.some((i) => i.propriete === "achetable" || i.propriete === "inconnue") && (
-          <p className="muted">
-            Aucune île achetable ne réduirait le manque : chacune réclamerait plus (matières qu'elle ne produit pas, biens de
-            ses ouvriers) qu'elle ne produirait. Si tu connais leurs fertilités, renseigne-les : l'estimation en dépend.
+          <p className="muted" tabIndex={0} data-aide="Chacune réclamerait plus de matières et de biens pour ses ouvriers qu'elle n'en produirait. Renseigne leurs fertilités si tu les connais : l'estimation en dépend.">
+            Aucune île à acheter ne réduirait le manque
           </p>
         )}
         {r.bilan.surplus.length > 0 && (
@@ -161,15 +159,7 @@ export function ResultatMondeVue({ c, r, vue, occupe, onAcheter, onRefuser }: Pr
   if (vue === "construction") {
     return (
       <>
-        <p>Une étape par palier de la ville : lance ces productions, puis fais monter les maisons. Les îles qui fournissent les autres viennent d'abord.</p>
-        <details style={{ marginTop: 8 }}>
-          <summary>Ce que comptent ces chiffres</summary>
-          <p className="muted" style={{ marginTop: 6, maxWidth: "75ch" }}>
-            Les débits sont ceux du plan final. Tous les biens d'une étape ne sont pas indispensables pour monter au palier
-            suivant. Le coût comprend maisons, améliorations, services, ateliers, champs, rues (en terre d'abord, pavées dès
-            que la ville emploie le matériau) et conduites, sans les navires ni l'achat des îles.
-          </p>
-        </details>
+        <h4 tabIndex={0} data-aide={"Une étape par palier : lance ces productions, puis fais monter les maisons. Les îles qui fournissent les autres viennent d'abord.\nLes débits sont ceux du plan final ; tous ne sont pas indispensables pour monter au palier suivant."}>Ordre de construction</h4>
         <ol className="monde-ordre">
           {etapes.map((e, k) => (
             <li key={k}>
@@ -177,14 +167,9 @@ export function ResultatMondeVue({ c, r, vue, occupe, onAcheter, onRefuser }: Pr
               {!e.iles.length && <div className="muted">Aucune production nouvelle.</div>}
               {e.iles.map((i) => <div key={i.cle}><div>{nomDe(i.cle)}</div><BiensEnLigne liste={nommes(i.biens)} /></div>)}
               <div>
-                <div className="libelle">Coût</div>
+                <div className="libelle"><span className="aide" tabIndex={0} data-aide={`Maisons, améliorations, services, ateliers, champs, rues et conduites. Sans les navires ni l'achat des îles.${k === 0 ? `\nLe jeu donne ${ARGENT_DE_DEPART.map(fr).join(", ")} d'argent au départ selon la partie : bâtis le reste petit à petit.` : ""}`}>Coût</span></div>
                 <BiensEnLigne liste={[{ nom: "Argent", parMinute: e.cout[ARGENT] ?? 0 },
                   ...Object.entries(e.cout).filter(([g]) => g !== ARGENT).sort((a, b) => b[1] - a[1]).map(([g, n]) => ({ nom: goodName(g), parMinute: n }))]} />
-                {k === 0 && (
-                  <div className="muted">
-                    Le jeu donne {ARGENT_DE_DEPART.map(fr).join(", ")} d'argent au départ selon la partie. Au-delà, bâtis petit à petit avec ce que la ville rapporte.
-                  </div>
-                )}
               </div>
               <details>
                 <summary>Les villes consomment alors {e.demande.length} biens</summary>
@@ -204,13 +189,13 @@ export function ResultatMondeVue({ c, r, vue, occupe, onAcheter, onRefuser }: Pr
       {routes.length > 0 && (
         <>
           <div className="monde-reglages">
-            <label className="field">
+            <label className="field" data-aide="Le navire employé sur toutes les routes, pour compter combien il en faut.">
               <span>Navire</span>
               <select value={guidNavire} onChange={(e) => setGuidNavire(e.target.value)}>
                 {NAVIRES.map((n) => <option key={n.guid} value={n.guid}>{n.nom}, {n.cales} cales</option>)}
               </select>
             </label>
-            <label className="field" title="Mât, rames, coque : chaque module occupe une cale. Leur effet sur la vitesse dépend du vent et n'est pas compté.">
+            <label className="field" data-aide="Mât, rames, coque : chacun occupe une cale. Leur effet sur la vitesse n'est pas compté.">
               <span>Modules par navire</span>
               <select value={poses} onChange={(e) => setModules(Number(e.target.value))}>
                 {Array.from({ length: navire.modules + 1 }, (_, k) => <option key={k} value={k}>{k}</option>)}
@@ -220,11 +205,10 @@ export function ResultatMondeVue({ c, r, vue, occupe, onAcheter, onRefuser }: Pr
           {flotte > 0 && (
             <div style={{ margin: "8px 0 14px" }}>
               <Chiffres liste={[
-                { valeur: flotte, label: "navires environ" },
+                { valeur: flotte, label: "navires environ", titre: "Estimé d'après des trajets mesurés dans des sauvegardes." },
                 { valeur: routes.length, label: "routes" },
                 { valeur: fr(flotte * navire.entretien), label: "argent par minute d'entretien, hors bilan" },
               ]} />
-              <p className="muted" style={{ marginTop: 10 }}>Durées estimées d'après des trajets mesurés dans des sauvegardes.</p>
             </div>
           )}
           {sansDuree > 0 && <p className="info">{sansDuree} route{sansDuree > 1 ? "s" : ""} sans durée, non comptée{sansDuree > 1 ? "s" : ""} : la position des îles manque, elle vient de l'import d'une sauvegarde.</p>}

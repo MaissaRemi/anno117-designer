@@ -44,3 +44,5 @@ documentation, messages de commit), parce que tout l'existant l'est. Le README r
 - PowerShell 5.1 : `R` est un alias réservé ; pas de `&&`.
 - Bash (Git Bash) disponible ; Python lancé avec `-I` pour les scripts sur des fichiers extraits.
 - Le serveur de développement se lance par le panneau navigateur (`.claude/launch.json`, `dev`).
+- Interface : une explication va dans `data-aide` (infobulle commune), en une ou deux phrases sans jargon ; pas de texte d'aide
+  affiché en permanence, pas d'attribut `title`.

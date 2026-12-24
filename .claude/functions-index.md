@@ -29,7 +29,7 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 ### `src/calcul/taches.ts` — ESSAIS INDÉPENDANTS, SUR UN OU PLUSIEURS FILS
 - `Tache` (interface, L9) [7]
 - `Demande` (interface, L21) [1]
-- `Calcul` (type, L26) [8]
+- `Calcul` (type, L26) [10]
 - `executer` (function, L28) [5]
 - `executerAvec` (function, L35) [2] : `segment` entoure chaque reprise du calcul : les réglages globaux de la recherche ne survivent pas à une attente.
 
@@ -501,7 +501,7 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `enfant` (const, L104) [1]
 - `enfants` (const, L105) [3]
 - `chemin` (const, L106) [23]
-- `attribut` (const, L108) [17]
+- `attribut` (const, L108) [18]
 - `attributs` (const, L109) [23]
 - `entier` (function, L112) [25] : Un entier little-endian signé, de la taille de la donnée (1, 2, 4 ou 8 octets).
 - `entier64Texte` (function, L125) [1] : Un entier 64 bits signé, en texte (il ne tient pas dans un nombre JavaScript).
@@ -646,7 +646,7 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 ### `src/optimizer/types.ts` — Un plan à poser dans l'éditeur (`applyOptimization`).
 - `OptimizeResult` (interface, L9) [1]
 ### `src/optimizer/viability.ts` — CE MODULE EST LA SEULE SOURCE DE VÉRITÉ SUR « VIABLE »
-- `BRUIT_VITAL` (const, L50) [5] : PLANCHER DE BRUIT DU MODÈLE D'ATTRIBUTS
+- `BRUIT_VITAL` (const, L50) [6] : PLANCHER DE BRUIT DU MODÈLE D'ATTRIBUTS
 - `verdictViable` (const, L58) [4] : VERDICT du plan LIVRÉ : tolérance joueur + plancher de bruit, par maison.
 - `severiteVitale` (const, L72) [5] : DÉFICIT VITAL LE PLUS PROFOND, PAR MAISON
 - `SEVERITE_INGERABLE` (const, L91) [1] : SÉVÉRITÉ au-delà de laquelle une ville est tenue pour ingérable, en points vitaux par maison.
@@ -862,6 +862,8 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `EtatVide` (function, L7) [5]
 ### `src/ui/components/FormeSvg.tsx`
 - `FormeSvg` (function, L22) [1] : Une forme dessinée case par case, pour la recopier en jeu : la grille se compte, la sortie est fléchée.
+### `src/ui/components/Infobulle.tsx` — Colonnes étroites : l'infobulle s'ouvre à côté d'elles.
+- `Infobulle` (function, L12) [3] : L'infobulle de l'application, montée une seule fois.
 ### `src/ui/components/IslandThumb.tsx` — VIGNETTE D'UNE ÎLE, pour la reconnaître d'un coup d'œil : terre constructible, relief, rivières et bande d'eau côtière, d'après les zones du jeu (`te…
 - `IslandThumb` (function, L32) [5]
 ### `src/ui/components/PlanPreview.tsx` — Carte de prévisualisation d'un plan — colorée par PALIER ATTEINT, navigable, et capable de montrer la portée réelle d'un service au survol.
@@ -878,10 +880,13 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 ### `src/ui/components/RunPanel.tsx` — Un résultat est affiché : relancer n'est plus l'action principale, le bouton s'efface.
 - `RunPanel` (function, L13) [4] : Bandeau d'action en bas des réglages, toujours visible : lancer, suivre, lire l'erreur.
 ### `src/ui/components/Segments.tsx` — Un choix parmi quelques-uns, tous visibles : province, propriétaire d'une île.
-- `Segments` (function, L9) [2]
+- `Segments` (function, L10) [2]
 ### `src/ui/components/chipFilter.ts` — Filtre pur : options dont le label matche `query` (insensible casse/accents), hors déjà sélectionnés.
 - `Opt` (interface, L1) [1]
 - `filterOptions` (function, L6) [2]
+### `src/ui/components/placer-infobulle.ts` — Coin haut gauche de l'infobulle.
+- `Cadre` (interface, L1) [0]
+- `placerInfobulle` (function, L9) [2]
 
 ## src/ui/monde
 
@@ -908,6 +913,6 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 ## src/ui/shell
 
 ### `src/ui/shell/AppShell.tsx`
-- `AppShell` (function, L13) [1] : Coquille de l'application : nav latérale + barre du haut + contenu du mode courant.
-### `src/ui/shell/NavRail.tsx` — Barre de navigation : les modes de l'application.
-- `NavRail` (function, L12) [1]
+- `AppShell` (function, L14) [1] : Coquille de l'application : nav latérale + barre du haut + contenu du mode courant.
+### `src/ui/shell/NavRail.tsx`
+- `NavRail` (function, L12) [1] : Barre de navigation : les modes de l'application.

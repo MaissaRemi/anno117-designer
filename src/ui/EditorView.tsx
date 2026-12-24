@@ -25,9 +25,9 @@ export function EditorView() {
           <ToolPalette />
           <div className="flottant diag-bar">
             <button aria-pressed={diagnostic === "coverage"} className={diagnostic === "coverage" ? "active" : ""} onClick={() => toggle("coverage")}
-              title="Quelles maisons chaque service atteint"><RadioTower size={17} aria-hidden />Couverture</button>
+              data-aide="Pour chaque service, la part des maisons atteintes, et celles qui sont hors de portée."><RadioTower size={17} aria-hidden />Couverture</button>
             <button aria-pressed={diagnostic === "audit"} className={diagnostic === "audit" ? "active" : ""} onClick={() => toggle("audit")}
-              title="Bâtiments notés comme se passant de route"><Route size={17} aria-hidden />Routes</button>
+              data-aide="La liste des bâtiments qui se passent de route, à corriger si le jeu en demande une."><Route size={17} aria-hidden />Routes</button>
           </div>
         </div>
 
