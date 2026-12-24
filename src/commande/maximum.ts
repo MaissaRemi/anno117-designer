@@ -2,7 +2,8 @@ import type { BuildingDef, GridShape } from "../model/types";
 import type { DefLookup } from "../engine/rules";
 import type { DispositionOpts } from "./disposition";
 import { nomenclature, type Commande } from "./nomenclature";
-import { planifierCommande, tenue, type PlanCommande } from "./planifier";
+import { ensemble, executer, type Calcul } from "../calcul/taches";
+import { calculCommande, tenue, type PlanCommande } from "./planifier";
 
 /**
  * ═══ PRODUIRE LE MAXIMUM ══════════════════════════════════════════════════════════════
@@ -25,30 +26,39 @@ const PRECISION = 1.01;
 /** Part de la terre visée quand on monte : au-delà, les poses échouent presque toujours. */
 const VISEE = 0.8;
 
-export function planifierMaximum(
+export function* calculMaximum(
   grid: GridShape,
   commande: Commande,
   catalog: BuildingDef[],
   lookup: DefLookup,
   opts: DispositionOpts = {},
-): PlanCommande {
+  /** Des fils sont libres : poser d'avance les deux suites possibles d'une coupe en deux. */
+  dAvance = false,
+): Calcul<PlanCommande> {
   const base = (commande.objectif ?? []).filter((o) => o.parMinute > 0);
   const aLEchelle = (k: number): Commande => ({
     ...commande,
     objectif: base.map((o) => ({ ...o, parMinute: Math.floor(o.parMinute * k * 100) / 100 })).filter((o) => o.parMinute > 0),
   });
   const surface = nomenclature(aLEchelle(1), catalog, lookup).surface.total;
-  if (!base.length || surface <= 0) return planifierCommande(grid, commande, catalog, lookup, opts);
+  if (!base.length || surface <= 0) return yield* calculCommande(grid, commande, catalog, lookup, opts);
 
   let k = (REMPLISSAGE * grid.usable.filter(Boolean).length) / surface;
   let bas = 0, haut = Infinity;
   let meilleur: PlanCommande | undefined, dernier: PlanCommande | undefined;
   /** Ce qui a manqué à l'essai refusé le plus proche du maximum : la raison du plafond. */
   let refus: string[] = [];
+  const poses = new Map<number, PlanCommande>();
   for (let i = 0; i < ESSAIS; i++) {
-    const c = aLEchelle(k);
-    if (!c.objectif!.length) break;
-    const p = planifierCommande(grid, c, catalog, lookup, opts);
+    if (!aLEchelle(k).objectif!.length) break;
+    if (!poses.has(k)) {
+      const suites = dAvance && bas > 0 && haut < Infinity && i + 1 < ESSAIS
+        ? [...(haut / k < PRECISION ? [] : [(k + haut) / 2]), ...(k / bas < PRECISION ? [] : [(bas + k) / 2])] : [];
+      const ks = [k, ...suites];
+      const plans = yield* ensemble(ks.map((q) => calculCommande(grid, aLEchelle(q), catalog, lookup, opts)));
+      ks.forEach((q, j) => poses.set(q, plans[j]));
+    }
+    const p = poses.get(k)!;
     const t = tenue(p);
     dernier = p;
     // tenu, et ce qui est posé a ses ouvriers (E3) : un plan qui en manque n'est pas un maximum
@@ -67,5 +77,8 @@ export function planifierMaximum(
     // passerait pour un échec du moteur
     return { ...meilleur, avertissements: [...meilleur.avertissements, `Au-delà, la pose ne tient plus : ${refus.slice(0, 3).join(" ; ")}`] };
   }
-  return meilleur ?? dernier ?? planifierCommande(grid, commande, catalog, lookup, opts);
+  return meilleur ?? dernier ?? (yield* calculCommande(grid, commande, catalog, lookup, opts));
 }
+
+/** `calculMaximum` sur place, d'un seul fil. */
+export const planifierMaximum = (...a: Parameters<typeof calculMaximum>): PlanCommande => executer(calculMaximum(...a));

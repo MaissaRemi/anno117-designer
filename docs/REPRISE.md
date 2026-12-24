@@ -326,6 +326,11 @@ accepte mines, carrières et sources sur leur emplacement ; la légende d'un pla
 bâtiments de travail) ; « Ma commande » et « Remplir l'île » laissent choisir les biens produits sur l'île, tous ou une
 liste. `VERSION_CALCUL` = 17. Raisons et limites : `.claude/decisions.md`.
 
+**Temps de calcul** (24/12) : mêmes plans, bâtiment pour bâtiment, en 3 à 18 fois moins de temps sur moyenne 01. Un balayage
+refait pour chaque atelier est supprimé, et les essais indépendants d'un moteur se répartissent sur dix fils au plus
+(`src/calcul/`, moteurs écrits en générateurs). Une optimisation se vérifie en comparant les plans, pas les habitants.
+Mesures : `.claude/decisions.md`.
+
 ## Ce qui reste à faire, par intérêt (12/11/2026)
 
 Feuille de route détaillée : `.claude/ROADMAP.md`.

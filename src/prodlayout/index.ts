@@ -44,6 +44,9 @@ export interface BasketPlan {
   advisories: Advisory[];
 }
 
+/** Le catalogue par identifiant, une fois par catalogue : un plan d'île pose des centaines de lots. */
+const parId = new WeakMap<BuildingDef[], Map<string, BuildingDef>>();
+
 /** Entrepôt canonique de la région : plus petit GUID, templates des deux mondes (`model/entrepot.ts`). */
 export function pickWarehouse(catalog: BuildingDef[], region?: string): BuildingDef {
   const found = pickWarehouseDef(catalog, region);
@@ -82,8 +85,10 @@ export function planFromBasket(
   if (!basket.lines.length) {
     return { refuse: true, raison: "Le panier est vide.", nonServis: [] };
   }
-  const byId = new Map(catalog.map((d) => [d.id, d]));
-  const lookup = (id: string) => byId.get(id);
+  let byId = parId.get(catalog);
+  if (!byId) parId.set(catalog, (byId = new Map(catalog.map((d) => [d.id, d]))));
+  const index = byId;
+  const lookup = (id: string) => index.get(id);
   const nom = (id: string) => lookup(id)?.name ?? id;
   const warehouse = pickWarehouse(catalog, opts.region ?? basket.lines.map((l) => lookup(l.defId)?.region).find(Boolean));
 

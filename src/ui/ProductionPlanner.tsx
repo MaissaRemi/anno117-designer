@@ -247,7 +247,7 @@ export function ProductionPlanner() {
         )}
         {running && (
           <EtatVide Icone={LoaderCircle} tourne titre="Le moteur dispose la production">
-            {maximum ? "Une à deux minutes sur une grande île : il essaie plusieurs débits." : "Quelques secondes à une minute."}
+            {maximum ? "Jusqu'à une minute sur une grande île : il essaie plusieurs débits." : "Quelques secondes."}
           </EtatVide>
         )}
         {result && !running && (

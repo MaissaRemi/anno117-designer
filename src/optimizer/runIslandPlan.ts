@@ -1,5 +1,6 @@
 import type { IslandPlanRequest, IslandPlanResult } from "./islandPlan";
 import type { IslandPlanMsg } from "./islandPlanWorker";
+import { filsDisponibles } from "../calcul/fils";
 
 export type AnyIslandPlanResult = IslandPlanResult;
 
@@ -7,6 +8,7 @@ export type AnyIslandPlanResult = IslandPlanResult;
 export function runIslandPlan(
   req: IslandPlanRequest,
   onProgress?: (step: number, total: number) => void,
+  fils = filsDisponibles(),
 ): { promise: Promise<AnyIslandPlanResult>; cancel: () => void } {
   const worker = new Worker(new URL("./islandPlanWorker.ts", import.meta.url), { type: "module" });
   const promise = new Promise<AnyIslandPlanResult>((resolve, reject) => {
@@ -25,7 +27,7 @@ export function runIslandPlan(
       reject(new Error(e.message || "Erreur du planificateur d'île"));
       worker.terminate();
     };
-    worker.postMessage(req);
+    worker.postMessage({ ...req, fils });
   });
   return { promise, cancel: () => worker.terminate() };
 }

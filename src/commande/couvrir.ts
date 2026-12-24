@@ -31,6 +31,12 @@ export function couvrirAuMoindreCout(
   const mots = aCouvrir.length;
   const reste = aCouvrir.slice();
   const nb = new Uint8Array(mots * 32);
+  // toutes les vues bout à bout, et les seuls mots où il reste une maison à couvrir : cette boucle
+  // est la plus chaude du moteur
+  const plat = new Uint32Array(candidats.length * mots);
+  candidats.forEach((c, k) => plat.set(c.vues, k * mots));
+  const pertes = Float64Array.from(candidats, (c) => c.perte);
+  const actifs = new Int32Array(mots);
   let choix: number[] = [];
 
   const compter = (k: number, sens: 1 | -1) => {
@@ -46,18 +52,15 @@ export function couvrirAuMoindreCout(
       }
     }
   };
-  const gain = (k: number) => {
-    let n = 0;
-    const v = candidats[k].vues;
-    for (let m = 0; m < mots; m++) n += bits(v[m] & reste[m]);
-    return n;
-  };
   const reparer = (bruit: number) => {
     for (;;) {
       // la première copie se pose toujours : une ville a au moins un exemplaire de chaque type
-      let meilleur = -1, valeur = choix.length ? 0 : -Infinity;
+      let meilleur = -1, valeur = choix.length ? 0 : -Infinity, nbActifs = 0;
+      for (let m = 0; m < mots; m++) if (reste[m]) actifs[nbActifs++] = m;
       for (let k = 0; k < candidats.length; k++) {
-        const v = gain(k) * (1 - bruit * hasard()) - copie - candidats[k].perte;
+        let gain = 0;
+        for (let a = 0; a < nbActifs; a++) { const m = actifs[a], vus = plat[k * mots + m] & reste[m]; if (vus) gain += bits(vus); }
+        const v = gain * (1 - bruit * hasard()) - copie - pertes[k];
         if (v > valeur && !choix.some((j) => incompatibles(j, k))) { valeur = v; meilleur = k; }
       }
       if (meilleur < 0) return;

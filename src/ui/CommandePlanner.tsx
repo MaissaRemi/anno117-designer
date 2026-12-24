@@ -191,8 +191,8 @@ export function CommandePlanner() {
         <label className="field">
           <span>Forme</span>
           <select value={trame} onChange={(e) => setTrame(e.target.value as "ilots" | "carres")}>
-            <option value="carres">Carrés (10 à 30 s)</option>
-            <option value="ilots">Îlots en rangées (plus rapide)</option>
+            <option value="carres">Carrés</option>
+            <option value="ilots">Îlots en rangées</option>
           </select>
         </label>
         <RoadTypeSelect value={routes} onChange={setRoutes} />

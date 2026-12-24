@@ -226,16 +226,24 @@ export function planLocalProduction(
   gx = houses.length ? gx / houses.length : W / 2;
   gy = houses.length ? gy / houses.length : H / 2;
 
-  const spiral = (ok: (x: number, y: number) => boolean): { x: number; y: number } | null => {
-    const maxR = Math.max(W, H);
-    for (let r = 0; r <= maxR; r += 2) {
-      for (let dy = -r; dy <= r; dy += 2) for (let dx = -r; dx <= r; dx += 2) {
-        if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
-        const x = Math.round(gx + dx), y = Math.round(gy + dy);
-        if (ok(x, y)) return { x, y };
-      }
+  /** Positions de l'île en anneaux autour du barycentre, un pas sur deux : l'ordre des recherches. */
+  const enSpirale: { x: number; y: number }[] = [];
+  for (let r = 0; r <= Math.max(W, H); r += 2) for (let dy = -r; dy <= r; dy += 2) {
+    const y = Math.round(gy + dy);
+    if (y < 0 || y >= H) continue;
+    for (let dx = -r; dx <= r; dx += Math.abs(dy) === r ? 2 : 2 * r) {
+      const x = Math.round(gx + dx);
+      if (x >= 0 && x < W) enSpirale.push({ x, y });
     }
-    return null;
+  }
+  // Rien ne se libère pendant la pose : une position refusée à une emprise l'est pour toujours,
+  // et la recherche suivante reprend où la précédente s'est arrêtée.
+  const curseurs = new Map<string, number>();
+  const spiral = (cle: string, ok: (x: number, y: number) => boolean): { x: number; y: number } | null => {
+    let i = curseurs.get(cle) ?? 0;
+    while (i < enSpirale.length && !ok(enSpirale[i].x, enSpirale[i].y)) i++;
+    curseurs.set(cle, i);
+    return enSpirale[i] ?? null;
   };
 
   /**
@@ -262,8 +270,9 @@ export function planLocalProduction(
     for (const q of opts.preferred ?? []) {
       if (vacant(def, q.x, q.y) && roadAccess(def, q.x, q.y)) return { x: q.x, y: q.y };
     }
-    return spiral((x, y) => vacant(def, x, y) && roadAccess(def, x, y))
-      ?? spiral((x, y) => fits(def, x, y) && roadAccess(def, x, y));
+    const { w, h } = footprintSize(def, 0);
+    return spiral(`vide ${w}x${h}`, (x, y) => vacant(def, x, y) && roadAccess(def, x, y))
+      ?? spiral(`rase ${w}x${h}`, (x, y) => fits(def, x, y) && roadAccess(def, x, y));
   };
 
   // --- file de production : les VŒUX d'abord, puis le manifeste ------------------------

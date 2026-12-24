@@ -555,3 +555,26 @@ Choisie par Rémi parmi plusieurs directions, avec une exigence : une vraie inte
   côte comprises. « Remplir l'île » : ateliers seulement ; il posait des fermes sans champ et des pêcheurs à terre, il les
   importe désormais (`posableEnVille`). Produire en entier rase des maisons : la production est ajustée aux maisons
   restantes. Petite 06, tous les besoins : 156 maisons au lieu de 352, les matières premières restant importées.
+
+## Temps de calcul (24/12/2026)
+
+Rémi attendait dix minutes le plan d'une île avec sa production. Exigence : aller plus vite SANS changer un seul plan.
+- **Cause** : `optimizer/localProd.ts` rebalayait tout le carré autour du centre pour chaque atelier (80 % du temps de
+  « Remplir l'île » avec production). La spirale est précalculée et chaque emprise reprend où elle s'était arrêtée : rien ne
+  se libère pendant la pose, une place refusée le reste.
+- **Le reste** : tampons typés réutilisés, calculs refaits à l'identique mémorisés (carrés, lots, champs, main-d'œuvre).
+- **Essais répartis sur dix fils au plus** (`src/calcul/`). Les moteurs sont des générateurs qui cèdent leurs essais
+  indépendants (recettes, calages, tirages de la ville, ordres de production) et reçoivent les résultats dans l'ordre
+  demandé : le plan ne dépend pas du nombre de fils. Les tests restent sur un fil. Le monde partage les fils entre ses îles.
+- **Preuve** : 16 commandes, plan comparé à celui de `98952d1` bâtiment par bâtiment, 16 identiques, sur un fil comme sur dix.
+  `VERSION_CALCUL` inchangée.
+
+Moyenne 01, en secondes, un calcul à la fois sur une machine à vingt fils :
+
+| Calcul | Avant | Après |
+|---|---|---|
+| Remplir l'île, tous les biens produits, palier choisi par le moteur | 319 | 18 |
+| Remplir l'île, tous les biens produits | 102 | 8 |
+| Ma commande, tous les biens produits | 31 | 5 |
+| Produire le maximum, pain | 31 | 10 |
+| Produire le maximum, avec aqueduc | 107 | 40 |

@@ -13,6 +13,7 @@ import { EXIT_SIDES, type ExitSide } from "../prodlayout/exit";
 import { direUnmet } from "../prodlayout/unmet";
 import { planSlots } from "../optimizer/slotPlan";
 import { estEntrepot } from "../optimizer/kontor";
+import type { Calcul, Tache } from "../calcul/taches";
 import { distancesDeCroissance, type LignePosee } from "./disposition";
 
 /**
@@ -142,17 +143,27 @@ export function couper(lot: BasketLine[]): [BasketLine[], BasketLine[]] | null {
  * Pose la production d'une commande sur l'île, autour d'une ville déjà posée. `base` est le
  * masque constructible des moteurs (comptoir réservé, montagnes bloquées, masse principale).
  */
-export function disposerProduction(...a: Parameters<typeof disposerDansLOrdre>): PlanProduction {
+export function* calculProduction(...a: Parameters<typeof disposerDansLOrdre>): Calcul<PlanProduction> {
   // la ligne la moins servie dit ce que l'île produit : des ateliers sans leurs fermes ne comptent pas
   const servie = (p: PlanProduction) => Math.min(1, ...p.lignes.map((l) => l.pose / l.demande));
   const [grid, base, ville, lignes, catalog, lookup, opts] = a;
-  const melees = disposerDansLOrdre(...a);
+  const tache = (o: typeof opts): Tache => {
+    const donnees: DonneesProduction = { grid, base, ville, lignes, opts: o };
+    return { nom: "production", donnees, faire: () => disposerDansLOrdre(grid, base, ville, lignes, catalog, lookup, o) };
+  };
+  const autreOrdre = tache({ ...opts, fermesApres: true });
+  const [melees] = (yield { taches: [tache(opts)], ensuite: opts.fermesApres ? [] : [autreOrdre] }) as PlanProduction[];
   if (opts.fermesApres || servie(melees) === 1) return melees;
-  const apres = disposerDansLOrdre(grid, base, ville, lignes, catalog, lookup, { ...opts, fermesApres: true });
+  const [apres] = (yield { taches: [autreOrdre] }) as PlanProduction[];
   return servie(apres) > servie(melees) ? apres : melees;
 }
 
-function disposerDansLOrdre(
+/** Ce que `disposerDansLOrdre` reçoit d'un autre fil. */
+export interface DonneesProduction {
+  grid: GridShape; base: GridShape; ville: VilleExistante; lignes: BasketLine[]; opts: Parameters<typeof disposerDansLOrdre>[6];
+}
+
+export function disposerDansLOrdre(
   grid: GridShape,
   base: GridShape,
   ville: VilleExistante,
@@ -185,7 +196,8 @@ function disposerDansLOrdre(
   for (const b of ville.buildings) marquer(b);
   for (const r of ville.roads) { occ[r.y * W + r.x] = 1; route[r.y * W + r.x] = 1; }
   for (const a of ville.aqueducts ?? []) occ[a.y * W + a.x] = 1;
-  const libre = (c: number) => base.usable[c] && !occ[c];
+  const batissable = Uint8Array.from(base.usable, (u) => (u ? 1 : 0));
+  const libre = (c: number) => batissable[c] === 1 && !occ[c];
   /** Une route y passe : une case libre, ou une case réservée à la route (cf. routeSeule). */
   const franchissable = (c: number) => libre(c) || (routeSeule(base, c) && !occ[c]);
 
@@ -213,31 +225,32 @@ function disposerDansLOrdre(
     }
   }
 
+  const vuDe = new Int32Array(N), prev = new Int32Array(N), aVoir = new Int32Array(N);
+  let recherche = 0;
   /** Route la plus courte d'une case jusqu'au réseau, par des cases libres (`enMer` : ou sur l'eau constructible) ; null sinon. */
   const relier = (depart: number, enMer = false): RoadTile[] | null => {
     const passe = (c: number) => franchissable(c) || (enMer && !!grid.water![c] && !occ[c]);
     if (route[depart]) return [];
     if (!libre(depart) && !(enMer && passe(depart))) return null;
-    const prev = new Int32Array(N).fill(-2);
+    recherche++;
+    vuDe[depart] = recherche;
     prev[depart] = -1;
-    let front = [depart];
-    while (front.length) {
-      const next: number[] = [];
-      for (const c of front) {
-        const x = c % W;
-        for (const n of [x > 0 ? c - 1 : -1, x < W - 1 ? c + 1 : -1, c >= W ? c - W : -1, c < N - W ? c + W : -1]) {
-          if (n < 0 || prev[n] !== -2) continue;
-          if (route[n]) {
-            const chemin: RoadTile[] = [];
-            for (let cur = c; cur >= 0; cur = prev[cur]) chemin.push({ x: cur % W, y: (cur / W) | 0 });
-            return chemin;
-          }
-          if (!passe(n)) continue;
-          prev[n] = c;
-          next.push(n);
+    aVoir[0] = depart;
+    for (let p = 0, bout = 1; p < bout; p++) {
+      const c = aVoir[p], x = c % W;
+      for (let k = 0; k < 4; k++) {
+        const n = k === 0 ? (x > 0 ? c - 1 : -1) : k === 1 ? (x < W - 1 ? c + 1 : -1) : k === 2 ? c - W : c < N - W ? c + W : -1;
+        if (n < 0 || vuDe[n] === recherche) continue;
+        if (route[n]) {
+          const chemin: RoadTile[] = [];
+          for (let cur = c; cur >= 0; cur = prev[cur]) chemin.push({ x: cur % W, y: (cur / W) | 0 });
+          return chemin;
         }
+        if (!passe(n)) continue;
+        vuDe[n] = recherche;
+        prev[n] = c;
+        aVoir[bout++] = n;
       }
-      front = next;
     }
     return null;
   };
@@ -263,9 +276,8 @@ function disposerDansLOrdre(
 
   // ─── BLUEPRINTS ─────────────────────────────────────────────────────────────────────
   // Image intégrale des cases NON libres : tester qu'une boîte est entièrement libre coûte O(1).
-  let integrale = new Int32Array((W + 1) * (H + 1));
-  const reintegrer = () => {
-    integrale = new Int32Array((W + 1) * (H + 1));
+  const integrale = new Int32Array((W + 1) * (H + 1));
+  const reintegrer = () => { // la ligne et la colonne 0 restent nulles
     for (let y = 0; y < H; y++) {
       let ligne = 0;
       for (let x = 0; x < W; x++) {
@@ -328,11 +340,10 @@ function disposerDansLOrdre(
       const { w, h } = p.box;
       const [dx, dy] = versDehors(p.exit.side);
       for (let y = 0; y + h <= H; y++) for (let x = 0; x + w <= W; x++) {
-        if (!boiteLibre(x, y, w, h)) continue;
         const sx = x + p.exit.x + dx, sy = y + p.exit.y + dy;
         if (sx < 0 || sy < 0 || sx >= W || sy >= H) continue;
         const d = dist[sy * W + sx];
-        if (d < 0) continue;
+        if (d < 0 || !boiteLibre(x, y, w, h)) continue;
         cands.push({ p, x, y, d });
       }
     }
@@ -474,12 +485,9 @@ function disposerDansLOrdre(
     for (const rot of (d.rotatable && d.size.w !== d.size.h ? [0, 90] : [0]) as Rotation[]) {
       const [w, h] = dims(d, rot);
       for (let y = 0; y + h <= H; y++) for (let x = 0; x + w <= W; x++) {
-        if (!boiteLibre(x, y, w, h) || dist[y * W + x] < 0) continue;
-        let cout = -1, porte = -1;
-        for (const [px, py] of perimetre(x, y, w, h, W, H)) {
-          const p = py * W + px;
-          if (pas[p] >= 0 && (cout < 0 || pas[p] < cout)) { cout = pas[p]; porte = p; }
-        }
+        if (dist[y * W + x] < 0 || !boiteLibre(x, y, w, h)) continue;
+        const porte = accesLePlusCourt(pas, x, y, w, h, W, H);
+        const cout = porte < 0 ? -1 : pas[porte];
         if (cout >= 0) cands.push({ x, y, rot, d: dist[y * W + x], cout, porte });
       }
     }
@@ -569,16 +577,14 @@ function disposerDansLOrdre(
       const [w, h] = dims(d, rot);
       for (let y = 0; y + h <= H; y++) suivant: for (let x = 0; x + w <= W; x++) {
         for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (!prenable((y + j) * W + x + i)) continue suivant;
-        let porte = -1;
-        for (const [px, py] of perimetre(x, y, w, h, W, H)) {
-          const p = py * W + px;
-          if (pas[p] >= 0 && (porte < 0 || pas[p] < pas[porte])) porte = p;
-        }
+        const porte = accesLePlusCourt(pas, x, y, w, h, W, H);
         if (porte < 0) continue;
         cands.push({ x, y, rot, porte, note: vides(x - m, y - m, x + w + m, y + h + m) - 2 * pas[porte] - (w * h - vides(x, y, x + w, y + h)) });
       }
     }
     cands.sort((a, b) => b.note - a.note || a.y - b.y || a.x - b.x);
+    const terrainNu = new Uint8Array(N);
+    for (let i = 0; i < N; i++) terrainNu[i] = prenable(i) ? FREE : BLOCKED;
     const refus: typeof cands = [];
     for (const c of cands) {
       if (refus.length >= CESSION_ESSAIS) break;
@@ -588,8 +594,7 @@ function disposerDansLOrdre(
       for (let p = c.porte; p >= 0 && !route[p]; p = vers[p]) acces.push(p);
       const dedans = (p: number) => p % W >= c.x && p % W < c.x + w && ((p / W) | 0) >= c.y && ((p / W) | 0) < c.y + h;
       if (acces.some(dedans)) { refus.push(c); continue; }
-      const cell = new Uint8Array(N);
-      for (let i = 0; i < N; i++) cell[i] = prenable(i) ? FREE : BLOCKED;
+      const cell = terrainNu.slice();
       for (const p of acces) cell[p] = BLOCKED;
       for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) cell[(c.y + j) * W + c.x + i] = BLOCKED;
       const neuf: PlacedBuilding = { uid: uid("prod"), defId: d.id, x: c.x, y: c.y, rotation: c.rot, locked: false };
@@ -863,7 +868,7 @@ function disposerDansLOrdre(
   // Les lots EN DERNIER : ils vont sur n'importe quelle terre, les côtiers et les exploitations
   // non. Posés avant, leurs champs muraient la côte (12/11, monde d'essai : ramasseurs de coques
   // sans route ou sans place) et les abords des emplacements.
-  // Deux ordres, le meilleur gardé (`disposerProduction`). Lots mêlés : une chaîne et son entrepôt
+  // Deux ordres, le meilleur gardé (`calculProduction`). Lots mêlés : une chaîne et son entrepôt
   // ensemble. Ou les ateliers d'abord, serrés à l'intérieur, puis les fermes par paquets, dont les
   // champs épousent la côte ; ils alternent selon la part déjà passée, aucun bien ne prend toute la
   // terre. Mesuré le 2026-12-23, medium_01 : 41 % des cases du bord étaient vides, 6 % à l'intérieur.
@@ -909,6 +914,22 @@ const dims = (d: BuildingDef, rot: number): [number, number] => {
   const fp = footprintSize(d, rot as 0 | 90);
   return [fp.w, fp.h];
 };
+
+/** La case du périmètre d'une emprise au plus petit `pas` (négatif : hors d'atteinte), la première
+ *  dans l'ordre de `perimetre` ; −1 sinon. Appelée sur chaque case de l'île : rien n'y est alloué. */
+function accesLePlusCourt(pas: Int32Array, x: number, y: number, w: number, h: number, W: number, H: number): number {
+  let porte = -1;
+  const voir = (p: number) => { if (pas[p] >= 0 && (porte < 0 || pas[p] < pas[porte])) porte = p; };
+  for (let i = 0; i < w; i++) {
+    if (y > 0) voir((y - 1) * W + x + i);
+    if (y + h < H) voir((y + h) * W + x + i);
+  }
+  for (let j = 0; j < h; j++) {
+    if (x > 0) voir((y + j) * W + x - 1);
+    if (x + w < W) voir((y + j) * W + x + w);
+  }
+  return porte;
+}
 
 /** Cases orthogonalement adjacentes à une emprise (sans les coins), dans la grille. */
 function perimetre(x: number, y: number, w: number, h: number, W: number, H: number): [number, number][] {

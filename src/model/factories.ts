@@ -1,6 +1,7 @@
 import type { BuildingDef, GridShape, Layout, PlacedBuilding, Rotation } from "./types";
 
-let counter = 0;
+// chaque fil de calcul a son compteur : un départ au hasard évite que deux donnent le même identifiant
+let counter = Math.floor(Math.random() * 2 ** 40);
 /** Identifiant unique court (suffisant côté client). */
 export function uid(prefix = "u"): string {
   counter += 1;

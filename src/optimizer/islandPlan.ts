@@ -14,6 +14,8 @@ import { footprintSize } from "../engine/geometry";
 import { candidateRecipes } from "./recipes";
 import { analyzeCoverage, type CoverageReport } from "../economy/coverage";
 import { planLattice, type LatticeResult } from "./planLattice";
+import { ensemble, executer, type Calcul, type Tache } from "../calcul/taches";
+import type { CommunTrame, DonneesTrame } from "../calcul/faire-tache";
 import { blockMountains, needsWater, planWater, type WaterConsumerReport, type WaterPlanResult } from "./waterPlan";
 import { connectKontor, keepMainLandmass, pickKontorDef, repairRoadConnectivity, reserveKontor } from "./kontor";
 import { planSlots, reserverEmplacements, type ExploitedSlot } from "./slotPlan";
@@ -307,13 +309,16 @@ const goodName = (g: string): string => economy.goodNames[g] || g;
  * Point d'entrée UNIQUE du plan d'île. Le worker n'est qu'un shim. L'île de production a son
  * propre écran, sur le moteur de la commande (`commande/`, objectif de production).
  */
-export function planIsland(
+export function* calculPlanIle(
   req: IslandPlanRequest,
   onProgress?: (step: number, total: number) => void,
-): IslandPlanResult {
-  const droit = planIslandImport(req, onProgress);
+): Calcul<IslandPlanResult> {
+  const droit = yield* calculIle(req, onProgress);
   return req.essayerDiagonale ? avecTrameDiagonale(req, droit, onProgress) : droit;
 }
+
+/** `calculPlanIle` sur place, d'un seul fil. */
+export const planIsland = (...a: Parameters<typeof calculPlanIle>): IslandPlanResult => executer(calculPlanIle(...a));
 
 /**
  * ═══ TRAME DIAGONALE (EXPÉRIMENTAL) ═══════════════════════════════════════════════════
@@ -334,6 +339,7 @@ function avecTrameDiagonale(
   onProgress?: (step: number, total: number) => void,
 ): IslandPlanResult {
   const { grid, cadre } = grilleDiagonale(req.grid);
+  // sur place : les autres fils ont le catalogue droit
   const diag = planIslandImport({
     ...req,
     grid,
@@ -493,17 +499,17 @@ const BUDGET_ILLIMITE: Record<string, number> = Object.fromEntries(VITAL_ATTRS.m
  * l'escompte continu de `populationEffective` — un plan sain n'y perd pas un habitant, un plan
  * risqué est réduit au prorata.
  */
-function balayerPaliers(
+function* balayerPaliers(
   req: IslandPlanRequest,
   regle: RegleDeBilan,
   onProgress?: (step: number, total: number) => void,
-): IslandPlanResult | null {
+): Calcul<IslandPlanResult | null> {
   const ladder = residentialChainExtended(req.tierGuid).filter((t) => t.residenceId);
   if (ladder.length <= 1) return null;
   let best: IslandPlanResult | null = null;
-  for (let i = 0; i < ladder.length; i++) {
-    onProgress?.(i + 1, ladder.length);
-    const r = planIslandImport({ ...req, tierGuid: ladder[i].guid, autoTier: false });
+  const avancees = partager(onProgress, ladder.length);
+  const plans = yield* ensemble(ladder.map((t, i) => calculIle({ ...req, tierGuid: t.guid, autoTier: false }, avancees[i])));
+  for (const r of plans) {
     const pr = regle.classer(r.residents, r.attrsTotal, r.houses, r.fullyCovered, r.money.net);
     const pb = best ? regle.classer(best.residents, best.attrsTotal, best.houses, best.fullyCovered, best.money.net) : -1;
     const wins = !best
@@ -531,15 +537,15 @@ function balayerPaliers(
  * autre palier d'effets, on rejoue une seule fois à la Foi mesurée — les paliers sont larges
  * (4 500, 11 000, 25 000…), un second écart ne déplacerait presque rien.
  */
-function planSelonLaFoi(
+function* planSelonLaFoi(
   req: IslandPlanRequest,
   onProgress?: (step: number, total: number) => void,
-): IslandPlanResult {
+): Calcul<IslandPlanResult> {
   const base: IslandPlanRequest = { ...req, devotionSelonFoi: false };
   const d0 = devotionDeFoi(estimerFoi(req));
-  const r0 = planIslandImport({ ...base, devotion: d0 }, onProgress);
+  const r0 = yield* calculIle({ ...base, devotion: d0 }, onProgress);
   const d1 = devotionDeFoi(r0.foi);
-  return memesEffets(d0, d1) ? r0 : planIslandImport({ ...base, devotion: d1 }, onProgress);
+  return memesEffets(d0, d1) ? r0 : yield* calculIle({ ...base, devotion: d1 }, onProgress);
 }
 
 /**
@@ -568,22 +574,34 @@ function memesEffets(a: number, b: number): boolean {
  * La recherche avance pas à pas : visant l'argent ou les maisons, elle peut finir sous le plan qui visait
  * les habitants (2026-12-23, medium_01 pavée : 54 308 d'argent contre 58 858). On juge donc les deux.
  */
-function planSelonLObjectif(
+function* planSelonLObjectif(
   req: IslandPlanRequest, regle: RegleDeBilan, onProgress?: (step: number, total: number) => void,
-): IslandPlanResult {
-  const [vise, peuple] = [req.objectif, "habitants" as const].map((objectif, i) => planIslandImport(
-    { ...req, objectif, objectifSeul: true }, onProgress && ((n, total) => onProgress(n + i * total, 2 * total)),
-  ));
+): Calcul<IslandPlanResult> {
+  const avancees = partager(onProgress, 2);
+  const [vise, peuple] = yield* ensemble([req.objectif, "habitants" as const].map((objectif, i) =>
+    calculIle({ ...req, objectif, objectifSeul: true }, avancees[i])));
   const note = (p: IslandPlanResult) => regle.classer(p.residents, p.attrsTotal, p.houses, p.fullyCovered, p.money.net);
   if (vise.feasible !== peuple.feasible) return vise.feasible ? vise : peuple;
   return note(peuple) > note(vise) ? peuple : vise;
 }
 
-export function planIslandImport(
+/** Une progression par plan mené de front ; l'écran voit leur moyenne, en pourcentage. */
+function partager(onProgress: ((step: number, total: number) => void) | undefined, n: number) {
+  const parts = new Array<number>(n).fill(0);
+  return parts.map((_, i) => onProgress && ((step: number, total: number) => {
+    parts[i] = step / total;
+    onProgress(Math.round((100 * parts.reduce((x, y) => x + y, 0)) / n), 100);
+  }));
+}
+
+/** Le plan d'une île, trame droite. `calculPlanIle` y ajoute la trame diagonale. */
+export const planIslandImport = (...a: Parameters<typeof calculIle>): IslandPlanResult => executer(calculIle(...a));
+
+function* calculIle(
   req: IslandPlanRequest,
   onProgress?: (step: number, total: number) => void,
-): IslandPlanResult {
-  if (req.devotionSelonFoi) return planSelonLaFoi(req, onProgress);
+): Calcul<IslandPlanResult> {
+  if (req.devotionSelonFoi) return yield* planSelonLaFoi(req, onProgress);
   const needMode = req.needMode ?? "auto";
   const regle = regleDeBilan(req);
   const lookup = makeLookup(req.catalog);
@@ -592,10 +610,10 @@ export function planIslandImport(
     throw new Error("Tier-cible invalide ou sans résidence.");
   }
   if (req.autoTier) {
-    const balaye = balayerPaliers(req, regle, onProgress);
+    const balaye = yield* balayerPaliers(req, regle, onProgress);
     if (balaye) return balaye;
   }
-  if (!req.objectifSeul && req.objectif && req.objectif !== "habitants") return planSelonLObjectif(req, regle, onProgress);
+  if (!req.objectifSeul && req.objectif && req.objectif !== "habitants") return yield* planSelonLObjectif(req, regle, onProgress);
   const chain = residentialChainExtended(req.tierGuid);
   const residenceIds = new Set(chain.map((t) => t.residenceId).filter((r): r is string => !!r));
 
@@ -633,12 +651,12 @@ export function planIslandImport(
   const dieuImpose = dieuParId(req.dieu);
   const dieuSansAutel = dieuImpose ?? bestDeity(devotion);
   const attrsDuDieu = (p: Patron | undefined) => (p ? patronResidenceAttrs(p, devotion) : {});
-  // relu par `runLattice` : il suit l'autel candidat pendant l'élection, pour que l'autel posé
+  // relu par `trame` : il suit l'autel candidat pendant l'élection, pour que l'autel posé
   // et les effets crédités aux maisons soient ceux d'un même dieu
   let deityAttrs = attrsDuDieu(dieuSansAutel);
-  // lu par `runLattice`, comme `patron` (cf. ANCRAGE plus bas)
+  // lu par `trame`, comme `patron` (cf. ANCRAGE plus bas)
   let ancrage: "centre" | "source" = "centre";
-  // lu par `runLattice`, comme `ancrage` (cf. DÉCALAGE DU PEIGNE plus bas) ; `a` : aligner
+  // lu par `trame`, comme `ancrage` (cf. DÉCALAGE DU PEIGNE plus bas) ; `a` : aligner
   let decalage = { x: 0, y: 0, a: false, c: false };
   if (dieuImpose) {
     const siens = new Set([...(dieuImpose.shrines ?? []), ...(dieuImpose.shrineDefId ? [dieuImpose.shrineDefId] : [])]);
@@ -842,27 +860,38 @@ export function planIslandImport(
   /** Tous les plans NUS évalués — le vivier dans lequel les finalistes sont pris. */
   const cands: Evaluated[] = [];
   let pick: Evaluated | null = null;
-  const runLattice = (serviceIds: string[] | undefined, floor: number, g: GridShape = planGrid): Evaluated => {
-    const essai = (voulusDAbord: boolean) => evaluate(
-      planLattice(g, req.tierGuid, lookup, {
-        coverageFloor: floor, serviceIds, water: true, heights: req.heights,
+  const ileEntiere: CommunTrame = { grid: planGrid, heights: req.heights };
+  interface EssaiDeTrame { serviceIds: string[] | undefined; taches: Tache[] }
+  /** Un essai du moteur de trame, aux réglages du moment (`patron`, `ancrage`, `decalage`…). */
+  const trame = (serviceIds: string[] | undefined, floor: number, commun = ileEntiere, finie?: () => void): EssaiDeTrame => ({
+    serviceIds,
+    taches: (voulus.length ? [false, true] : [false]).map((voulusDAbord, k): Tache => {
+      const opts: DonneesTrame["opts"] = {
+        coverageFloor: floor, serviceIds, water: true,
         institutions: patron ? [...institutions, patron] : institutions, voulus, voulusDAbord,
         patronAttrs: deityAttrs, ancrage, decalage, aligner: decalage.a, cale: decalage.c,
         permits: req.permits, reserved: kontorRect, tolerance: req.tolerance,
         viabilityGate: regle.strict, roadType: req.roadType,
-      }),
-      serviceIds ? new Set(serviceIds) : null,
-    );
-    const ev = essai(false);
-    if (!voulus.length) return ev;
-    const force = essai(true);
-    return better(force, ev) ? force : ev;
-  };
+      };
+      const donnees: DonneesTrame = { tierGuid: req.tierGuid, opts };
+      return { nom: "trame", commun, donnees, faire: () => planLattice(commun.grid, req.tierGuid, lookup, { ...opts, heights: commun.heights }), ...(k ? {} : { finie }) };
+    }),
+  });
+  /** Fait des essais indépendants, dans l'ordre donné. */
+  function* poser(essais: EssaiDeTrame[]): Calcul<Evaluated[]> {
+    const faits = (yield { taches: essais.flatMap((e) => e.taches) }) as LatticeResult[];
+    return essais.map(({ serviceIds, taches }) => {
+      const [ev, force] = faits.splice(0, taches.length).map((r) => evaluate(r, serviceIds ? new Set(serviceIds) : null));
+      return force && better(force, ev) ? force : ev;
+    });
+  }
+  let faites = 0;
+  const avance = () => onProgress?.(++faites, total);
   let bestTrial: string[] | undefined;
   const recetteDe = new Map<Evaluated, string[] | undefined>();
+  const recettes = yield* poser(trials.map((t) => trame(t, coverageFloor, ileEntiere, avance)));
   for (let i = 0; i < trials.length; i++) {
-    onProgress?.(i + 1, total);
-    const ev = runLattice(trials[i], coverageFloor);
+    const ev = recettes[i];
     cands.push(ev);
     recetteDe.set(ev, trials[i]);
     if (!pick || better(ev, pick)) { pick = ev; bestTrial = trials[i]; }
@@ -906,9 +935,9 @@ export function planIslandImport(
     }
     nVariantes = variantes.length;
     total += nVariantes;
+    const enrichies = yield* poser(variantes.map((v) => trame(v, coverageFloor, ileEntiere, avance)));
     for (let i = 0; i < variantes.length; i++) {
-      onProgress?.(trials.length + i + 1, total);
-      const ev = runLattice(variantes[i], coverageFloor);
+      const ev = enrichies[i];
       cands.push(ev);
       recetteDe.set(ev, variantes[i]);
       if (better(ev, pick)) { pick = ev; bestTrial = variantes[i]; }
@@ -928,8 +957,7 @@ export function planIslandImport(
     ancrage = "source";
     nVariantes++;
     total += 1;
-    onProgress?.(trials.length + nVariantes, total);
-    const ev = runLattice(bestTrial, coverageFloor);
+    const [ev] = yield* poser([trame(bestTrial, coverageFloor, ileEntiere, avance)]);
     cands.push(ev);
     if (bestTrial) recetteDe.set(ev, bestTrial);
     if (better(ev, pick)) pick = ev;
@@ -1036,15 +1064,18 @@ export function planIslandImport(
       if (g && !shortlist.includes(g)) shortlist.push(g);
     }
     let meilleur: Evaluated | undefined, meilleurDieu: string | undefined;
-    for (const g of shortlist) {
-      // `runLattice` lit `patron` et `deityAttrs` par fermeture : à affecter AVANT l'appel.
+    const autels = yield* poser(shortlist.map((g) => {
+      // `trame` lit `patron` et `deityAttrs` par fermeture : à affecter AVANT l'appel.
       patron = g;
       deityAttrs = attrsDuDieu(dieuImpose ?? dieuDeLAutel(g) ?? dieuSansAutel);
+      return trame(bestTrial, coverageFloor);
+    }));
+    for (const [i, g] of shortlist.entries()) {
       // La passe est rejouée AU MÊME SEUIL que celle qui a servi à mesurer le déficit.
       // Tenté un temps de la fusionner avec le raffinage, pour économiser 1,15 s : le patron
       // était alors choisi sur un plan et appliqué à un autre, et le bilan de l'île finissait
       // à −1 en sécurité incendie. L'économie ne valait pas ça.
-      const ev = runLattice(bestTrial, coverageFloor);
+      const ev = autels[i];
       cands.push(ev);
       if (!meilleur || better(ev, meilleur)) { meilleur = ev; meilleurDieu = g; }
     }
@@ -1095,10 +1126,9 @@ export function planIslandImport(
       { x: 1, y: 2, a: true, c: false }, { x: 5, y: 3, a: true, c: false }, { x: 2, y: 4, a: true, c: false },
     ];
     total += CALAGES.length;
-    for (const d of CALAGES) {
-      decalage = d;
-      onProgress?.(trials.length + nVariantes, total);
-      const ev = runLattice(bestTrial, coverageFloor);
+    const cales = yield* poser(CALAGES.map((d) => { decalage = d; return trame(bestTrial, coverageFloor, ileEntiere, avance); }));
+    for (const [i, d] of CALAGES.entries()) {
+      const ev = cales[i];
       const qe = qualite(ev);
       const ok = better(ev, pick) && palier(ev) >= palier(pick)
         && qe.enPate <= q.enPate + (palier(ev) >= 1.05 * palier(pick) ? 3 : 0) && qe.espacement >= q.espacement;
@@ -1114,12 +1144,10 @@ export function planIslandImport(
   // Mesuré +4,0 % (65 357 → 67 940 habitants) — le moteur pose une ou deux copies de plus
   // là où la couverture était juste, et récupère des maisons entières au palier cible.
   if (Math.abs(coverageFloor - REFINE_FLOOR) > 1e-6) {
-    onProgress?.(trials.length + nVariantes + 1, total);
-    const ev = runLattice(bestTrial, REFINE_FLOOR);
+    const [ev] = yield* poser([trame(bestTrial, REFINE_FLOOR, ileEntiere, avance)]);
     cands.push(ev);
     if (!pick || better(ev, pick)) pick = ev;
   }
-  onProgress?.(trials.length + nVariantes + 2, total);
   // ═══ packPlan, LE MOTEUR « HOUSES-FIRST », RETIRÉ ═══════════════════════════════════
   //
   // Sorti du portefeuille en août, puis retiré du code le 2026-10-29 (étape 8 de la refonte) :
@@ -1816,7 +1844,7 @@ export function planIslandImport(
   /** Tous les plans LIVRÉS, pour les plans au choix (cf. `plansAuChoix.ts`). */
   const livres: IslandPlanResult[] = [];
   for (let i = 0; i < shortlist.length; i++) {
-    onProgress?.(trials.length + nVariantes + 2 + i + 1, total);
+    avance();
     const r = finalize(shortlist[i]);
     livres.push(r);
     if (!out || betterFinal(r, out)) out = r;
@@ -1840,7 +1868,7 @@ export function planIslandImport(
     }
     total += enPlus.length;
     for (let i = 0; i < enPlus.length; i++) {
-      onProgress?.(trials.length + nVariantes + 2 + shortlist.length + i + 1, total);
+      avance();
       const r = finalize(enPlus[i]);
       livres.push(r);
       if (!out || betterFinal(r, out)) out = r;
@@ -1892,7 +1920,8 @@ export function planIslandImport(
       // leur semble et rasent de nouveau : mesuré, la réservation seule ne ramenait les
       // démolitions que de 70 à 59, pour un gain de population nul.
       const pin = out.workshops.flatMap((w) => w.placed.map((b) => ({ x: b.x, y: b.y })));
-      const r2 = finalize(runLattice(bestTrial, coverageFloor, reserved), pin);
+      const [autour] = yield* poser([trame(bestTrial, coverageFloor, { grid: reserved, heights: req.heights })]);
+      const r2 = finalize(autour, pin);
       livres.push(r2);
       if (betterFinal(r2, out)) out = r2;
     }

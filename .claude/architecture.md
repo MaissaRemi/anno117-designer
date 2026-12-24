@@ -41,6 +41,7 @@ navigateur ; les moteurs lourds dans des Web Workers.
 | `optimizer/` | « Remplir l'île » (`planIslandImport`) : recette de services, trame de rues, maisons, eau (aqueducs), emplacements, comptoir, réparation, plans au choix, trame diagonale. Aussi les invariants des plans et l'adaptateur demi-tuile | `islandPlan.ts`, `planLattice.ts`, `waterPlan.ts`, `slotPlan.ts`, `kontor.ts`, `halfTileAdapter.ts`, `invariants.ts`, `plansAuChoix.ts`, `cadreDiagonal.ts` |
 | `commande/` | « Ma commande » et « Île de production » (`planifierCommande`) : nomenclature (devis), quartiers en îlots ou en carrés (`Commande.trame`), production posée autour (via `prodlayout`), argent | `nomenclature.ts`, `ilots.ts`, `carres.ts` (avec `couvrir.ts`, `remplissage.ts`), `comptes.ts`, `production.ts`, `irrigation.ts` (eau aux fermes et aux mines), `planifier.ts`, `disposition.ts` |
 | `prodlayout/` | Placeur de lots de production (blueprints) : panier, chaînes en ratios exacts, boîte, sortie de route. Appelé par `commande/production.ts` | `index.ts` (`planFromBasket`), `pack.ts`, `search.ts`, `chain.ts`, `basket.ts` |
+| `calcul/` | Essais indépendants d'un moteur, faits sur place ou répartis entre des fils | `taches.ts` (`executer`, `executerAvec`, `ensemble`), `equipe.ts` (`mener`), `tacheWorker.ts`, `faire-tache.ts` |
 | `formes/` | Outil à part, onglet Formes : formes compactes d'une chaîne ou d'un groupe de maisons, sans île. Appelé par aucun moteur | `formes.ts` (`chercherFormes`), `champs.ts` (partage du terrain entre fermes), `chaine.ts`, `runFormes.ts` (six workers) |
 | `monde/` | Planification d'une partie : configuration et réglages, calcul (îles principales, répartition, pose, flux, achats), stockage IndexedDB, import de sauvegarde | `configuration.ts`, `calcul.ts`, `repartition.ts`, `navires.ts`, `etapes.ts`, `stockage.ts`, `fertilites.ts`, `sauvegarde/{rda,filedb,partie}.ts` |
 | `state/` | Store Zustand : catalogue, grille, plan, outils, annulation | `store.ts` |
@@ -75,8 +76,9 @@ L'éditeur travaille en demi-cases (`cellsPerTile = 2`). Les moteurs tournent en
 `downscaleGrid` à l'entrée, `scaleResultToHalfTile` à la sortie (`optimizer/halfTileAdapter.ts`).
 
 ### Web Workers
-`optimizer/runIslandPlan.ts` → `islandPlanWorker.ts` → `planIslandImport` ;
-`commande/runPlanifier.ts` → `planifierWorker.ts` → `planifierCommande`. Chacun rend
+Chaque moteur confie ses essais à des workers imbriqués (`calcul/tacheWorker.ts`), arrêtés avec lui.
+`optimizer/runIslandPlan.ts` → `islandPlanWorker.ts` → `calculPlanIle` ;
+`commande/runPlanifier.ts` → `planifierWorker.ts` → `calculCommande`. Chacun rend
 `{ promise, cancel }`. Le calcul d'un monde (`monde/calcul.ts`) reçoit ces deux exécuteurs
 (`Executeurs`) et les lance en parallèle ; les tests lui passent des moteurs factices
 (`monde/orchestration.test.ts`).

@@ -13,6 +13,7 @@ import type { DispositionOpts, PlanQuartiers } from "./disposition";
 import { compterVille, evaluateurDeMaison, type Option } from "./comptes";
 import { couvrirAuMoindreCout, maisonsVues, type Candidat } from "./couvrir";
 import { routeVersReseau } from "./ilots";
+import type { Calcul, Tache } from "../calcul/taches";
 import { CARRE, remplirCarre, type Bloc, type Remplissage } from "./remplissage";
 
 /**
@@ -52,12 +53,13 @@ interface Ville {
 
 interface Terrain {
   grid: GridShape;
-  /** L'île telle que les moteurs la voient : comptoir et montagnes réservés, masse principale. */
-  base: GridShape;
   heights?: Int8Array;
   routes?: RoadType;
   lookup: DefLookup;
   comptoir: PlacedBuilding & Rect;
+  /** Cases où l'on bâtit, et où une rue passe, le comptoir ôté : les mêmes pour tous les essais. */
+  terre: Uint8Array;
+  routable: Uint8Array;
 }
 
 /**
@@ -87,6 +89,12 @@ function generateur(graine: number): () => number {
   };
 }
 
+/**
+ * Maisons de chaque bloc d'une trame, l'île nue : elles ne dépendent que de l'île, du comptoir et du
+ * tirage. « Produire le maximum » repose la même île dix fois et plus.
+ */
+const capacites = new WeakMap<GridShape, Map<string, ReadonlyMap<number, number>>>();
+
 /** Cases vides entre deux emprises. */
 const ecart = (a: Rect, b: Rect) => Math.max(a.x - b.x - b.w, b.x - a.x - a.w, a.y - b.y - b.h, b.y - a.y - a.h, 0);
 
@@ -94,18 +102,16 @@ function batirVille(terrain: Terrain, services: Service[], cible: number, graine
   const L = bloc.w, C = bloc.h, PX = L + 1, PY = C + 1;
   /** Trop grand pour un bloc : il en couvre plusieurs, et leurs rues. */
   const grand = (s: Service) => Math.max(s.w, s.h) > Math.max(L, C) || Math.min(s.w, s.h) > Math.min(L, C);
-  const { grid, base, lookup, comptoir } = terrain;
+  const { grid, lookup, comptoir, terre, routable } = terrain;
   const W = grid.w, H = grid.h, N = W * H;
   const hasard = generateur(graine);
   const voisins = (c: number) => [c - 1, c + 1, c - W, c + W];
+  /** Les quatre mêmes, en écarts : pour les parcours, où un tableau par case coûterait cher. */
+  const PAS = [-1, 1, -W, W];
 
-  const terre = Uint8Array.from(base.usable, (u) => (u ? 1 : 0));
-  const routable = Uint8Array.from(base.usable, (u, c) => (u || routeSeule(base, c) ? 1 : 0));
   const tamponner = (a: Uint8Array, r: Rect, v: number) => {
     for (let j = 0; j < r.h; j++) for (let i = 0; i < r.w; i++) a[(r.y + j) * W + r.x + i] = v;
   };
-  tamponner(terre, comptoir, 0);
-  tamponner(routable, comptoir, 0);
   const bord = (r: Rect): number[] => {
     const o: number[] = [];
     const met = (x: number, y: number) => { if (x >= 0 && y >= 0 && x < W && y < H) o.push(y * W + x); };
@@ -129,29 +135,33 @@ function batirVille(terrain: Terrain, services: Service[], cible: number, graine
       for (let i = -1; i <= L; i++) { met((y - 1) * W + x + i); met((y + C) * W + x + i); }
       for (let j = -1; j <= C; j++) { met((y + j) * W + x - 1); met((y + j) * W + x + L); }
     }
+    const morceau = new Int32Array(N), avant = new Int32Array(N), file = new Int32Array(N);
     for (;;) {
-      const morceau = new Int32Array(N).fill(-1);
+      morceau.fill(-1);
       const taille: number[] = [];
       for (let c = 0; c < N; c++) {
         if (!rue[c] || morceau[c] >= 0) continue;
-        const file = [c];
-        morceau[c] = taille.length;
-        for (let p = 0; p < file.length; p++) for (const n of voisins(file[p])) if (rue[n] && morceau[n] < 0) { morceau[n] = taille.length; file.push(n); }
-        taille.push(file.length);
+        const id = taille.length;
+        let bout = 1;
+        file[0] = c;
+        morceau[c] = id;
+        for (let p = 0; p < bout; p++) for (let k = 0; k < 4; k++) { const n = file[p] + PAS[k]; if (rue[n] && morceau[n] < 0) { morceau[n] = id; file[bout++] = n; } }
+        taille.push(bout);
       }
       if (!taille.length) return null;
       const chef = taille.indexOf(Math.max(...taille));
       const auComptoir = [...bordComptoir].some((c) => morceau[c] === chef);
       // du plus gros morceau vers le comptoir, ou vers un autre morceau qui vaille un raccord
-      const avant = new Int32Array(N).fill(-2);
-      const file: number[] = [];
-      for (let c = 0; c < N; c++) if (morceau[c] === chef) { avant[c] = -1; file.push(c); }
+      avant.fill(-2);
+      let bout = 0;
+      for (let c = 0; c < N; c++) if (morceau[c] === chef) { avant[c] = -1; file[bout++] = c; }
       let fin = -1;
-      for (let p = 0; p < file.length && fin < 0; p++) for (const n of voisins(file[p])) {
+      for (let p = 0; p < bout && fin < 0; p++) for (let k = 0; k < 4; k++) {
+        const n = file[p] + PAS[k];
         if (avant[n] !== -2 || !routable[n] || bloque[n]) continue;
         avant[n] = file[p];
         if ((rue[n] && taille[morceau[n]] >= 25) || (!auComptoir && bordComptoir.has(n))) { fin = n; break; }
-        file.push(n);
+        file[bout++] = n;
       }
       if (fin < 0) {
         if (!auComptoir) return null;
@@ -176,8 +186,11 @@ function batirVille(terrain: Terrain, services: Service[], cible: number, graine
   };
 
   // ─── LA PARTIE DE L'ÎLE QUI SUFFIT ──────────────────────────────────────────────────
-  const capacite = new Map<number, number>();
-  {
+  let connues = capacites.get(grid);
+  if (!connues) capacites.set(grid, (connues = new Map()));
+  const cle = `${comptoir.defId} ${comptoir.x},${comptoir.y} ${graine} ${L}x${C}`;
+  const capacite = new Map(connues.get(cle));
+  if (!connues.has(cle)) {
     const utiles: number[] = [];
     for (let m = 0; m < nI * nJ; m++) {
       const { x, y } = coin(m);
@@ -188,6 +201,7 @@ function batirVille(terrain: Terrain, services: Service[], cible: number, graine
     const rue = tracerRues(utiles, bloque);
     if (!rue) return null;
     for (const m of utiles) { const n = remplir(m, rue).maisons.length; if (n) capacite.set(m, n); }
+    connues.set(cle, capacite);
   }
   if (!capacite.size) return null;
   const solDesGrands = services.reduce((s, v) => s + (grand(v) ? v.w * v.h * (v.copies ?? 1) : 0), 0);
@@ -224,17 +238,19 @@ function batirVille(terrain: Terrain, services: Service[], cible: number, graine
 
   // ─── PORTÉE LE LONG DES RUES ────────────────────────────────────────────────────────
   const dist = new Int16Array(N);
-  let atteintes: number[] = [];
+  const atteintes = new Int32Array(N);
+  let nbAtteintes = 0;
   /** Remplit `atteintes` : les cases de rue à `portee` au plus, la première comptant pour une. */
   const parcourir = (depart: number[], rue: Uint8Array, portee: number) => {
-    for (const c of atteintes) dist[c] = 0;
-    atteintes = [];
-    for (const c of depart) if (rue[c] && !dist[c]) { dist[c] = 1; atteintes.push(c); }
-    for (let p = 0; p < atteintes.length; p++) {
-      const c = atteintes[p];
-      if (dist[c] >= portee) continue;
-      for (const n of voisins(c)) if (rue[n] && !dist[n]) { dist[n] = dist[c] + 1; atteintes.push(n); }
+    for (let p = 0; p < nbAtteintes; p++) dist[atteintes[p]] = 0;
+    let bout = 0;
+    for (const c of depart) if (rue[c] && !dist[c]) { dist[c] = 1; atteintes[bout++] = c; }
+    for (let p = 0; p < bout; p++) {
+      const c = atteintes[p], d = dist[c];
+      if (d >= portee) break; // la file est en distances croissantes
+      for (let k = 0; k < 4; k++) { const n = c + PAS[k]; if (rue[n] && !dist[n]) { dist[n] = d + 1; atteintes[bout++] = n; } }
     }
+    nbAtteintes = bout;
   };
   const carreDe = (c: number): Rect => ({ x: c % W, y: Math.floor(c / W), w: 3, h: 3 });
   /** Les maisons que donnerait la région en l'état, et les rues avec leurs voies d'accès. */
@@ -273,11 +289,11 @@ function batirVille(terrain: Terrain, services: Service[], cible: number, graine
     const { maisons, rues } = peupler(rue);
     if (!maisons.length) return null;
     const mots = (maisons.length + 31) >> 5;
-    const portes = new Map<number, number[]>(); // case de rue → maisons qui la touchent
+    const portes: (number[] | undefined)[] = new Array(N); // case de rue → maisons qui la touchent
     const vivantes = new Uint32Array(mots);
     maisons.forEach((c, i) => {
       if (!abandonnees.has(c)) vivantes[i >> 5] |= 1 << (i & 31);
-      for (const r of bord(carreDe(c))) if (rues[r]) { const l = portes.get(r); if (l) l.push(i); else portes.set(r, [i]); }
+      for (const r of bord(carreDe(c))) if (rues[r]) (portes[r] ??= []).push(i);
     });
     const logees = new Map(region.map((m) => [m, remplir(m, rue).maisons.length]));
 
@@ -304,7 +320,10 @@ function batirVille(terrain: Terrain, services: Service[], cible: number, graine
       if (needsWater(s.def) && montagnes.length) perte += 0.03 * Math.min(...montagnes.map((t) => Math.abs(t.x - r.x) + Math.abs(t.y - r.y)));
       parcourir(facade, rues, s.portee - 1); // une case de marge : la ville finie détourne un peu
       const vues = new Uint32Array(mots);
-      for (const c of atteintes) for (const i of portes.get(c) ?? []) vues[i >> 5] |= 1 << (i & 31);
+      for (let p = 0; p < nbAtteintes; p++) {
+        const l = portes[atteintes[p]];
+        if (l) for (let q = 0; q < l.length; q++) vues[l[q] >> 5] |= 1 << (l[q] & 31);
+      }
       rects.push(r);
       candidats.push({ vues, perte });
     };
@@ -374,13 +393,14 @@ function batirVille(terrain: Terrain, services: Service[], cible: number, graine
   const vueDe = (p: Pose, r: Uint8Array) => {
     parcourir(bord(p), r, p.service.portee);
     const v = new Uint8Array(N);
-    for (const c of atteintes) v[c] = 1;
+    for (let k = 0; k < nbAtteintes; k++) v[atteintes[k]] = 1;
     return v;
   };
   const vue = new Map(gardes.map((p) => [p, vueDe(p, rues)]));
   const copiesDe = (s: Service) => gardes.filter((p) => p.service === s);
   if (obligatoires.some((s) => !copiesDe(s).length)) return null;
-  const contacts = (c: number) => bord(carreDe(c));
+  const bords: (number[] | undefined)[] = new Array(N);
+  const contacts = (c: number) => (bords[c] ??= bord(carreDe(c)));
   const voit = (p: Pose, cs: number[]) => cs.some((c) => vue.get(p)![c]);
   const complete = (c: number) => { const cs = contacts(c); return obligatoires.every((s) => copiesDe(s).some((p) => voit(p, cs))); };
   const voisines = (c: number, set: ReadonlySet<number>) => {
@@ -475,13 +495,27 @@ function batirVille(terrain: Terrain, services: Service[], cible: number, graine
   for (const r of [...gardes, ...sources, comptoir]) tamponner(mur, r, 1);
   const inutile = (c: number) => !!rues[c] && !degre(mur, c) && degre(rues, c) <= 2;
   elaguer(rues, (c) => degre(mur, c) > 0);
-  /** Toutes les rues tiennent au comptoir et chaque maison garde ses services. */
-  const intacte = () => {
-    parcourir([...bordComptoir], rues, N);
-    if (atteintes.length !== rues.reduce((a, b) => a + b, 0)) return false;
-    const apres = new Map(gardes.map((p) => [p, vueDe(p, rues)]));
+  let vuesIntactes = new Map<Pose, Uint8Array>();
+  /**
+   * Toutes les rues tiennent au comptoir et chaque maison garde ses services. `retirees` : cases
+   * ôtées depuis le dernier oui ; un service qui n'en voyait aucune voit toujours la même chose.
+   */
+  const intacte = (retirees?: number[]) => {
+    parcourir([...bordComptoir], rues, 0x7fff);
+    let total = 0;
+    for (let c = 0; c < N; c++) total += rues[c];
+    if (nbAtteintes !== total) return false;
+    const change = (p: Pose) => !retirees || retirees.some((c) => vuesIntactes.get(p)![c]);
+    const apres = new Map(gardes.map((p) => [p, change(p) ? vueDe(p, rues) : vuesIntactes.get(p)!]));
     if (!abreuves(apres)) return false;
-    return maisons.every((m) => { const cs = contacts(m); return obligatoires.every((s) => copiesDe(s).some((p) => cs.some((c) => apres.get(p)![c]))); });
+    for (const s of obligatoires) {
+      const copies = copiesDe(s);
+      if (retirees && copies.every((p) => apres.get(p) === vuesIntactes.get(p))) continue;
+      const vues = copies.map((p) => apres.get(p)!);
+      if (!maisons.every((m) => { const cs = contacts(m); return vues.some((v) => cs.some((c) => v[c])); })) return false;
+    }
+    vuesIntactes = apres;
+    return true;
   };
   if (!intacte()) return null;
   const vus = new Uint8Array(N);
@@ -492,7 +526,7 @@ function batirVille(terrain: Terrain, services: Service[], cible: number, graine
     for (let p = 0; p < troncon.length; p++) for (const n of voisins(troncon[p])) if (!vus[n] && inutile(n)) { vus[n] = 1; troncon.push(n); }
     if (troncon.length < 3) continue;
     for (const k of troncon) rues[k] = 0;
-    if (!intacte()) for (const k of troncon) rues[k] = 1;
+    if (!intacte(troncon)) for (const k of troncon) rues[k] = 1;
   }
   elaguer(rues, (c) => degre(mur, c) > 0);
   const voulus = new Map<number, string[]>();
@@ -507,10 +541,16 @@ function batirVille(terrain: Terrain, services: Service[], cible: number, graine
   };
 }
 
+/** Un essai de `batirVille`, tel qu'il part vers un autre fil. */
+export interface CommunVille { terrain: Omit<Terrain, "lookup">; services: Service[]; cible: number }
+export interface DonneesVille { graine: number; bloc: Bloc }
+export const faireVille = (c: CommunVille, d: DonneesVille, lookup: DefLookup): Ville | null =>
+  batirVille({ ...c.terrain, lookup }, c.services, c.cible, d.graine, d.bloc);
+
 /** Pose les quartiers d'une commande en carrés ; null si l'île ou la commande ne s'y prête pas. */
-export function disposerCarres(
+export function* calculCarres(
   grid: GridShape, commande: Commande, catalog: BuildingDef[], lookup: DefLookup, opts: DispositionOpts = {},
-): PlanQuartiers | null {
+): Calcul<PlanQuartiers | null> {
   const W = grid.w;
   const terre = grid.usable.reduce((n, u) => n + (u ? 1 : 0), 0);
   const devis = (maisons = commande.maisons) => nomenclature({ ...commande, maisons, terre: commande.terre ?? terre }, catalog, lookup);
@@ -530,6 +570,12 @@ export function disposerCarres(
     .filter((t) => !!t.def && planningRange(t.def, commande.routes) > 0);
   const services = types.map((t): Service => ({ def: t.def, w: t.def.size.w, h: t.def.size.h, portee: planningRange(t.def, commande.routes), copies: t.copies }));
 
+  const sousLeComptoir = (c: number) => c % W >= comptoir.x && c % W < comptoir.x + comptoir.w && Math.floor(c / W) >= comptoir.y && Math.floor(c / W) < comptoir.y + comptoir.h;
+  const terrain: CommunVille["terrain"] = {
+    grid, heights: opts.heights, comptoir, routes: commande.routes,
+    terre: Uint8Array.from(base.usable, (u, c) => (u && !sousLeComptoir(c) ? 1 : 0)),
+    routable: Uint8Array.from(base.usable, (u, c) => ((u || routeSeule(base, c)) && !sousLeComptoir(c) ? 1 : 0)),
+  };
   let ville: Ville | null = null;
   // d'abord loger la commande (exigence E3), puis le moins de copies (E1) et de pâtés (E2), puis
   // le moins de rues
@@ -542,8 +588,14 @@ export function disposerCarres(
   const manqueVoulu = (v: Ville) => (demandes - v.services.filter((p) => p.service.copies).length) * 200 - (5 * v.voulus.size) / Math.max(1, v.maisons.length);
   const note = (v: Ville) => v.maisons.length * 10 - manqueVoulu(v) - v.services.length - 3 * enPate(v) - v.rues.length / 1000 + 40 * Math.min(0.75, espacement(v));
   const essais = commande.objectif?.length ? Math.min(ESSAIS_OUVRIERS, nombreDEssais(cible)) : nombreDEssais(cible);
-  for (let g = 0; g < essais; g++) {
-    const v = batirVille({ grid, base, heights: opts.heights, lookup, comptoir, routes: commande.routes }, services, cible, 7919 * g + 13, BLOCS[g % BLOCS.length]);
+  const commun: CommunVille = { terrain, services, cible };
+  const villes = yield {
+    taches: Array.from({ length: essais }, (_, g): Tache => {
+      const donnees: DonneesVille = { graine: 7919 * g + 13, bloc: BLOCS[g % BLOCS.length] };
+      return { nom: "ville", commun, donnees, faire: () => faireVille(commun, donnees, lookup) };
+    }),
+  };
+  for (const v of villes as (Ville | null)[]) {
     if (v && (!ville || note(v) > note(ville))) ville = v;
   }
   if (!ville?.maisons.length) return null;

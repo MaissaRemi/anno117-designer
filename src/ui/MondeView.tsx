@@ -129,13 +129,17 @@ export function MondeView() {
     annulations.current.add(cancel);
     return promise.finally(() => annulations.current.delete(cancel));
   };
+  const coeurs = navigator.hardwareConcurrency || 4;
+  const parallelisme = Math.max(1, Math.min(6, coeurs - 1));
+  // les îles menées de front se partagent les fils de la machine
+  const fils = Math.max(1, Math.floor(coeurs / parallelisme));
   const moteurs = () => ({
     catalog,
     executeurs: {
-      principale: (req) => enWorker(() => runIslandPlan(req)),
-      production: (req) => enWorker(() => runPlanifier(req)),
+      principale: (req) => enWorker(() => runIslandPlan(req, undefined, fils)),
+      production: (req) => enWorker(() => runPlanifier(req, fils)),
     } satisfies Executeurs,
-    parallelisme: Math.max(1, Math.min(6, (navigator.hardwareConcurrency || 4) - 1)),
+    parallelisme,
     onProgres: (texte: string) => setCalcul({ texte }),
   });
   const calculer = async (cfg: ConfigurationMonde | undefined = c) => {

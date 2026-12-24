@@ -77,6 +77,12 @@ export class WorkforceLedger {
   private nowAttrs: Record<string, number> | null = null;
   private nowPop = 0;
   private nowShort = 0;
+  /** Offre, attributs et habitants de `cur`, tant qu'elle ne change pas : chaque devis en repart. */
+  private etat: { supply: Record<string, number>; attrs: Record<string, number>; pop: number } | null = null;
+  /** Main-d'œuvre que chaque option de chaque parcelle fournit ; `NaN` si son palier n'en fournit pas. */
+  private readonly fournit: number[][];
+  /** Dernier devis, tant que rien n'a été engagé depuis : l'accepter ne coûte plus rien. */
+  private devis: { demande: Record<string, number>; assign: Int32Array; r: ReturnType<WorkforceLedger["run"]> } | null = null;
   private readonly byUid = new Map<string, number>();
   /**
    * INDEX du palier dans les options de chaque parcelle : `optIdx.get(guid)[i]` donne le rang
@@ -94,6 +100,7 @@ export class WorkforceLedger {
     this.world = world;
     this.facteurEntretien = facteurEntretien;
     this.cur = new Int32Array(plots.length);
+    this.fournit = plots.map((p) => p.opts.map((o) => { const t = tierByGuid(o.guid); return t?.workforce ? o.cap * t.factor : NaN; }));
     for (let i = 0; i < plots.length; i++) {
       const k = plots[i].opts.findIndex((o) => o.guid === plots[i].guid);
       this.cur[i] = k >= 0 ? k : Math.max(0, plots[i].opts.length - 1);
@@ -117,7 +124,11 @@ export class WorkforceLedger {
     const d = workforceDemand(defIds, this.facteurEntretien);
     if (!Object.keys(d).length) return;
     for (const [k, v] of Object.entries(d)) this.demand[k] = (this.demand[k] ?? 0) + v;
-    const r = this.run(this.cur, this.demand);
+    // les ateliers se posent sur devis : la cascade vient d'être calculée pour cette même demande
+    const devis = this.devis && JSON.stringify(this.devis.demande) === JSON.stringify(this.demand) ? this.devis : null;
+    if (devis) { this.cur.set(devis.assign); this.etat = null; }
+    const r = devis?.r ?? this.run(this.cur, this.demand);
+    this.devis = null;
     this.nowAttrs = r.attrs;
     this.nowPop = r.pop;
     this.nowShort = total(r.deficit);
@@ -147,7 +158,9 @@ export class WorkforceLedger {
     const merged: Record<string, number> = { ...this.demand };
     for (const [k, v] of Object.entries(extra)) merged[k] = (merged[k] ?? 0) + v;
     const before = this.now();
-    const after = this.run(this.cur.slice(), merged);
+    const assign = this.cur.slice();
+    const after = this.run(assign, merged);
+    this.devis = { demande: merged, assign, r: after };
     // Le devis ne juge QUE la demande ajoutée : un déficit qui préexistait — des services
     // déjà posés qu'aucune conversion ne peut armer — ne doit pas interdire tout le reste.
     // Sans cette nuance, un seul palier irréductible bloquait la production locale entière.
@@ -160,6 +173,7 @@ export class WorkforceLedger {
   /** Applique la cascade pour de bon et rend le nouvel état de l'île. */
   settle(): SettleResult {
     const r = this.run(this.cur, this.demand);
+    this.devis = null;
     const changed = new Map<string, string>();
     const conv = new Map<string, Conversion>();
     const tierCounts: Record<string, number> = {};
@@ -222,9 +236,9 @@ export class WorkforceLedger {
     for (let i = 0; i < this.plots.length; i++) {
       const o = this.plots[i].opts[assign[i]];
       if (!o) continue;
-      const t = tierByGuid(o.guid);
-      if (!t?.workforce) continue;
-      s[o.guid] = (s[o.guid] ?? 0) + o.cap * t.factor;
+      const v = this.fournit[i][assign[i]];
+      if (Number.isNaN(v)) continue;
+      s[o.guid] = (s[o.guid] ?? 0) + v;
     }
     return s;
   }
@@ -243,9 +257,12 @@ export class WorkforceLedger {
     const local: Record<string, number> = {};
     for (const [guid, v] of Object.entries(demand)) if (!(guid in alien)) local[guid] = v;
 
-    let supply = this.supplyOf(assign);
-    const attrs = this.attrsOf(assign);
-    let pop = this.popOf(assign);
+    // `assign` est toujours `cur` ou sa copie
+    this.etat ??= { supply: this.supplyOf(assign), attrs: this.attrsOf(assign), pop: this.popOf(assign) };
+    let supply = { ...this.etat.supply };
+    const attrs = { ...this.etat.attrs };
+    let pop = this.etat.pop;
+    let convertie = false;
 
     for (let guard = 0; guard < 20_000; guard++) {
       // le palier le plus déficitaire en premier
@@ -271,13 +288,11 @@ export class WorkforceLedger {
         const from = opts[assign[i]];
         if (!from) continue;
         const to = opts[k];
-        const tTo = tierByGuid(to.guid), tFrom = tierByGuid(from.guid);
-        if (!tTo?.workforce) continue;
-        const gain = to.cap * tTo.factor;
-        if (gain <= 0) continue;
+        const gain = this.fournit[i][k];
+        if (!(gain > 0)) continue; // NaN compris
         // GARDE D'ADMISSIBILITÉ : ne pas creuser un déficit chez le palier d'origine en
         // comblant celui d'ailleurs — c'est la seule façon dont la boucle pourrait osciller.
-        const lost = tFrom?.workforce ? from.cap * tFrom.factor : 0;
+        const lost = this.fournit[i][assign[i]] || 0;
         if (lost > 0 && (supply[from.guid] ?? 0) - lost < (local[from.guid] ?? 0)) continue;
         let price = from.cap - to.cap; // habitants perdus
         for (const key of VITAL_ATTRS) {
@@ -291,15 +306,19 @@ export class WorkforceLedger {
 
       const opts = this.plots[bestI].opts;
       const from = opts[assign[bestI]], to = opts[bestK];
-      const tFrom = tierByGuid(from.guid), tTo = tierByGuid(to.guid);
-      if (tFrom?.workforce) supply[from.guid] = (supply[from.guid] ?? 0) - from.cap * tFrom.factor;
-      if (tTo?.workforce) supply[to.guid] = (supply[to.guid] ?? 0) + to.cap * tTo.factor;
+      const perdu = this.fournit[bestI][assign[bestI]], gagne = this.fournit[bestI][bestK];
+      if (!Number.isNaN(perdu)) supply[from.guid] = (supply[from.guid] ?? 0) - perdu;
+      if (!Number.isNaN(gagne)) supply[to.guid] = (supply[to.guid] ?? 0) + gagne;
       for (const k of VITAL_ATTRS) attrs[k] = (attrs[k] ?? 0) + (to.attrs[k] ?? 0) - (from.attrs[k] ?? 0);
       pop += to.cap - from.cap;
       assign[bestI] = bestK;
+      convertie = true;
     }
 
-    supply = this.supplyOf(assign);
+    if (convertie) {
+      supply = this.supplyOf(assign);
+      if (assign === this.cur) this.etat = null;
+    }
     const deficit = workforceDeficit(local, supply);
     return { attrs, pop, deficit, alien };
   }

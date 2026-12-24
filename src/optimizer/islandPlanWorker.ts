@@ -1,6 +1,7 @@
 import { hasHeights, heightsOf } from "../data/terrain";
-import { avecRecherche, catalogueDePartie } from "../economy/recherche";
-import { planIsland, type IslandPlanRequest, type IslandPlanResult } from "./islandPlan";
+import { mener } from "../calcul/equipe";
+import { catalogueDePartie } from "../economy/recherche";
+import { calculPlanIle, type IslandPlanRequest, type IslandPlanResult } from "./islandPlan";
 import { downscaleGrid, scaleResultToHalfTile } from "./halfTileAdapter";
 
 export type IslandPlanMsg =
@@ -8,7 +9,8 @@ export type IslandPlanMsg =
   | { type: "done"; result: IslandPlanResult }
   | { type: "error"; message: string };
 
-self.onmessage = async (e: MessageEvent<IslandPlanRequest>) => {
+/** `fils` : à qui confier les essais indépendants, 1 pour tout faire sur place. */
+self.onmessage = async (e: MessageEvent<IslandPlanRequest & { fils?: number }>) => {
   const post = (m: IslandPlanMsg) => (self as unknown as Worker).postMessage(m);
   try {
     // hauteurs de l'île (pente des aqueducs) — décodées ici, hors thread UI (async)
@@ -23,11 +25,11 @@ self.onmessage = async (e: MessageEvent<IslandPlanRequest>) => {
     // reste mais grid.w/h changent → sans cette garde, waterPlan indexe heights[y*W+x] avec un
     // W décalé → lectures faussées voire HORS-BORNE (chemins d'aqueduc supprimés silencieusement).
     const heightsOk = heights && heights.length === tileGrid.w * tileGrid.h ? heights : null;
-    const { recherche } = e.data;
-    const planned = avecRecherche(recherche, () => planIsland(
-      { ...e.data, catalog: catalogueDePartie(e.data.catalog, recherche), grid: tileGrid, heights: heightsOk ?? undefined },
+    const { fils = 1, ...req } = e.data;
+    const planned = await mener(() => calculPlanIle(
+      { ...req, catalog: catalogueDePartie(req.catalog, req.recherche), grid: tileGrid, heights: heightsOk ?? undefined },
       (step, total) => post({ type: "progress", step, total }),
-    ));
+    ), { fils, catalog: req.catalog, recherche: req.recherche });
     const result = scaleResultToHalfTile(planned, halfTile);
     // hauteurs attendues mais indisponibles (navigateur sans DecompressionStream, OU dims
     // désync après resize) : la pente d'aqueduc n'a pas pu être vérifiée → on le signale.

@@ -43,6 +43,9 @@ export function faireChamps(o: Occ, fermes: Ferme[], depart?: number[][]): numbe
   if (bords.some((b) => !b.size)) return null;
 
   const a = new Int16Array(n).fill(-1); // ferme propriétaire
+  // marques et file des parcours ci-dessous, une valeur de `tour` par parcours
+  const marque = new Int32Array(n), file = new Int32Array(n);
+  let tour = 0;
   const parts = fermes.map(() => new Set<number>());
   const prendre = (k: number, i: number) => { a[i] = k; parts[k].add(i); };
   const rendre = (k: number, i: number) => { a[i] = -1; parts[k].delete(i); };
@@ -51,12 +54,20 @@ export function faireChamps(o: Occ, fermes: Ferme[], depart?: number[][]): numbe
   // 1. pousse simultanée, la moins servie d'abord
   const files = bords.map((b, k) => {
     // d'un champ entamé, seul le plus grand morceau encore contre la ferme est gardé
-    const reste = new Set(depart?.[k]?.filter((i) => o.cell[i] === FREE));
+    tour++;
+    for (const i of depart?.[k] ?? []) if (o.cell[i] === FREE) marque[i] = tour;
     let garde: number[] = [];
     for (const g of b) {
-      if (!reste.delete(g)) continue;
+      if (marque[g] !== tour) continue;
+      marque[g] = 0;
       const m = [g];
-      for (const i of m) for (const v of voisines(i)) if (reste.delete(v)) m.push(v);
+      for (let q = 0; q < m.length; q++) {
+        const i = m[q], x = i % o.w;
+        if (x > 0 && marque[i - 1] === tour) { marque[i - 1] = 0; m.push(i - 1); }
+        if (x < o.w - 1 && marque[i + 1] === tour) { marque[i + 1] = 0; m.push(i + 1); }
+        if (i >= o.w && marque[i - o.w] === tour) { marque[i - o.w] = 0; m.push(i - o.w); }
+        if (i + o.w < n && marque[i + o.w] === tour) { marque[i + o.w] = 0; m.push(i + o.w); }
+      }
       if (m.length > garde.length) garde = m;
     }
     for (const i of garde) prendre(k, i);
@@ -82,20 +93,33 @@ export function faireChamps(o: Occ, fermes: Ferme[], depart?: number[][]): numbe
   const entier = (k: number): boolean => {
     const p = parts[k];
     if (!p.size) return true;
-    const [depart] = p;
-    const vus = new Set([depart]);
-    let contre = false;
-    for (const i of vus) {
-      if (bords[k].has(i)) contre = true;
-      for (const v of voisines(i)) if (a[v] === k) vus.add(v);
+    let fin = 0, contre = false;
+    tour++;
+    const voir = (i: number) => { if (a[i] === k && marque[i] !== tour) { marque[i] = tour; file[fin++] = i; } };
+    for (const i of p) { voir(i); break; }
+    for (let q = 0; q < fin; q++) {
+      const i = file[q], x = i % o.w;
+      contre ||= bords[k].has(i);
+      if (x > 0) voir(i - 1);
+      if (x < o.w - 1) voir(i + 1);
+      if (i >= o.w) voir(i - o.w);
+      if (i + o.w < n) voir(i + o.w);
     }
-    return contre && vus.size === p.size;
+    return contre && fin === p.size;
   };
   /** Cases où le champ k peut s'étendre. */
   const lisiere = (k: number): number[] => {
-    const s = new Set<number>(parts[k].size ? [] : bords[k]);
-    for (const i of parts[k]) for (const v of voisines(i)) if (a[v] !== k && o.cell[v] === FREE) s.add(v);
-    return [...s].filter((i) => aPortee(i, fermes[k]));
+    const s: number[] = parts[k].size ? [] : [...bords[k]];
+    tour++;
+    const voir = (v: number) => { if (a[v] !== k && o.cell[v] === FREE && marque[v] !== tour) { marque[v] = tour; s.push(v); } };
+    for (const i of parts[k]) {
+      const x = i % o.w;
+      if (x > 0) voir(i - 1);
+      if (x < o.w - 1) voir(i + 1);
+      if (i >= o.w) voir(i - o.w);
+      if (i + o.w < n) voir(i + o.w);
+    }
+    return s.filter((i) => aPortee(i, fermes[k]));
   };
 
   // 2. les manques, case par case, par une chaîne de cessions jusqu'à du terrain libre

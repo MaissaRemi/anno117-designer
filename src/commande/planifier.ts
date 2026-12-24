@@ -6,11 +6,12 @@ import { pruneDeadEnds } from "../optimizer/roadCleanup";
 import type { Commande, ImportObjectif, LigneObjectif } from "./nomenclature";
 import type { DispositionOpts, LignePosee, PlanQuartiers } from "./disposition";
 import { disposerQuartiers } from "./ilots";
-import { disposerCarres } from "./carres";
+import { executer, type Calcul } from "../calcul/taches";
+import { calculCarres } from "./carres";
 import { avecVoisins } from "./comptes";
 import { emplacementsDesSources, irriguer } from "./irrigation";
 import { acquisDe } from "../economy/recherche";
-import { disposerProduction, type PlanProduction } from "./production";
+import { calculProduction, type PlanProduction } from "./production";
 import { economy, tierByGuid, upkeepOf } from "../economy/economy";
 import { workforceGrant, type Difficulty } from "../economy/workforce";
 
@@ -101,27 +102,30 @@ export const tenue = (p: PlanCommande): number =>
  * suppose et la pose dit ce qui est servi : si l'objectif n'est plus tenu, on repose avec la part
  * vraiment servie, trois fois au plus, puis sans eau, et le meilleur plan reste.
  */
-export function planifierCommande(
+export function* calculCommande(
   grid: GridShape, commande: Commande, catalog: BuildingDef[], lookup: DefLookup, opts: DispositionOpts = {},
-): PlanCommande {
-  const mieux = arroser(grid, commande, catalog, lookup, opts);
+): Calcul<PlanCommande> {
+  const mieux = yield* arroser(grid, commande, catalog, lookup, opts);
   // une citerne sert les fermes groupées : si l'eau est abandonnée, l'autre ordre de pose les rassemble
   if (mieux.arrosage || commande.arrosage || !mieux.objectif.length || !Object.keys(acquisDe(commande.recherche).irrigation).length) return mieux;
-  const p = arroser(grid, commande, catalog, lookup, { ...opts, fermesApres: true });
+  const p = yield* arroser(grid, commande, catalog, lookup, { ...opts, fermesApres: true });
   return p.arrosage && tenue(p) >= tenue(mieux) && p.manques.length <= mieux.manques.length ? p : mieux;
 }
 
-function arroser(
+/** `calculCommande` sur place, d'un seul fil. */
+export const planifierCommande = (...a: Parameters<typeof calculCommande>): PlanCommande => executer(calculCommande(...a));
+
+function* arroser(
   grid: GridShape, commande: Commande, catalog: BuildingDef[], lookup: DefLookup, opts: DispositionOpts,
-): PlanCommande {
-  let mieux = poserCommande(grid, commande, catalog, lookup, opts);
+): Calcul<PlanCommande> {
+  let mieux = yield* poserCommande(grid, commande, catalog, lookup, opts);
   if (!mieux.arrosage || commande.arrosage) return mieux;
   let dernier = mieux;
   for (let essai = 1; essai <= 4 && !(tenue(mieux) >= 0.98 && !mieux.manques.length); essai++) {
     // chaque pose déplace les fermes et en sert une autre part : on suit la dernière, un peu en dessous
     const servies = Object.entries(dernier.arrosage ?? {}).filter(([, a]) => a.servis).map(([id, a]) => [id, (a.servis / a.poses) * (essai > 1 ? 0.8 : 1)]);
     const parts = essai < 4 ? Object.fromEntries(servies) : {};
-    const p = poserCommande(grid, { ...commande, arrosage: parts }, catalog, lookup, opts);
+    const p = yield* poserCommande(grid, { ...commande, arrosage: parts }, catalog, lookup, opts);
     if (tenue(p) > tenue(mieux) + 1e-6 || (tenue(p) > tenue(mieux) - 1e-6 && p.manques.length < mieux.manques.length)) mieux = p;
     if (!Object.keys(parts).length) break;
     dernier = p;
@@ -129,18 +133,18 @@ function arroser(
   return mieux;
 }
 
-function poserCommande(
+function* poserCommande(
   grid: GridShape,
   commande: Commande,
   catalog: BuildingDef[],
   lookup: DefLookup,
   opts: DispositionOpts,
-): PlanCommande {
+): Calcul<PlanCommande> {
   // L'objectif de production se borne aux emplacements de l'île : ce qui n'y tient pas s'importe.
   if (commande.objectif?.length && !commande.emplacements) commande = { ...commande, emplacements: compterEmplacements(grid) };
   // La ville en carrés ne se prête pas à toute commande (aucune maison, pas de littoral) : les
   // îlots prennent alors le relais, et le plan le dit.
-  let enCarres = commande.trame === "carres" ? disposerCarres(grid, commande, catalog, lookup, opts) : null;
+  let enCarres = commande.trame === "carres" ? yield* calculCarres(grid, commande, catalog, lookup, opts) : null;
   // un quartier d'ouvriers incomplet laisse des ateliers à l'arrêt : les îlots le logent peut-être
   if (enCarres?.manques.length && commande.objectif?.length) {
     const ilots = disposerQuartiers(grid, commande, catalog, lookup, opts);
@@ -168,7 +172,7 @@ function poserCommande(
   }
 
   const eau = q.nomenclature.arrosage;
-  const p = disposerProduction(
+  const p = yield* calculProduction(
     grid, q.ile.base, { buildings: q.layout.buildings, roads: routesVille, aqueducts: q.layout.aqueducts },
     lignesProd, catalog, lookup, { region: commande.region, centre: q.ile.centre, fermesApres: opts.fermesApres, ...(eau ? { reserves: emplacementsDesSources(grid, eau, lookup) } : {}) },
   );

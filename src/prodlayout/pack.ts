@@ -103,13 +103,16 @@ export function usefulArea(copies: Copy[], wh: BuildingDef): number {
   return s;
 }
 
-/** Première position valide, en balayage haut-gauche → bas-droite, rotations 0 puis 90. */
+/**
+ * Première position valide à partir de la case `depuis`, en balayage haut-gauche → bas-droite,
+ * rotations 0 puis 90.
+ */
 function findSpot(
-  occ: Occ, def: BuildingDef, needRoad: boolean,
+  occ: Occ, def: BuildingDef, needRoad: boolean, depuis: number,
 ): { x: number; y: number; rot: Rot0or90 } | null {
   const rots: Rot0or90[] = def.rotatable && def.size.w !== def.size.h ? [0, 90] : [0];
-  for (let y = 0; y < occ.h; y++) {
-    for (let x = 0; x < occ.w; x++) {
+  for (let y = Math.floor(depuis / occ.w); y < occ.h; y++) {
+    for (let x = y * occ.w < depuis ? depuis % occ.w : 0; x < occ.w; x++) {
       for (const rot of rots) {
         const { w, h } = sizeOf(def, rot);
         if (!fits(occ, x, y, w, h)) continue;
@@ -165,8 +168,8 @@ function findNear(
   const max = Math.max(occ.w, occ.h);
   for (let ring = 0; ring <= max; ring++) {
     for (let y = cy - ring; y <= cy + ring; y++) {
-      for (let x = cx - ring; x <= cx + ring; x++) {
-        if (Math.max(Math.abs(x - cx), Math.abs(y - cy)) !== ring) continue;
+      // le seul pourtour de l'anneau, dans l'ordre du balayage du carré
+      for (let x = cx - ring; x <= cx + ring; x += Math.abs(y - cy) === ring ? 1 : 2 * ring) {
         if (!fits(occ, x, y, def.size.w, def.size.h)) continue;
         if (adjacentRoads(occ, x, y, def.size.w, def.size.h).length === 0) continue;
         return { x, y };
@@ -247,8 +250,11 @@ export function tryBox(
 
   // 3. les copies, du plus contraint au plus libre
   const nonPoses = new Map<string, number>();
+  // aucune case ne se libère d'une copie à l'autre : une position refusée à un type l'est pour de bon
+  const curseurs = new Map<string, number>();
   for (const c of copies) {
-    const spot = findSpot(occ, c.def, c.def.needsRoad);
+    const spot = findSpot(occ, c.def, c.def.needsRoad, curseurs.get(c.defId) ?? 0);
+    curseurs.set(c.defId, spot ? spot.y * w + spot.x : w * h);
     if (!spot) {
       nonPoses.set(c.defId, (nonPoses.get(c.defId) ?? 0) + 1);
       continue;
