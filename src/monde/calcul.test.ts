@@ -115,5 +115,6 @@ describe("calculer un monde", () => {
     expect(couverture, "part de la demande de la ville servie").toBeGreaterThanOrEqual(SEUIL_COUVERTURE);
     expect(servie, "u/min livrées à la ville").toBeGreaterThanOrEqual(SEUIL_LIVRE);
     expect(tenue, "part de l'affecté réellement posée par les îles de production").toBeGreaterThanOrEqual(SEUIL_TENUE);
-  }, 600_000);
+  // 7 min sur un serveur GitHub rapide, plus de 10 sur un lent (24/12/2026).
+  }, 1_200_000);
 });

@@ -1,4 +1,4 @@
-# Feuille de route — Anno 117 Designer (10/11/2026)
+# Feuille de route — Anno 117 Designer (mise à jour le 25/12/2026)
 
 État détaillé, mesures et questions en jeu : `docs/REPRISE.md`. Conception du monde :
 `docs/superpowers/specs/2026-10-30-planification-globale-design.md`.
@@ -22,41 +22,74 @@ reconstruire en jeu. Données toujours lues dans le jeu ou dans la sauvegarde du
 | Argent des îles de production | impôts des ouvriers moins entretien, dans le bilan du monde | 04/11 |
 | Import de sauvegarde | îles, fertilités, propriétaires, rotation, position ; partie à plusieurs | 04/11 |
 | Emplacements inactifs | `MineSlotActivation` : emplacements non activés retirés du calcul | 05/11 |
-| Réglages de la partie | consommation ×1 / 1,25 / 1,5, entretien ×1 / 1,22 / 1,4 | 05/11 |
+| Réglages de la partie | consommation ×1 / 1,25 / 1,5 / 1,75, entretien ×1 / 1,22 / 1,4 ; dans le monde le 05/11, dans les trois outils d'une île le 22/12 | 05/11–22/12 |
+| Devis de terre et de côte | aire libre et champs dans l'emprise, côte comptée en bâtiments, mesurés contre la pose | 11/11 |
+| Produire le maximum | débit le plus haut que l'île tient en entier | 12/11 |
+| Ville en carrés | services posés d'abord, par défaut dans « Ma commande » ; quartiers d'ouvriers du monde | 22/12 |
+| Règle de palier | un seuil est celui pour quitter le palier | 22/12 |
+| Taxe foncière, ouvriers du comptoir | lus dans la sauvegarde, comptés dans le monde | 22/12 |
+| Luxe des ouvriers | un bien qui manque n'est plus compté pour eux si leur palier tient sans lui ; le résultat le dit | 22/12 |
+| Navires et étapes | navires et durée par liaison, ordre de construction par palier ; modules et coûts le 23/12 | 22–23/12 |
+| Dieu conseillé, bâtiments voulus | connaissance et prestige affichés et proposés comme objectifs | 22/12 |
+| Recherche et règle de l'eau | 41 technologies, pose en mer, irrigation ; seule la citerne se relie à l'aqueduc | 22/12 |
+| Charbon et effets de voisinage | comptés dans les devis, les îles de production et le monde | 23/12 |
+| Onglet Formes | formes compactes d'une chaîne ou d'un groupe de maisons, sans île | 23/12 |
+| Enclos, chanvre, rivières | vraie taille des champs, abords des emplacements réservés, troisième choix de services pour une île principale | 23/12 |
+| Cartes et place perdue | cases de côte coupées, blocs de maisons sans cour, champs le long des côtes | 23/12 |
+| Interface « Ardoise » | système graphique, éditeur, résultat du monde en onglets ; infobulles le 24/12 | 23–24/12 |
+| Temps de calcul | mêmes plans en 3 à 18 fois moins de temps sur medium_01 | 24/12 |
 
 ## À faire, par intérêt
 
-1. **Estimation de terre** des fermes et bâtiments à aire libre dans la répartition (devis trop
-   optimiste, rattrapage partiel).
-2. **Ouvriers de luxe** visibles dans le résultat du monde.
+Numéros et ordre inchangés ; un point barré est fait.
+
+1. ~~**Estimation de terre** des fermes et bâtiments à aire libre dans la répartition~~ (fait le 11/11).
+2. ~~**Ouvriers de luxe** visibles dans le résultat du monde~~ (fait le 22/12, avertissement du résultat).
 3. ~~**Navires**~~ (fait le 22/12) : temps de trajet (positions de la sauvegarde), nombre de navires par flux.
-4. ~~**Plan de développement par étapes**~~ (fait le 22/12).
-5. **Main-d'œuvre des îles principales** au réglage d'entretien (moteur d'île).
-6. **Réglages de la partie dans les outils d'une île** (« Remplir l'île », « Île de production »).
-7. **Impôts** de la partie, après vérification en jeu.
+   Reste : les routes à plus de deux escales.
+4. ~~**Plan de développement par étapes**~~ (fait le 22/12, coûts et consommation le 23/12).
+5. ~~**Main-d'œuvre des îles principales** au réglage d'entretien~~ (fait le 22/12).
+6. ~~**Réglages de la partie dans les outils d'une île**~~ (fait le 22/12 : « Ma commande », « Remplir l'île »,
+   « Île de production »).
+7. ~~**Impôts** de la partie~~ (fait le 22/12 : c'est une taxe foncière par île, comptée dans le bilan du monde).
 8. **Minimap** : reconnaissance des îles sur une capture (mise de côté).
 9. ~~**Noms des villes** à l'import~~ (fait le 23/12).
-10. Moteur d'île, reportés : service sans accès compté dans la couverture ; plan diagonal non
-    posable dans l'éditeur ; trame mêlée en pause.
-11. Dépôt : test de composant pour `ui/IslandPlanner.tsx` ; dépendances en retard d'une à
-    deux majeures.
+10. Moteur d'île, reportés :
+    - service sans accès au comptoir : exclu du pourcentage de couverture et signalé, mais encore compté dans les
+      maisons au palier et les habitants de « Remplir l'île » (un cas sur 110 plans, 23/12) ;
+    - plan diagonal non posable dans l'éditeur (aperçu seulement) ;
+    - trame mêlée en pause.
+11. Dépôt : ~~requête de `ui/IslandPlanner.tsx`~~ (sortie dans `ui/requete-remplir.ts` et testée le 23/12 ; le
+    composant lui-même n'a pas de test) ; dépendances en retard d'une à trois majeures au 25/12 (React 18 → 19,
+    Zustand 4 → 5, ESLint 9 → 10, TypeScript 5 → 7, Vite 5 → 8, Vitest 2 → 5).
 
-- **Formats de pose** : fait le 23/12/2026 en outil à part, onglet Formes (`src/formes/`). Suites possibles, non
-  demandées : s'en servir dans les moteurs de plan (à juger sur le panneau) ; poser une forme dans l'éditeur.
+- **Formats de pose** : fait le 23/12/2026 en outil à part, onglet Formes (`src/formes/`). Les îles de production en
+  reprennent déjà la pose des champs (`formes/champs.ts`). Suites possibles, non demandées : se servir des formes
+  entières dans les moteurs de plan (à juger sur le panneau) ; poser une forme dans l'éditeur.
 - **Enclos et champ de chanvre dans les plans** : fait le 23/12/2026.
+
+## Limites connues, non classées
+
+- Hippodrome voulu sur small_06, « tous les services » : l'Amphithéâtre reste sans eau (24/12).
+- Production saisie à la main dans « Ma commande » : ses charbonnières ne sont pas ajoutées (23/12).
+- Modules des navires : leur effet sur la vitesse n'est pas compté.
+- Recherche : ouvriers fournis par les villas, vitesse de chargement et bâtiments débloqués non comptés.
 
 ## Questions en jeu
 
-Sens de la rotation importée ; source d'aqueduc sur un emplacement inactif ; impôts d'une maison
-de Plébéiens au réglage « Spare » ; zone libre d'un bâtiment côtier ;
-consommation par maison ou par habitant ; manque de main-d'œuvre.
+Ouvertes : sens de la rotation importée ; source d'aqueduc sur un emplacement inactif ; zone libre d'un bâtiment
+côtier (terre et eau ?) ; effet d'un manque de main-d'œuvre.
+
+Tranchées : impôts (taxe foncière par île, 22/12) ; consommation par maison, pas par habitant (22/12) ; un aqueduc
+ne se relie pas par un coin (23/12).
 
 ---
 
 # Historique — feuille de route du 21/06/2026
 
 > Conservée pour mémoire : décrit l'état et les phases de juin 2026, en grande partie
-> dépassées par la refonte du moteur d'île (octobre 2026).
+> dépassées par la refonte du moteur d'île (octobre 2026). Q1, plus bas, est tranchée depuis le
+> 22/12/2026 : la consommation se compte par maison.
 
 
 ## ÉTAT D'EXÉCUTION (2026-06-21, branche feature/operational-polish)
