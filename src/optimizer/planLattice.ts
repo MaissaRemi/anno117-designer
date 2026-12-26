@@ -862,6 +862,7 @@ export function planLattice(
       // comme le faisait le retrait des services secs dont ce bloc est issu.
       if (!d) { restants.push(b); continue; }
       n++;
+      if (water) (water.retires ??= []).push(b.defId);
       const fp = footprintSize(d, b.rotation);
       for (let j = 0; j < fp.h; j++) for (let i = 0; i < fp.w; i++) {
         const c = (b.y + j) * W + (b.x + i);

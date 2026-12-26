@@ -600,5 +600,11 @@ cases de côte coupées en deux, conduites reliées par un coin). La part de cha
 
 - **Test d'Albion** (`workforce.test.ts`) : il exigeait un bilan à zéro exact, alors que le verdict `viable` admet 0,05 point
   par maison (`BRUIT_VITAL`). Mesuré −0,048 : le test suit maintenant la même règle que le moteur.
-- **Faiblesse connue** : Hippodrome sur small_06, « tous les services » : l'Amphithéâtre reste sans eau, les maisons
-  plafonnent au palier inférieur, 4 442 → 2 750 habitants. Le seuil relâché ne corrige pas ce défaut.
+- **Hippodrome sur small_06**, « tous les services », 4 442 → 2 750 habitants : ce n'est pas un défaut d'eau (corrigé le
+  25/12/2026). L'île a de la place pour l'Hippodrome ou pour l'Amphithéâtre, jamais pour les deux, même en demi-cases, sans
+  comptoir, ou à 45° ; l'Amphithéâtre n'était pas posé, et le message le disait « sans eau ». Le message distingue
+  maintenant les deux causes ; les plans ne changent pas, le seuil de 61 % est la mesure (61,9 %). En services
+  automatiques, la même île loge 5 672 habitants avec l'Hippodrome.
+- **Essayé et écarté** : garder une place à l'autre grand bâtiment quand on pose le premier. small_03 2 111 → 1 648
+  habitants, medium_03 6 709 → 7 021, les dix autres îles petites et moyennes du Latium inchangées : sur une petite île,
+  les deux ne laissent presque plus de terre aux maisons.

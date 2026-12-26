@@ -662,12 +662,12 @@ compris) qui les citent — un nombre élevé signale un contrat partagé. Vue d
 - `MOUNTAIN_BLOCK_RADIUS` (const, L50) [1] : Rayon (Chebyshev) de la zone montagne autour d'un slot : bloquée pour les moteurs de placement, mais posable/traversabl…
 - `WaterConsumerReport` (interface, L60) [1]
 - `WaterPlanResult` (interface, L67) [3]
-- `estCiterne` (const, L102) [4] : SEULE LA CITERNE SE RELIE À L'AQUEDUC.
-- `waterDemandOf` (const, L105) [1] : Unités d'eau qu'un bâtiment prélève sur sa source (0 s'il n'en consomme pas).
-- `needsWater` (const, L108) [4] : Le bâtiment a-t-il besoin du réseau d'eau ?
-- `consommateursASec` (function, L114) [4] : Consommateurs obligatoires À SEC d'un plan posé : aucune citerne touchant une conduite à portée de rue.
-- `blockMountains` (function, L149) [6] : Réserve les emplacements de montagne dans une COPIE du masque usable — à donner aux moteurs de placement pour qu'ils n'…
-- `planWater` (function, L182) [6] : Planifie le réseau d'eau pour une disposition donnée : pose les sources sur les slots montagne, trace les conduites en…
+- `estCiterne` (const, L104) [4] : SEULE LA CITERNE SE RELIE À L'AQUEDUC.
+- `waterDemandOf` (const, L107) [1] : Unités d'eau qu'un bâtiment prélève sur sa source (0 s'il n'en consomme pas).
+- `needsWater` (const, L110) [4] : Le bâtiment a-t-il besoin du réseau d'eau ?
+- `consommateursASec` (function, L116) [4] : Consommateurs obligatoires À SEC d'un plan posé : aucune citerne touchant une conduite à portée de rue.
+- `blockMountains` (function, L151) [6] : Réserve les emplacements de montagne dans une COPIE du masque usable — à donner aux moteurs de placement pour qu'ils n'…
+- `planWater` (function, L184) [6] : Planifie le réseau d'eau pour une disposition donnée : pose les sources sur les slots montagne, trace les conduites en…
 ### `src/optimizer/workforceLedger.ts` — CASCADE DE MAIN-D'ŒUVRE — le grand-livre qui décide quelles maisons deviennent ouvrières.
 - `Conversion` (interface, L32) [0] : Une conversion retenue, pour restitution à l'utilisateur.
 - `SettleResult` (interface, L39) [0]
