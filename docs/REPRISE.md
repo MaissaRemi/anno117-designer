@@ -332,7 +332,7 @@ refait pour chaque atelier est supprimé, et les essais indépendants d'un moteu
 Mesures : `.claude/decisions.md`.
 
 **Seuils réglés** (24/12) : Rémi en délègue le réglage à Claude ; ils sont calés sur les plans constructibles, la suite passe
-en entier. Faiblesse connue : un Hippodrome sur small_06 laisse l'Amphithéâtre sans eau. Table : `.claude/decisions.md`.
+en entier. Un Hippodrome sur small_06 ne laisse pas de place à l'Amphithéâtre. Table : `.claude/decisions.md`.
 
 **Infobulles** (24/12) : chaque onglet, option et titre qui le demande s'explique au survol ou au clavier, et les phrases d'aide
 ne sont plus affichées en permanence. Une seule infobulle pour l'application (`ui/components/Infobulle.tsx`) : on ajoute une

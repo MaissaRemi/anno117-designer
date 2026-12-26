@@ -79,6 +79,8 @@ export interface WaterPlanResult {
    * disparaître et afficherait un réseau parfait.
    */
   dropped?: number;
+  /** Types des bâtiments retirés du plan après le tracé de l'eau : posés, puis écartés. */
+  retires?: string[];
   capacity: number; // somme des sources posées
   used: number; // conso raccordée
   consumers: WaterConsumerReport[];

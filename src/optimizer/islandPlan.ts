@@ -1682,7 +1682,10 @@ function* calculIle(
     for (const v of req.voulus ?? []) if (!voulus.includes(v)) gaps.push(`Bâtiment voulu impossible ici : ${lookup(v.id)?.name ?? v.id}`);
     for (const id of deadTypes) {
       const d = lookup(id);
-      gaps.push(`${d?.name ?? id} sans eau (aucun raccordé) → maisons plafonnées au palier inférieur`);
+      // jamais posé, ou posé sans eau : deux causes, deux messages
+      const pose = water.retires?.includes(id) || layout.buildings.some((b) => b.defId === id);
+      gaps.push(`${d?.name ?? id} ${pose ? "sans eau (aucun raccordé)" : `: aucune place dans ce plan${voulus.length ? " à côté des bâtiments ajoutés" : ""}`}`
+        + " → maisons plafonnées au palier inférieur");
     }
     gaps.push(...water.gaps);
     for (const s of tier.services) {
